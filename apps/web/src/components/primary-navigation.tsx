@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type ComponentType, type MouseEvent, type SVGProps } from 'react';
 import { useI18n } from '../i18n/i18n-provider';
 import { beginWorkspaceNavigationTiming } from './workspace-navigation-timing';
+import { BrandMark } from './brand-mark';
 
 type NavigationSession = Pick<PublicSession, 'name' | 'email' | 'membershipRole'>;
 type NavigationIcon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -73,7 +74,7 @@ export function PrimaryNavigation({
 
   return <aside className={`primary-nav ${className}`.trim()}>
     <div className="primary-nav-brand-row">
-      <Link className="brand" href="/dashboard" prefetch={false} aria-label="Sales AITO" onMouseEnter={() => prefetchOnIntent('/dashboard')} onFocus={() => prefetchOnIntent('/dashboard')} onClick={navigate('/dashboard')}><span className="brand-mark" aria-hidden="true">A</span><span className="brand-label">Sales AITO</span></Link>
+      <Link className="brand" href="/dashboard" prefetch={false} aria-label="Sales AITO" onMouseEnter={() => prefetchOnIntent('/dashboard')} onFocus={() => prefetchOnIntent('/dashboard')} onClick={navigate('/dashboard')}><BrandMark className="brand-mark" size={32} /><span className="brand-label">Sales AITO</span></Link>
       {onToggleCollapse && <button className="sidebar-toggle" type="button" aria-label={collapsed ? t('navigation.expand') : t('navigation.collapse')} aria-expanded={!collapsed} onClick={onToggleCollapse}><CollapseIcon data-collapsed={collapsed} /></button>}
     </div>
     <nav aria-label={ariaLabel ?? t('navigation.mainLabel')} id={navId}>

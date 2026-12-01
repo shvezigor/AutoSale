@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandMark } from '../../components/brand-mark';
 
 import { siteCopy } from '../content/site';
 import { localizedPath, type Locale } from '../routing/locales';
@@ -10,7 +11,7 @@ export function MarketingFooter({ locale }: { locale: Locale }) {
       <div className="marketing-shell marketing-footer__grid">
         <div>
           <Link className="marketing-brand" href={localizedPath(locale)} aria-label="Sales AITO home">
-            <span className="marketing-brand__mark" aria-hidden="true">A</span>
+            <BrandMark className="marketing-brand__mark" size={30} />
             <span>Sales AITO</span>
           </Link>
           <p>{copy.footerSummary}</p>

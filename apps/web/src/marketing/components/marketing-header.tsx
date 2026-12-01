@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandMark } from '../../components/brand-mark';
 
 import { siteCopy } from '../content/site';
 import { localizedPath, type Locale } from '../routing/locales';
@@ -16,7 +17,7 @@ export function MarketingHeader({ locale }: MarketingHeaderProps) {
       <header className="marketing-header">
         <div className="marketing-shell marketing-header__inner">
           <Link className="marketing-brand" href={localizedPath(locale)} aria-label="Sales AITO">
-            <span className="marketing-brand__mark" aria-hidden="true">A</span>
+            <BrandMark className="marketing-brand__mark" size={30} />
             <span>Sales AITO</span>
           </Link>
           <nav className="marketing-nav" aria-label={copy.navigationLabel}>

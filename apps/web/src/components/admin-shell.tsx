@@ -7,6 +7,7 @@ import { type ReactNode, type SVGProps, useCallback, useEffect, useRef, useState
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { useI18n } from '../i18n/i18n-provider';
 import { getAdminCopy } from './admin-copy';
+import { BrandMark } from './brand-mark';
 import { ConfirmProvider } from './confirm-provider';
 import { LoadingButton } from './loading-button';
 import { LocaleSwitcher } from './locale-switcher';
@@ -72,7 +73,7 @@ export function AdminShell({ session, children }: { session: AdminShellSession; 
 function AdminNavigation({ pathname, label, onNavigate }: { pathname: string; label: ReturnType<typeof getAdminCopy>['navigation']; onNavigate?: () => void }) {
   const navigationHandler = onNavigate ? { onClick: onNavigate } : {};
   return <aside className="admin-navigation">
-    <Link className="admin-brand" href="/admin" {...navigationHandler}><span aria-hidden="true">A</span><strong>Sales AITO</strong></Link>
+    <Link className="admin-brand" href="/admin" {...navigationHandler}><BrandMark className="admin-brand__mark" size={34} /><strong>Sales AITO</strong></Link>
     <div className="admin-navigation-context">{label.label}</div>
     <nav aria-label={label.label}>{items.map(({ href, key, Icon }) => {
       const active = isAdminNavigationItemActive(pathname, href);

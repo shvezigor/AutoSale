@@ -5,6 +5,7 @@ import { type FormEvent, type InputHTMLAttributes, type ReactNode, useState } fr
 import { useI18n } from '../i18n/i18n-provider';
 import type { Translator } from '../i18n/translator';
 import { FormField } from './form-field';
+import { BrandMark } from './brand-mark';
 import { clearFieldError, focusFirstInvalid, nativeConstraintMessage, type FieldErrors } from './form-validation';
 import { GoogleSignInButton } from './google-sign-in-button';
 import { LoadingButton } from './loading-button';
@@ -104,7 +105,7 @@ export function InviteAcceptForm({ token, submit }: { token: string; submit: (in
 
 export function AuthFrame({ title, description, children, marketingLogin = false }: { title: string; description: string; children: ReactNode; marketingLogin?: boolean }) {
   const { t } = useI18n();
-  return <main className={`auth-layout${marketingLogin ? ' auth-layout--marketing-login' : ''}`}><section className="auth-brand-panel"><Link className="brand" href="/">Sales AITO</Link>{marketingLogin ? <div className="auth-brand-story"><p className="auth-brand-story__eyebrow">{t('authentication.loginBrandEyebrow')}</p><h1>{t('authentication.loginBrandLead')} <span>{t('authentication.loginBrandAccent')}</span></h1><p>{t('authentication.loginBrandDescription')}</p><div className="auth-brand-story__art" aria-hidden="true" /></div> : <div><h1>{t('authentication.brandTitle')}</h1><p>{t('authentication.brandDescription')}</p></div>}</section><section className="auth-content"><div className="auth-card"><header><h2>{title}</h2><p>{description}</p></header>{children}</div></section></main>;
+  return <main className={`auth-layout${marketingLogin ? ' auth-layout--marketing-login' : ''}`}><section className="auth-brand-panel"><Link className="brand" href="/"><BrandMark className="auth-brand-mark" size={36} />Sales AITO</Link>{marketingLogin ? <div className="auth-brand-story"><p className="auth-brand-story__eyebrow">{t('authentication.loginBrandEyebrow')}</p><h1>{t('authentication.loginBrandLead')} <span>{t('authentication.loginBrandAccent')}</span></h1><p>{t('authentication.loginBrandDescription')}</p><div className="auth-brand-story__art" aria-hidden="true" /></div> : <div><h1>{t('authentication.brandTitle')}</h1><p>{t('authentication.brandDescription')}</p></div>}</section><section className="auth-content"><div className="auth-card"><header><h2>{title}</h2><p>{description}</p></header>{children}</div></section></main>;
 }
 
 function Field({ label, hint, error, onClear, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string | undefined; name: string; error?: string | undefined; onClear: () => void }) {
