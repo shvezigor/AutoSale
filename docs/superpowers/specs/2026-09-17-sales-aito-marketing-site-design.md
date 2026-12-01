@@ -55,6 +55,8 @@ The chosen visual direction is **Autonomous Command**:
 
 The visual system must remain legible for long-form SEO content and pricing comparisons. The marketing identity may be more expressive than the authenticated workspace, but both must share brand name, typography principles, semantic colors, and core controls.
 
+The shared browser favicon and mobile home-screen icon use the header's compact **A** mark: electric lime (`#b7ff5a`) on a rounded square with a graphite (`#101410`) letter. Keep the letter as a simple vector silhouette so it remains legible at 16 px. Serve SVG and ICO browser variants and a 180 px Apple touch icon from the root app layout, covering marketing, sign-in, and workspace routes.
+
 ## 5. Homepage Narrative
 
 ### 26 October 2026 sculptural hero artwork

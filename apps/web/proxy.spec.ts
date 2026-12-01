@@ -32,7 +32,7 @@ describe('proxy', () => {
     },
   );
 
-  it.each(['/', '/uk', '/en/pricing', '/images/sales-aito-ai-operator-hero.png'])(
+  it.each(['/', '/uk', '/en/pricing', '/images/sales-aito-ai-operator-hero.png', '/icon.svg', '/apple-icon.png'])(
     'allows unauthenticated access to public marketing resource %s',
     async (pathname) => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));

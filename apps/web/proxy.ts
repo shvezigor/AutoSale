@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE_NAME } from './src/auth/session-cookie';
 
 const authPaths = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/invite', '/onboarding/google'];
-const publicPaths = ['/privacy', '/terms', '/uk', '/en', '/images', '/robots.txt', '/sitemap.xml'];
+const publicPaths = ['/privacy', '/terms', '/uk', '/en', '/images', '/robots.txt', '/sitemap.xml', '/icon.svg', '/apple-icon.png'];
 
 export async function proxy(request: NextRequest) {
   const isMarketingPath = request.nextUrl.pathname === '/' || publicPaths.some((path) => request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(`${path}/`));
@@ -30,4 +30,4 @@ async function resolveSession(request: NextRequest): Promise<{ platformRole: str
   } catch { return null; }
 }
 
-export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|health).*)'] };
+export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|health).*)'] };
