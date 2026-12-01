@@ -1,3 +1,6 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -21,6 +24,7 @@ describe('tenant transaction context', () => {
   beforeAll(async () => {
     container = await new PostgreSqlContainer('postgres:17.6-alpine').start();
     admin = new pg.Pool({ connectionString: container.getConnectionUri() });
+    await applyMigrations(admin);
     await configureRuntimeDatabaseRoles(container.getConnectionUri(), { apiPassword, workerPassword, backupPassword });
     await admin.query(`
       CREATE TABLE tenant_scoped_fixture (
@@ -68,6 +72,17 @@ describe('tenant transaction context', () => {
       .rejects.toThrow(/tenant identifier/i);
   });
 });
+
+async function applyMigrations(pool: pg.Pool): Promise<void> {
+  const directory = resolve(fileURLToPath(new URL('../prisma/migrations', import.meta.url)));
+  const migrations = (await readdir(directory, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  for (const migration of migrations) {
+    await pool.query(await readFile(resolve(directory, migration, 'migration.sql'), 'utf8'));
+  }
+}
 
 function runtimeUrl(adminUrl: string, username: string, password: string): string {
   const url = new URL(adminUrl);

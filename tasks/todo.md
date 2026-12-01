@@ -1902,11 +1902,12 @@ Status: commercial terms were implemented on 2026-09-19 and manual audited payme
 - [ ] Complete automated tests and deployed real-browser acceptance, including confirmation, errors, persisted settings after reload and downstream views.
 - [ ] Add orders, messaging and other workspace actions in later individually reviewed capability slices; preserve provider provenance, outbox and retry rules.
 
-### Deferred: Investigate intermittent Dashboard/Orders navigation delay
+### Active: Investigate intermittent Dashboard/Orders navigation delay
 
-Owner: workspace UI / operations. Status: deferred at the owner's request on 24 October 2026; do not run more timing probes or infer a performance fix while the issue is not recurring. Existing skeleton, bounded opt-in diagnostics and route logs remain available; [acceptance evidence](../docs/acceptance/workspace-navigation-performance-2026-10-22.md) distinguishes the probe's measured frame from actual first visual paint.
+Owner: workspace UI / operations. Status: reopened after the owner's 1 December 2026 recurrence. Web health checks no longer render the homepage, and absent-cookie requests skip API session checks. A separate session-row write optimization is being validated; the multi-second server stalls are not yet proven resolved. [Acceptance evidence](../docs/acceptance/workspace-navigation-performance-2026-10-22.md) distinguishes the probe's measured frame from actual first visual paint.
 
-- [ ] Resume if a user again sees a sustained skeleton or a clearly slow Dashboard/Orders transition. Record route, approximate local time, browser/profile and whether it occurs repeatedly, without customer content.
+- [x] Reopen after recurrence; correlate route logs with API timings and remove redundant anonymous health/session work.
+- [ ] On the next sustained slow transition, record route, approximate local time, browser/profile and whether it repeats, without customer content.
 - [ ] During a reproduced slow transition, compare a clean authenticated browser profile with the affected profile and capture a foreground main-thread/network trace; correlate it with the bounded Caddy/API timing before changing loading, caching or rendering.
 - [ ] Apply only an evidence-backed optimization, then verify the visible transition and failure states in a real browser. A fast spot-check or double-`requestAnimationFrame` number alone does not close this item.
 

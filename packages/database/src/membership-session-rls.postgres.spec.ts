@@ -90,6 +90,41 @@ describe('membership, invitation and session row-level security', () => {
     `).rejects.toMatchObject({ code: 'P2010' });
   });
 
+  it('does not rewrite a fresh session but touches it after the activity interval', async () => {
+    const definition = await adminPool.query<{ definition: string }>(
+      "SELECT pg_get_functiondef('public.api_resolve_session(text,timestamp with time zone)'::regprocedure) AS definition",
+    );
+    expect(definition.rows[0]?.definition).toContain('CROSS JOIN');
+    const now = new Date();
+    const readVersion = async () => {
+      const result = await adminPool.query<{ version: string; last_seen_utc: Date }>(
+        "SELECT xmin::text AS version, last_seen_at AT TIME ZONE 'UTC' AS last_seen_utc FROM public.sessions WHERE token_hash = $1",
+        ['session-hash-a'],
+      );
+      return result.rows[0];
+    };
+
+    const before = await readVersion();
+    const resolved = await api.$queryRaw<Array<{ user_id: string }>>`
+      SELECT user_id FROM public.api_resolve_session(${'session-hash-a'}, ${now})
+    `;
+    expect(resolved).toEqual([{ user_id: userA }]);
+    expect((await readVersion())?.version).toBe(before?.version);
+
+    const stale = new Date(now.getTime() - 20 * 60 * 1_000);
+    await adminPool.query(
+      "UPDATE public.sessions SET last_seen_at = $1::timestamptz AT TIME ZONE 'UTC' WHERE token_hash = $2",
+      [stale, 'session-hash-a'],
+    );
+    const staleRow = await readVersion();
+    expect(staleRow?.last_seen_utc.getTime()).toBe(stale.getTime());
+    const staleVersion = staleRow?.version;
+    expect(await api.$queryRaw`SELECT user_id FROM public.api_resolve_session(${'session-hash-a'}, ${now})`).toEqual([{ user_id: userA }]);
+    const touched = await readVersion();
+    expect(touched?.version).not.toBe(staleVersion);
+    expect(touched?.last_seen_utc.getTime()).toBe(now.getTime());
+  });
+
   it('issues, resolves and revokes sessions only through API authority functions', async () => {
     const issued = await api.$queryRaw<Array<{ session_id: string }>>`
       SELECT session_id FROM public.api_issue_session(
