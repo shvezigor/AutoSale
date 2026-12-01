@@ -12,7 +12,9 @@ describe('proxy', () => {
       json: async () => ({ platformRole: 'USER', membershipRole: 'OWNER' }),
     }));
 
-    const response = await proxy(new NextRequest('http://autosale.local/login'));
+    const response = await proxy(new NextRequest('http://autosale.local/login', {
+      headers: { cookie: 'autosale_session=test-token' },
+    }));
 
     expect(response.headers.get('location')).toBe('http://autosale.local/dashboard');
   });
@@ -26,6 +28,7 @@ describe('proxy', () => {
 
       expect(response.headers.get('x-middleware-next')).toBe('1');
       expect(response.headers.get('location')).toBeNull();
+      expect(fetch).not.toHaveBeenCalled();
     },
   );
 
@@ -36,6 +39,7 @@ describe('proxy', () => {
       const response = await proxy(new NextRequest(`http://autosale.local${pathname}`));
       expect(response.headers.get('x-middleware-next')).toBe('1');
       expect(response.headers.get('location')).toBeNull();
+      expect(fetch).not.toHaveBeenCalled();
     },
   );
 
@@ -45,7 +49,9 @@ describe('proxy', () => {
       json: async () => ({ platformRole: 'USER', membershipRole: 'MANAGER' }),
     }));
 
-    const response = await proxy(new NextRequest('http://autosale.local/settings'));
+    const response = await proxy(new NextRequest('http://autosale.local/settings', {
+      headers: { cookie: 'autosale_session=test-token' },
+    }));
 
     expect(response.headers.get('x-middleware-next')).toBe('1');
     expect(response.headers.get('location')).toBeNull();
@@ -60,7 +66,7 @@ describe('proxy', () => {
       }));
 
       const response = await proxy(new NextRequest(`http://autosale.local${pathname}`, {
-        headers: { RSC: '1', 'Next-Router-Prefetch': '1' },
+        headers: { RSC: '1', 'Next-Router-Prefetch': '1', cookie: 'autosale_session=test-token' },
       }));
 
       expect(response.headers.get('location')).toBe('http://autosale.local/dashboard');
@@ -71,7 +77,9 @@ describe('proxy', () => {
   it('fails closed when the session service is unavailable on an admin route', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('session service unavailable')));
 
-    const response = await proxy(new NextRequest('http://autosale.local/admin/leads'));
+    const response = await proxy(new NextRequest('http://autosale.local/admin/leads', {
+      headers: { cookie: 'autosale_session=test-token' },
+    }));
 
     expect(response.headers.get('location')).toBe('http://autosale.local/login?next=%2Fadmin%2Fleads');
     expect(response.headers.get('x-middleware-next')).toBeNull();
@@ -83,7 +91,9 @@ describe('proxy', () => {
       json: async () => ({ platformRole: 'PLATFORM_ADMIN', membershipRole: null }),
     }));
 
-    const response = await proxy(new NextRequest('http://autosale.local/dashboard'));
+    const response = await proxy(new NextRequest('http://autosale.local/dashboard', {
+      headers: { cookie: 'autosale_session=test-token' },
+    }));
 
     expect(response.headers.get('location')).toBe('http://autosale.local/admin');
     expect(response.headers.get('x-middleware-next')).toBeNull();

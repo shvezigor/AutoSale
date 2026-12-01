@@ -2,11 +2,14 @@ import type { PublicSession } from '../../../../packages/contracts/src/auth';
 import { randomUUID } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
+import { SESSION_COOKIE_NAME } from './session-cookie';
 
 const SAFE_ROUTE_LABELS = new Set(['auth', 'orders', 'dashboard', 'catalogue', 'settings', 'conversations', 'notifications', 'team', 'profile', 'search']);
 
 const readServerSession = cache(async (): Promise<PublicSession | null> => {
-  const cookieHeader = (await cookies()).toString();
+  const cookieStore = await cookies();
+  if (!cookieStore.has(SESSION_COOKIE_NAME)) return null;
+  const cookieHeader = cookieStore.toString();
   try {
     const response = await internalApiFetch('/api/auth/session', cookieHeader);
     return response.ok ? await response.json() as PublicSession : null;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { SESSION_COOKIE_NAME } from './src/auth/session-cookie';
 
 const authPaths = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/invite', '/onboarding/google'];
 const publicPaths = ['/privacy', '/terms', '/uk', '/en', '/images', '/robots.txt', '/sitemap.xml'];
@@ -22,6 +23,7 @@ export async function proxy(request: NextRequest) {
 }
 
 async function resolveSession(request: NextRequest): Promise<{ platformRole: string; membershipRole: string | null } | null> {
+  if (!request.cookies.has(SESSION_COOKIE_NAME)) return null;
   try {
     const response = await fetch(`${process.env.API_INTERNAL_URL ?? 'http://localhost:3001'}/api/auth/session`, { headers: { cookie: request.headers.get('cookie') ?? '' }, cache: 'no-store' });
     return response.ok ? await response.json() as { platformRole: string; membershipRole: string | null } : null;

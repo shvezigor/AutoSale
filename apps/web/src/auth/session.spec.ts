@@ -1,12 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cookies } from 'next/headers';
 
 vi.mock('next/headers', () => ({
-  cookies: vi.fn(async () => ({ toString: (): string => 'session=fictional-test-cookie' })),
+  cookies: vi.fn(async () => ({ has: (): boolean => true, toString: (): string => 'autosale_session=fictional-test-cookie' })),
 }));
 
-import { authenticatedApiFetch } from './session';
+import { authenticatedApiFetch, getServerSession } from './session';
 
 afterEach(() => vi.restoreAllMocks());
+
+it('does not call the API for a request without a session cookie', async () => {
+  vi.mocked(cookies).mockResolvedValueOnce({ has: () => false, toString: () => '' } as never);
+  const fetcher = vi.spyOn(globalThis, 'fetch');
+
+  expect(await getServerSession()).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+});
 
 describe('authenticatedApiFetch diagnostics', () => {
   it('logs a slow internal request with a bounded route label and no query or credentials', async () => {
