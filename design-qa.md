@@ -23,3 +23,9 @@ Source: approved expanded ImageGen revision `exec-c5acc842-9c18-4696-9ddf-a9530b
 P3: generated reference avatars use several pastel colors; the application retains its existing violet avatar token. Full provider/pilot acceptance is outside this visual review.
 
 final result: passed
+
+## Typography follow-up
+
+The owner requested smaller fonts after the approved layout release. The compact type/spacing revision is covered by focused automated regressions, but its new browser capture/comparison is blocked: Windows CUA initialization repeatedly returns `GetCursorPos failed: Access is denied (0x80070005)`, including after session reset. The earlier passed result above applies to the original redesign, not this follow-up. Remaining check: visually compare the deployed compact type at desktop/mobile widths, 200% zoom, expanded/collapsed editor and validation states; capture a fresh screenshot.
+
+Follow-up visual result: blocked.

@@ -28,3 +28,9 @@ Post-deployment public `/health/live` returned 200. In the existing authorized C
 Actual provider delivery and induced provider failure were intentionally not exercised against customer conversations; those states were checked with the fictional fixture and existing tests. Existing Meta/pilot live gates remain open. This release closes visual/editor acceptance, not those provider gates.
 
 Dependency audit on the unchanged lockfile reported 16 advisories (1 critical, 2 high, 12 moderate, 1 low), including cross-spawn/effect/ws; Next build separately warns about the existing 16.4.1 version. A second ordinary build continued after its reminder. No dependency or security upgrade is included in this UI release; remediation remains separate.
+
+## Typography follow-up — 2 December 2026
+
+Owner feedback: message/editor text still felt too large. Desktop message/editor text changes from 15 to 13px at the default browser root, participant heading from 17 to 15px and list names from 14 to 13px. Inbox title, avatar sizes, rows, bubble padding and composer spacing become more compact; reply actions use 12px medium text. Main sizes use rem, without reducing the global browser root. Mobile textarea remains 1rem to avoid focus-induced iOS zoom. No forms, draft state or delivery behavior changes.
+
+Follow-up automated checks and release/browser results are recorded after verification. Initial browser attempt was blocked by Windows `GetCursorPos: Access denied`; this is not a successful visual verification.
