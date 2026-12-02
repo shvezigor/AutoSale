@@ -16,6 +16,13 @@ function collectProductionTsx(root: string): string[] {
 }
 
 describe('button style contract', () => {
+  it('scopes the quiet inbox action skins while preserving shared variants and touch targets', () => {
+    const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
+    expect(css).toMatch(/\.reply-start-manual\.text-button\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent/);
+    expect(css).toMatch(/\.reply-editor-toggle\.text-button\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent;[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.conversation-status-control \.icon-button\s*\{[^}]*border-color:\s*transparent;[^}]*background:\s*transparent/);
+  });
+
   it('keeps home marketing actions on shared variants with a scoped marketing skin', () => {
     const home = readFileSync(resolve(__dirname, '../marketing/components/home-page.tsx'), 'utf8');
     const css = readFileSync(resolve(__dirname, '../../app/styles/marketing/home.css'), 'utf8');

@@ -1,0 +1,2 @@
+:root { --font-jakarta: "Segoe UI"; }
+html, body, #root { margin: 0; height: 100%; } .fixture-notice { height: 72px; display: flex; align-items: center; padding: 0 24px; background: white; color: var(--muted); font-size: 13px; } .workspace-route-transition { height: calc(100dvh - 72px); } .workspace-route-transition > .app-shell-content { grid-template-columns: 300px minmax(0,1fr); } .conversation-detail-transition { grid-template-columns: minmax(0,1fr); } .conversation-detail-transition > .order-panel { display: none; }

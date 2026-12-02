@@ -39,6 +39,8 @@ An owner-approved post-release Instagram check of a vague entrance-door recommen
 
 The 15 October live missing-currency check exposed an intent carry-over: a new exact-SKU price question inherited an older stock question from the three-message context, so an unsafe model result fell back to a stock clarification. The worker now treats a new explicit price question as the current intent while still using bounded context to resolve product identity. If that exact product's safe snapshot lacks a complete price/currency pair, the automatic draft deterministically asks to verify the price without quoting a number or promising a follow-up. A short size-only follow-up still inherits an earlier availability/options request. The owner-approved post-deployment Instagram check passed: one new exact-SKU price question automatically replaced the historical stock clarification with a price-check draft, which persisted after browser reload without a customer reply. The earlier incorrect draft remains an audit record and must not be sent. Provider-failure and wider pilot gates remain open in the [acceptance checklist](../../acceptance/ai-reply-drafts-checklist.md).
 
+The 2 December conversation-focus editor can collapse without unmounting its text, draft binding or source details. Expand/collapse does not send, regenerate, replace or persist manual edits. See the [presentation contract](2026-09-07-instagram-manual-replies-design.md#conversation-focus-presentation-2-december-2026) and [acceptance record](../../acceptance/inbox-redesign-2026-12-02.md). Provider and pilot validation status remains unchanged.
+
 ## 3. Communication style
 
 Add a tenant-owned communication profile containing:

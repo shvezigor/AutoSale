@@ -68,6 +68,16 @@ const detail: ConversationDetailResponse = {
 };
 
 describe('MessageThread', () => {
+  it('groups messages by Kyiv calendar date instead of labeling old history as today', () => {
+    const first = { ...detail.messages[0]!, id: 'day-a', sourceTimestamp: '2026-11-30T21:59:00.000Z' };
+    const second = { ...first, id: 'day-b', sourceTimestamp: '2026-11-30T22:01:00.000Z' };
+    const third = { ...second, id: 'day-c', sourceTimestamp: '2026-11-30T23:00:00.000Z' };
+    const view = render(<MessageThread conversation={{ ...detail, messages: [first, second, third] }} />);
+    expect([...view.container.querySelectorAll('.day-label')].map(item => item.textContent))
+      .toEqual(['30 листопада 2026 р.', '1 грудня 2026 р.']);
+    view.unmount();
+  });
+
   it('renders direction labels, localized times, text, media, and failure state', () => {
     render(<MessageThread conversation={detail} />);
 

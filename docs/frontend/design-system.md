@@ -106,3 +106,11 @@ Use `FormField` and `FieldError` from `apps/web/src/components/form-field.tsx` f
 - Field messages must wrap without horizontal overflow on mobile and must not rely on color alone.
 
 The repository form contract inventories production TSX forms. Catalogue and order search forms are explicit `data-validation-context="non-field"` exceptions: their free-text queries have no independently invalid value. Google Picker settings are not native form controls; they select real provider files/tabs and report picker or access failures at integration level.
+
+## Conversation-focus editor
+
+The inbox uses a restrained `icon-button` skin for triage: transparent border/background, existing hover/focus behavior and unchanged 44px targets. Its Collapse/Expand action uses `text-button` with a transparent border/background and no shadow, a 44px minimum height and the shared focus ring. The manual-reply supporting action uses the same quiet `text-button` skin in `.reply-start-manual`. These are contextual skins, not new variants. Keep them scoped to `.conversation-status-control` and `.reply-editor-toggle`; the button contract checks both.
+
+The [manual reply design](../superpowers/specs/2026-09-07-instagram-manual-replies-design.md#conversation-focus-presentation-2-december-2026) owns the centered reading lane, truthful date separators, collapse state, focus, draft preservation and responsive behavior. The textarea uses `FormField`/`FieldError` and `focusFirstInvalid`. Only the editor body is hidden when collapsed; its React state and DOM remain mounted. The old draft-source and provider-error controls remain available after expansion. [Acceptance evidence](../acceptance/inbox-redesign-2026-12-02.md).
+
+This uses ordinary HTML `hidden`, buttons and synchronized ARIA disclosure states after reviewing [Modern Web Guidance HTML disclosures and focus](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/html/html.md). No experimental browser APIs, new icon library or runtime dependency is required.

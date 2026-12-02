@@ -2,12 +2,13 @@
 
 import type { ConversationDetailResponse, ConversationMessage } from '../../../../packages/contracts/src/conversations';
 import Link from 'next/link';
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 
 import { ConversationReplyApiError, createConversationReplyDraft, refreshConversation, retryConversationMessage, sendConversationMessage } from '../api/conversation-replies';
 import { useI18n } from '../i18n/i18n-provider';
 import { useOptionalConversationTriage } from './conversation-triage-context';
-import { FieldError } from './form-field';
+import { FormField } from './form-field';
+import { focusFirstInvalid } from './form-validation';
 import { LoadingButton } from './loading-button';
 import { MessageThread } from './message-thread';
 import { useToast } from './toast-provider';
@@ -41,6 +42,10 @@ export function SocialReplyComposer({
   }, [confirmStatus, conversation.id, conversation.workflowStatus, conversation.statusVersion]);
   const [text, setText] = useState(() => initialReadyDraft?.generatedText ?? '');
   const [textError, setTextError] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const editorId = useId();
+  const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  const collapsedRef = useRef(false);
   const [draftReviewRequired, setDraftReviewRequired] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [retryingMessageId, setRetryingMessageId] = useState<string | null>(null);
@@ -48,6 +53,7 @@ export function SocialReplyComposer({
   const [draftError, setDraftError] = useState<string | null>(null);
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(() => initialReadyDraft?.id ?? null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const refreshInFlight = useRef(false);
   const keepThreadAtBottom = useRef(true);
@@ -78,6 +84,16 @@ export function SocialReplyComposer({
   const draftReady = currentDraft?.status === 'READY';
   const draftBusy = currentDraft?.status === 'QUEUED' || currentDraft?.status === 'PROCESSING';
 
+  function toggleEditor() {
+    const next = !collapsed;
+    collapsedRef.current = next;
+    setCollapsed(next);
+    if (!next) window.requestAnimationFrame(() => {
+      if (textareaRef.current?.disabled) collapseButtonRef.current?.focus();
+      else textareaRef.current?.focus();
+    });
+  }
+
   function mergeMessage(message: ConversationMessage) {
     setConversation((current) => {
       const index = current.messages.findIndex((item) => item.id === message.id);
@@ -101,7 +117,7 @@ export function SocialReplyComposer({
       : trimmedText.length > MAX_MESSAGE_LENGTH ? t('validation.tooLong', { count: MAX_MESSAGE_LENGTH }) : null;
     if (error) {
       setTextError(error);
-      textareaRef.current?.focus();
+      if (formRef.current) focusFirstInvalid(formRef.current, ['text']);
       return;
     }
     setTextError(null);
@@ -216,6 +232,8 @@ export function SocialReplyComposer({
       activeConversationId.current = initialConversation.id;
       setText('');
       setTextError(null);
+      setCollapsed(false);
+      collapsedRef.current = false;
       setDraftReviewRequired(false);
       setSelectedDraftId(null);
       pendingSubmission.current = null;
@@ -261,7 +279,7 @@ export function SocialReplyComposer({
     setSelectedDraftId(currentDraft.id);
     pendingSubmission.current = null;
     autoFilledDraftId.current = currentDraft.id;
-    window.requestAnimationFrame(() => textareaRef.current?.focus());
+    if (!collapsedRef.current) window.requestAnimationFrame(() => textareaRef.current?.focus());
   }, [appliedDraft, currentDraft, draftsEnabled, selectedDraftId, text]);
 
   useEffect(() => {
@@ -301,7 +319,7 @@ export function SocialReplyComposer({
     if (!keepThreadAtBottom.current) return;
     const thread = threadRef.current;
     if (thread) thread.scrollTop = thread.scrollHeight;
-  }, [conversation.messages.length]);
+  }, [collapsed, conversation.messages.length]);
 
   const disabledReason = !copyOnly && !conversation.replyCapability.enabled
     ? replyDisabledText(conversation.channel, conversation.replyCapability.reason, t)
@@ -319,85 +337,97 @@ export function SocialReplyComposer({
         ref={threadRef}
         role="region"
       >
-        <p className="day-label">{t('conversations.today')}</p>
         <MessageThread conversation={conversation} onRetry={(messageId) => void retry(messageId)} retryingMessageId={retryingMessageId} />
       </div>
-      <div className="reply-area">
-        {copyOnly && <p className="reply-guidance" role="status">{t('conversations.facebookReadOnly')}</p>}
-        {draftCopyOnly && <p className="reply-guidance" role="status">{t('conversations.replyDraftManualWindow')}</p>}
-        {disabledReason ? (
-          <div className="reply-guidance" role="status">
-            <span>{disabledReason}</span>
-            {canManageSettings ? <Link href="/settings?tab=social">{t('conversations.configureChannel', { channel })}</Link> : null}
+      <div className="reply-area" data-collapsed={collapsed}>
+        <div className="reply-editor">
+          <div className="reply-editor-heading">
+            <span className="reply-editor-title">{appliedDraft ? t('conversations.replyDraftTitle') : t('conversations.reply')}</span>
+            {collapsed && <span className="reply-editor-preview">{text || t('conversations.placeholder')}</span>}
+            <button className="text-button reply-editor-toggle" type="button" aria-expanded={!collapsed}
+              aria-controls={editorId} ref={collapseButtonRef} onClick={toggleEditor}>
+              {t(collapsed ? 'conversations.expandEditor' : 'conversations.collapseEditor')}
+            </button>
           </div>
-        ) : null}
-        <form className="social-reply-composer" onSubmit={(event) => void submit(event)}>
-          {draftsEnabled && <div className="reply-draft-inline" aria-label={t('conversations.replyDraftTitle')}>
-            {draftBusy && <p role="status">{t('conversations.replyDraftWorking')}</p>}
-            {draftError && <p role="alert">{draftError}</p>}
-            {currentDraft && ['STALE', 'BLOCKED', 'FAILED'].includes(currentDraft.status) && <div className="reply-draft-inline-state">
-              <p role="status">{currentDraft.errorCode === 'PROVIDER_UNAVAILABLE'
-                ? t('conversations.replyDraftProviderUnavailable')
-                : currentDraft.errorCode === 'CATALOGUE_MODEL_OVERFLOW'
-                  ? t('conversations.replyDraftModelOverflow')
-                  : currentDraft.errorCode === 'CATALOGUE_RETRIEVAL_FAILED'
-                    ? t('conversations.replyDraftCatalogueUnavailable')
-                    : t('conversations.replyDraftUnavailable')}</p>
-              {['BLOCKED', 'FAILED'].includes(currentDraft.status)
-                && currentDraft.errorCode !== 'CATALOGUE_MODEL_OVERFLOW'
-                && <LoadingButton className="secondary-button" type="button"
-                pending={generatingDraft} disabled={!latestInbound || generatingDraft} onClick={() => void generateDraft()}>
-                {t('conversations.replyDraftGenerate')}
-              </LoadingButton>}
-            </div>}
-            {currentDraft?.status === 'READY' && currentDraft.generatedText && !appliedDraft && <details className="reply-draft-available">
-              <summary>{t('conversations.replyDraftTitle')}</summary>
-              <p>{currentDraft.generatedText}</p>
-              {renderDraftSources(currentDraft.sources, t, formatDate)}
-            </details>}
-            {appliedDraft && <div className="reply-draft-applied">
-              <p role="status">{t('conversations.replyDraftApplied')}</p>
-              {appliedDraft.sources.length > 0 && <details className="reply-draft-sources">
-                <summary>{t('conversations.replyDraftSources')} ({appliedDraft.sources.length})</summary>
-                {renderDraftSourceList(appliedDraft.sources, t, formatDate)}
-              </details>}
-            </div>}
-          </div>}
-          <label className="sr-only" htmlFor="social-reply">{t('conversations.reply')}</label>
-          <textarea
-            autoComplete="off"
-            aria-describedby={textError ? 'social-reply-hint social-reply-error' : 'social-reply-hint'}
-            aria-invalid={Boolean(textError)}
-            aria-label={t('conversations.reply')}
-            disabled={!conversation.replyCapability.enabled && !copyOnly}
-            id="social-reply"
-            onChange={(event) => {
-              const nextText = event.target.value;
-              if (restoringInitialDraft.current && initialReadyDraft && nextText === '') return;
-              editorTouched.current = true;
-              autoFilledDraftId.current = null;
-              setDraftReviewRequired(false);
-              if (pendingSubmission.current?.text !== nextText.trim()) pendingSubmission.current = null;
-              setText(nextText);
-              setTextError(null);
-            }}
-            onKeyDown={handleKeyDown}
-            placeholder={t('conversations.placeholder')}
-            ref={textareaRef}
-            rows={2}
-            value={text}
-          />
-          <FieldError id="social-reply-error" message={textError} />
-          <div className="reply-composer-actions">
-            <small id="social-reply-hint">{text.length >= 900 ? `${text.length}/${MAX_MESSAGE_LENGTH}` : t('conversations.newLineHint')}</small>
-            {draftCopyOnly && <button className="secondary-button" onClick={startManualReply} type="button">
-              {t('conversations.replyDraftStartManual')}
-            </button>}
-            <LoadingButton disabled={(!conversation.replyCapability.enabled && !copyOnly && !draftCopyOnly) || submitting} pending={submitting} pendingLabel={t('conversations.sending')} type="submit">
-              {copyOnly || draftCopyOnly ? t('conversations.replyDraftCopy') : t('conversations.send')}
-            </LoadingButton>
+          <div className="reply-editor-content" id={editorId} hidden={collapsed}>
+            {copyOnly && <p className="reply-guidance" role="status">{t('conversations.facebookReadOnly')}</p>}
+            {disabledReason ? (
+              <div className="reply-guidance" role="status">
+                <span>{disabledReason}</span>
+                {canManageSettings ? <Link href="/settings?tab=social">{t('conversations.configureChannel', { channel })}</Link> : null}
+              </div>
+            ) : null}
+            <form className="social-reply-composer" ref={formRef} onSubmit={(event) => void submit(event)}>
+              {draftsEnabled && <div className="reply-draft-inline" aria-label={t('conversations.replyDraftTitle')}>
+                {draftBusy && <p role="status">{t('conversations.replyDraftWorking')}</p>}
+                {draftError && <p role="alert">{draftError}</p>}
+                {currentDraft && ['STALE', 'BLOCKED', 'FAILED'].includes(currentDraft.status) && <div className="reply-draft-inline-state">
+                  <p role="status">{currentDraft.errorCode === 'PROVIDER_UNAVAILABLE'
+                    ? t('conversations.replyDraftProviderUnavailable')
+                    : currentDraft.errorCode === 'CATALOGUE_MODEL_OVERFLOW'
+                      ? t('conversations.replyDraftModelOverflow')
+                      : currentDraft.errorCode === 'CATALOGUE_RETRIEVAL_FAILED'
+                        ? t('conversations.replyDraftCatalogueUnavailable')
+                        : t('conversations.replyDraftUnavailable')}</p>
+                  {['BLOCKED', 'FAILED'].includes(currentDraft.status)
+                    && currentDraft.errorCode !== 'CATALOGUE_MODEL_OVERFLOW'
+                    && <LoadingButton className="secondary-button" type="button"
+                    pending={generatingDraft} disabled={!latestInbound || generatingDraft} onClick={() => void generateDraft()}>
+                    {t('conversations.replyDraftGenerate')}
+                  </LoadingButton>}
+                </div>}
+                {currentDraft?.status === 'READY' && currentDraft.generatedText && !appliedDraft && <details className="reply-draft-available">
+                  <summary>{t('conversations.replyDraftTitle')}</summary>
+                  <p>{currentDraft.generatedText}</p>
+                  {renderDraftSources(currentDraft.sources, t, formatDate)}
+                </details>}
+                {appliedDraft && <div className="reply-draft-applied">
+                  <p role="status">{t('conversations.replyDraftApplied')}</p>
+                  {appliedDraft.sources.length > 0 && <details className="reply-draft-sources">
+                    <summary>{t('conversations.replyDraftSources')} ({appliedDraft.sources.length})</summary>
+                    {renderDraftSourceList(appliedDraft.sources, t, formatDate)}
+                  </details>}
+                </div>}
+              </div>}
+              <FormField id="social-reply" className="reply-field" label={t('conversations.reply')} error={textError}>
+                <textarea
+                  autoComplete="off"
+                  aria-describedby={textError ? 'social-reply-hint social-reply-error' : 'social-reply-hint'}
+                  aria-invalid={Boolean(textError)}
+                  aria-label={t('conversations.reply')}
+                  disabled={!conversation.replyCapability.enabled && !copyOnly && !draftCopyOnly}
+                  id="social-reply"
+                  name="text"
+                  onChange={(event) => {
+                    const nextText = event.target.value;
+                    if (restoringInitialDraft.current && initialReadyDraft && nextText === '') return;
+                    editorTouched.current = true;
+                    autoFilledDraftId.current = null;
+                    setDraftReviewRequired(false);
+                    if (pendingSubmission.current?.text !== nextText.trim()) pendingSubmission.current = null;
+                    setText(nextText);
+                    setTextError(null);
+                  }}
+                  onKeyDown={handleKeyDown}
+                  placeholder={t('conversations.placeholder')}
+                  ref={textareaRef}
+                  rows={2}
+                  value={text}
+                />
+              </FormField>
+              {draftCopyOnly && <p className="reply-guidance" role="status">{t('conversations.replyDraftManualWindow')}</p>}
+              <div className="reply-composer-actions">
+                <small className={draftCopyOnly ? 'sr-only' : undefined} id="social-reply-hint">{text.length >= 900 ? `${text.length}/${MAX_MESSAGE_LENGTH}` : t('conversations.newLineHint')}</small>
+                {draftCopyOnly && <button className="text-button reply-start-manual" onClick={startManualReply} type="button">
+                  {t('conversations.replyDraftStartManual')}
+                </button>}
+                <LoadingButton disabled={(!conversation.replyCapability.enabled && !copyOnly && !draftCopyOnly) || submitting} pending={submitting} pendingLabel={t('conversations.sending')} type="submit">
+                  {copyOnly || draftCopyOnly ? t('conversations.replyDraftCopy') : t('conversations.send')}
+                </LoadingButton>
+              </div>
+            </form>
           </div>
-        </form>
+        </div>
       </div>
     </>
   );

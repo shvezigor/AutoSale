@@ -1,6 +1,7 @@
 'use client';
 
 import type { ConversationDetailResponse } from '../../../../packages/contracts/src/conversations';
+import { Fragment } from 'react';
 import { useI18n } from '../i18n/i18n-provider';
 
 export function MessageThread({
@@ -20,7 +21,16 @@ export function MessageThread({
       : t('conversations.channelInstagram');
   return (
     <ol className="message-thread" aria-label={t('conversations.messageHistory')}>
-      {conversation.messages.map((message) => (
+      {conversation.messages.map((message, index) => {
+        const dateKey = (value: string) => formatDate(value, { year: 'numeric', month: '2-digit', day: '2-digit' });
+        const previous = conversation.messages[index - 1];
+        const startsDay = !previous || dateKey(previous.sourceTimestamp) !== dateKey(message.sourceTimestamp);
+        return <Fragment key={message.id}>
+          {startsDay && <li className="day-label"><time dateTime={message.sourceTimestamp}>
+            {dateKey(message.sourceTimestamp) === dateKey(new Date().toISOString())
+              ? t('conversations.today')
+              : formatDate(message.sourceTimestamp, { day: 'numeric', month: 'long', year: 'numeric' })}
+          </time></li>}
         <li className="message-row" data-direction={message.direction} key={message.id}>
           <article className="message-bubble">
             <span className="sr-only">{message.direction === 'INBOUND' ? t('conversations.incoming') : t('conversations.outgoing')}</span>
@@ -95,7 +105,8 @@ export function MessageThread({
             ) : null}
           </article>
         </li>
-      ))}
+        </Fragment>;
+      })}
     </ol>
   );
 }

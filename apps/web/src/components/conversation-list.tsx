@@ -37,6 +37,7 @@ export function ConversationList({ conversations, selectedId, status }: Conversa
             <Link
               className="conversation-row"
               data-selected={conversation.id === selectedId}
+              aria-current={conversation.id === selectedId ? 'page' : undefined}
               href={`/conversations/${conversation.id}${status ? `?status=${status.toLowerCase()}` : ""}`}
             >
               {conversation.participantAvatarUrl
@@ -44,12 +45,13 @@ export function ConversationList({ conversations, selectedId, status }: Conversa
                 : <span className="avatar" aria-hidden="true">{initials(name)}</span>}
               <span className="conversation-copy">
                 <span className="conversation-line">
-                  <strong>{name} <span className="conversation-channel-badge">{channelLabel}</span></strong>
+                  <strong title={name}>{name}</strong>
                   <time dateTime={conversation.lastMessageAt}>{formatDate(conversation.lastMessageAt, { hour: '2-digit', minute: '2-digit' })}</time>
                 </span>
                 <span className="conversation-preview">
                   {conversation.lastMessagePreview ?? t('conversations.instagramAttachment')}
                 </span>
+                <span className="conversation-channel-badge">{channelLabel}</span>
               </span>
             </Link>
             <ConversationStatusMenu id={conversation.id} name={name} workflowStatus={conversation.workflowStatus} statusVersion={conversation.statusVersion} />

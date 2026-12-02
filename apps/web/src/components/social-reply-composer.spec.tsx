@@ -62,6 +62,56 @@ function renderComposer(initialConversation = conversation, canManageSettings = 
 }
 
 describe('SocialReplyComposer', () => {
+  it.each([['uk', 'Згорнути', 'Розгорнути', 'Відповідь'], ['en', 'Collapse', 'Expand', 'Reply']] as const)(
+    'preserves text and validation through keyboard collapse/expand in %s', async (locale, collapse, expand, label) => {
+      renderComposer(conversation, false, locale);
+      const editor = screen.getByRole('textbox', { name: label });
+      fireEvent.change(editor, { target: { value: 'Fictional unsent answer' } });
+      const toggle = screen.getByRole('button', { name: collapse });
+      toggle.focus();
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(toggle).toHaveFocus();
+      expect(screen.queryByRole('textbox', { name: label })).not.toBeInTheDocument();
+      expect(editor).toHaveValue('Fictional unsent answer');
+      expect(api.sendConversationMessage).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: expand }));
+      await waitFor(() => expect(editor).toHaveFocus());
+      expect(editor).toHaveValue('Fictional unsent answer');
+      fireEvent.change(editor, { target: { value: '' } });
+      fireEvent.submit(editor.closest('form')!);
+      expect(editor).toHaveAttribute('aria-invalid', 'true');
+      fireEvent.click(toggle);
+      fireEvent.click(toggle);
+      expect(editor).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('alert')).toBeVisible();
+      fireEvent.change(editor, { target: { value: 'Corrected fictional answer' } });
+      expect(editor).toHaveAttribute('aria-invalid', 'false');
+    },
+  );
+
+  it('preserves the AI draft link and copy-only boundary after collapsing', async () => {
+    const inbound = { ...pendingMessage, direction: 'INBOUND' as const, delivery: null };
+    const draft = {
+      id: '55555555-5555-4555-8555-555555555555', conversationId: conversation.id,
+      anchorMessageId: inbound.id, triggerSource: 'AUTOMATIC' as const,
+      availableAt: '2026-10-05T10:00:10.000Z', status: 'READY' as const, outcome: 'ANSWER' as const,
+      generatedText: 'Fictional AI draft', finalText: null, sources: [], errorCode: null,
+      createdAt: '2026-10-05T10:00:00.000Z', updatedAt: '2026-10-05T10:00:11.000Z',
+    };
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    renderComposer({ ...conversation, channel: 'INSTAGRAM', messages: [inbound], replyDrafts: [draft],
+      replyCapability: { enabled: true, aiDraftSendAllowed: false, reason: null } }, false, 'uk', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Згорнути' }));
+    expect(screen.queryByRole('button', { name: 'Копіювати текст' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Розгорнути' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Копіювати текст' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(draft.generatedText));
+    expect(api.sendConversationMessage).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Надіслати' })).not.toBeInTheDocument();
+  });
+
   it.each([
     ['CATALOGUE_MODEL_OVERFLOW', 'uk', 'Знайдено забагато варіантів моделі. Уточніть запит клієнта.'],
     ['CATALOGUE_RETRIEVAL_FAILED', 'en', 'Catalogue search is temporarily unavailable. Try again later.'],

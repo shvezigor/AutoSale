@@ -19,6 +19,18 @@ If the tenant has no active Instagram connection, or its credential is expired o
 
 Meta's standard reply window is 24 hours after the latest inbound customer message. A manager-authored reply between 24 hours and 7 days uses the `HUMAN_AGENT` tag; this exception is never used for automated or AI-authored messages. After 7 days the composer is disabled and explains that the customer must send a new message. If Meta has not granted the application the Human Agent capability, the attempted manual reply receives a dedicated safe error instead of a reconnect prompt or a generic failure.
 
+## Conversation-focus presentation (2 December 2026)
+
+The approved inbox redesign keeps the light workspace and violet actions. Conversation names occupy one truncated line, previews remain readable, channel labels are quiet metadata, avatars are circular, and the status tabs use a thin active underline. Triage actions keep their shared button variants, 44px targets and keyboard access; only their visual chrome is reduced.
+
+The message history and composer share a centered reading width (up to 760px). History remains internally scrollable and bottom-aligned when short. Day separators reflect the actual message date in Europe/Kyiv, including midnight boundaries; only today's group is labeled Today. The existing order rail remains available at its established desktop breakpoint.
+
+The editor has explicit localized Collapse/Expand controls with synchronized `aria-expanded` and `aria-controls`. Collapsing hides, rather than unmounts, the editor, validation and draft-source controls. Text, selected draft, idempotency state, validation errors and in-progress requests remain intact. The collapsed bar previews the current text without claiming unsent edits were saved to the server. Collapse retains focus on the trigger; expansion focuses the editable textarea, or retains trigger focus when replying is disabled. New automatic drafts do not steal focus while collapsed. Switching conversations and reloading open the editor; unsent manual edits are not newly persisted by this change. Scrolling remains pinned only when the reader was already near the latest message.
+
+Provider eligibility, copy-only Facebook and post-24-hour AI rules, stale-draft checks, field validation, delivery status and explicit manager confirmation are unchanged. An expired AI draft can remain editable/copyable even when transport is disabled; starting a separate manual reply still uses the existing capability checks.
+
+Verification and remaining live gates: [inbox redesign acceptance](../../acceptance/inbox-redesign-2026-12-02.md).
+
 ## Architecture
 
 The durable PostgreSQL message record is the outbox. `Conversation` and `Message` use forced row-level security; the API and delivery worker load and mutate them only inside the authenticated or validated job tenant's transaction-local context. The request flow is:
