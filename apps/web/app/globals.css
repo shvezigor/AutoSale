@@ -274,6 +274,7 @@ html[data-sidebar-state="collapsed"] .authenticated-shell > .primary-nav .nav-it
 .conversation-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 86px; margin-top: 3px; padding: 12px; border: 0; border-radius: 12px; transition: background .16s ease; }
 .conversation-row:hover, .conversation-row:focus-visible { background: var(--surface); outline: none; }
 .conversation-row[data-selected="true"] { background: var(--surface-blue); }
+.conversation-row[data-selected="true"] :is(.conversation-preview, .conversation-channel-badge, time) { color: #59647b; }
 .conversation-row[data-selected="true"]::before { content: none; }
 .avatar { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #eeecfd; color: #5148cd; font-size: 12px; font-weight: 800; object-fit: cover; overflow: hidden; }
 .avatar.large { width: 46px; height: 46px; }

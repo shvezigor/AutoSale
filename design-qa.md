@@ -4,6 +4,7 @@
 
 - Initial P2: the standalone fixture lacked Next's font variable and rendered serif fallback. Fixed the fixture font fallback; production keeps its existing Next-loaded workspace font.
 - Initial P2: editor and history differed by half the reserved scrollbar gutter; warning/action placement drifted from the approved expanded state. Fixed gutter alignment, moved the AI copy-only notice below the text and placed the quiet manual action on the left. A fresh combined comparison after these fixes shows both content lanes starting at x=490.81 at 1440px.
+- Initial P2: selected-row muted preview/time contrast measured 4.22/4.07:1 on lavender. Scoped selected metadata to darker slate (#59647b), which exceeds 5:1 on that surface. White-surface body metadata is 4.90:1 and primary action text 5.63:1.
 - No remaining P0/P1/P2 visual findings in the focused fixture. Final expanded/collapsed captures were taken after transition opacity reached 1.
 
 ## Comparison evidence
