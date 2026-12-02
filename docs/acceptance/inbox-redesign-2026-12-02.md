@@ -7,7 +7,7 @@ Approved Conversation Focus revision: lighter conversation rows/status tabs, a c
 ## Automated verification
 
 - Baseline: 28 focused tests passed before edits.
-- Full web suite: 112 files / 562 tests passed. Final scoped checks after visual refinements: 33 tests passed; typecheck passed. Production Next build passed after its security reminder.
+- Full web suite: 112 files / 562 tests passed. Final scoped checks after visual refinements: 33 tests passed; selected-row contrast refinement: 19 tests passed; typecheck passed. Production Next build passed after its security reminder.
 - Added regressions cover Ukrainian/English collapse/expand, text/error/focus preservation, AI binding/copy-only behavior, Kyiv midnight date grouping and scoped action skins.
 - Existing provider failure, stale-source, delivery, triage, form and viewport contracts remain required.
 
@@ -19,6 +19,12 @@ Passed: keyboard collapse/expand and focus return; edited text survives collapse
 
 ## Release and live acceptance
 
-Pending until the tested master web image is deployed and checked in the existing authorized browser session. Do not infer actual Meta delivery from fixture success. Existing provider/pilot gates remain open. Never send a real customer reply during visual acceptance.
+Deployed UI commit `449ebe1` from clean `master` on 2 December 2026 to the existing Windows Docker host with `docker compose ... build web` and `up -d --no-deps web`. All workspace packages built successfully in the image. Runtime image: `sha256:e059dc4d750cabc1b8f1585f490afe0e1859e31c8222220c9c6a4fcd7e5ca472`. API/worker were not recreated; no database migration or provider side effect was needed.
+
+Pre-release backup `20261202T094651Z`: PostgreSQL dump and MinIO archive created, SHA-256 checks passed for dump/archive/Compose/Caddy, MinIO archive listing passed. This is local integrity evidence, not an off-host disaster-recovery test. GitHub variable inspection returned HTTP 404, so no claim is made that hosted CI or auto-deploy ran; deployment was manual.
+
+Post-deployment public `/health/live` returned 200. In the existing authorized Chrome session, the actual workspace font loaded and the new controls were visible. On the conversation identified in the owner's source screenshot, collapse grew the history from 344px to 587px, retained focus on its trigger, and expansion preserved the existing AI text. Copy-only remained visible and Send absent. The server draft was unchanged after reload. The existing order rail was visible at the ordinary desktop width. Production 320/768/1024/1440px checks found no horizontal document overflow; editor/history remained reachable. Final editor-only evidence: ignored `artifacts/inbox-redesign/live-editor.jpg` in the primary checkout. No real customer messages, status changes or draft edits were submitted.
+
+Actual provider delivery and induced provider failure were intentionally not exercised against customer conversations; those states were checked with the fictional fixture and existing tests. Existing Meta/pilot live gates remain open. This release closes visual/editor acceptance, not those provider gates.
 
 Dependency audit on the unchanged lockfile reported 16 advisories (1 critical, 2 high, 12 moderate, 1 low), including cross-spawn/effect/ws; Next build separately warns about the existing 16.4.1 version. A second ordinary build continued after its reminder. No dependency or security upgrade is included in this UI release; remediation remains separate.
