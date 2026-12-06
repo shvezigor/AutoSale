@@ -14,16 +14,22 @@ the Sales AITO app owner's Meta Business Verification and the applicable App
 Review / Advanced Access approvals. Verification of a customer's business
 portfolio does not replace verification and review of the Sales AITO app owner.
 
-As checked in Meta on 2026-10-27, the app-owner business verification is
-**Verified**; the separate Tech Provider Access verification is **In review**.
-The existing App Review submission covers Instagram permissions only and is
-also **In review**. On 2026-10-27, the three Messenger permissions
-`pages_messaging`, `pages_show_list` and `pages_manage_metadata` were requested
-for testing, but still show **Ready for testing**: they are not in the submitted
-Instagram review and do not have Advanced Access. In the current Meta UI,
-**Add to App Review** for `pages_messaging` is disabled while the Instagram
-submission is **Review in progress**; recheck this control after Meta completes
-that review rather than claiming the Facebook request has been submitted.
+As checked in Meta on 2026-12-06, the app-owner business verification is
+**Verified**, the app is published, and the Instagram permission submission
+from 2026-11-29 is **Approved**. The separate Tech Provider Access verification
+was **In review** when last checked on 2026-10-27; its current status has not
+been rechecked. The three Messenger permissions `pages_messaging`,
+`pages_show_list` and `pages_manage_metadata` still show **Ready for testing**
+and have no Advanced Access. They were added on 2026-12-06 to a new,
+**not-submitted** App Review draft. Meta also lists the already-approved
+Instagram permissions as existing access for renewal in that draft. Before
+submission, each Messenger permission needs an allowed-use description and an
+end-to-end screencast; `pages_messaging` and `pages_manage_metadata` additionally
+require successful test API calls. The draft also needs current data-handling
+answers and reviewer instructions. Its prefilled instructions describe only
+Instagram and must be updated to match the tested Facebook flow. The Submit
+button is disabled until these steps are complete. Do not submit an untested
+Facebook send flow or claim that the draft itself grants customer access.
 Messenger API Setup now has
 the saved production webhook callback and the Page `messages` field subscribed
 at v26.0. The listed `Sales AITO Test` Page (1373072285888208) also has its
