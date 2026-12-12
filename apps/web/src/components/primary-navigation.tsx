@@ -1,9 +1,9 @@
 'use client';
 
 import type { PublicSession } from '../../../../packages/contracts/src/auth';
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, type ComponentType, type MouseEvent, type SVGProps } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type MouseEvent, type SVGProps } from 'react';
 import { useI18n } from '../i18n/i18n-provider';
 import { beginWorkspaceNavigationTiming } from './workspace-navigation-timing';
 import { BrandMark } from './brand-mark';
@@ -46,7 +46,7 @@ export function PrimaryNavigation({
   ariaLabel?: string;
   className?: string;
   navId?: string;
-  onNavigate?: () => void;
+  onNavigate?: (destination: string) => void;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
 }) {
@@ -59,7 +59,7 @@ export function PrimaryNavigation({
     if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       beginWorkspaceNavigationTiming(destination, pathname);
     }
-    onNavigate?.();
+    onNavigate?.(destination);
   };
   const prefetchOnIntent = (href: string) => {
     if (isNavigationItemActive(pathname, href) || prefetchedRoutes.current.has(href)) return;
@@ -85,11 +85,25 @@ export function PrimaryNavigation({
         return <Link className={`nav-item${active ? ' active' : ''}`} href={item.href} prefetch={false} aria-label={collapsed ? label : undefined} aria-current={active ? 'page' : undefined} onMouseEnter={() => prefetchOnIntent(item.href)} onFocus={() => prefetchOnIntent(item.href)} onClick={navigate(item.href)} key={item.href}>
           <span className="nav-icon-frame" aria-hidden="true"><Icon className="nav-icon" /></span>
           <span className="nav-label">{label}</span>
+          {(item.href === '/orders' || item.href === '/catalogue') && <ListNavigationStatus href={item.href} />}
           <span className="nav-tooltip" aria-hidden="true">{label}</span>
         </Link>;
       })}
     </nav>
   </aside>;
+}
+
+function ListNavigationStatus({ href }: { href: '/orders' | '/catalogue' }) {
+  const { pending } = useLinkStatus();
+  const { t } = useI18n();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!pending) { setShow(false); return; }
+    const delay = window.setTimeout(() => setShow(true), 320);
+    return () => window.clearTimeout(delay);
+  }, [pending]);
+  if (!pending || !show) return null;
+  return <span role="status" className="nav-pending">{t(href === '/orders' ? 'routeLoading.orders' : 'routeLoading.catalogue')}</span>;
 }
 
 function DashboardIcon(props: SVGProps<SVGSVGElement>) { return <svg data-icon="dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></svg>; }

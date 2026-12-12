@@ -1,3 +1,4 @@
+import { toOrderListItem } from '../../../src/api/order-list-item';
 import { getOrders } from '../../../src/api/orders';
 import { OrdersTable } from '../../../src/components/orders-table';
 import type { OrderStatus } from '../../../../../packages/contracts/src/orders';
@@ -15,8 +16,6 @@ type SortDirection = 'asc' | 'desc';
 type OrdersPageProps = { searchParams: Promise<{ page?: string | string[]; pageSize?: string | string[]; search?: string | string[]; status?: string | string[]; procurementStatus?: string | string[]; shipmentStatus?: string | string[]; paymentStatus?: string | string[]; sort?: string | string[]; direction?: string | string[] }> };
 
 export default async function OrdersPage({ searchParams }: OrdersPageProps) {
-  const session = await getServerSession();
-  const t = createTranslator(session?.locale ?? 'uk');
   const params = await searchParams;
   const page = positiveInteger(params.page) ?? 1;
   const pageSize = allowedPageSize(params.pageSize);
@@ -27,8 +26,22 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
   const paymentStatus = paymentStatusParam(params.paymentStatus);
   const sort = sortParam(params.sort);
   const direction = directionParam(params.direction, sort);
-  const orders = await getOrders({ page, pageSize, sort, direction, ...(search ? { search } : {}), ...(status ? { status } : {}), ...(procurementStatus ? { procurementStatus } : {}), ...(shipmentStatus ? { shipmentStatus } : {}), ...(paymentStatus ? { paymentStatus } : {}) });
-  return <main className="orders-layout orders-layout-content"><WorkspaceNavigationReady route="orders" /><section className="orders-content"><header className="orders-header"><h1>{t('orders.title')}</h1><p>{t('orders.description')}</p></header><OrdersTable direction={direction} orders={orders.items} page={orders.page} pageSize={orders.pageSize} search={search} sort={sort} {...(status ? { status } : {})} {...(procurementStatus ? { procurementStatus } : {})} {...(shipmentStatus ? { shipmentStatus } : {})} {...(paymentStatus ? { paymentStatus } : {})} total={orders.total} /></section></main>;
+  const [session, orders] = await Promise.all([
+    getServerSession(),
+    getOrders({ page, pageSize, sort, direction, ...(search ? { search } : {}), ...(status ? { status } : {}), ...(procurementStatus ? { procurementStatus } : {}), ...(shipmentStatus ? { shipmentStatus } : {}), ...(paymentStatus ? { paymentStatus } : {}) }),
+  ]);
+  const t = createTranslator(session?.locale ?? 'uk');
+  return <main className="orders-layout orders-layout-content">
+    <WorkspaceNavigationReady route="orders" />
+    <section className="orders-content">
+      <header className="orders-header">
+        <h1>{t('orders.title')}</h1>
+        <span className="list-result-count">{orders.total}</span>
+        <p className="sr-only">{t('orders.description')}</p>
+      </header>
+      <OrdersTable direction={direction} orders={orders.items.map(toOrderListItem)} page={orders.page} pageSize={orders.pageSize} search={search} sort={sort} {...(status ? { status } : {})} {...(procurementStatus ? { procurementStatus } : {})} {...(shipmentStatus ? { shipmentStatus } : {})} {...(paymentStatus ? { paymentStatus } : {})} total={orders.total} />
+    </section>
+  </main>;
 }
 
 function positiveInteger(value: string | string[] | undefined) { const parsed = Number(Array.isArray(value) ? value[0] : value); return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null; }

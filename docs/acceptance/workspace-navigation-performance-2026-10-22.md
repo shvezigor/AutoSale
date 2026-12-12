@@ -141,3 +141,21 @@ Web-only release `cb1ef68` started at 15:15 UTC. The new `/health/live` returned
 Source review then found a second avoidable cost in `api_resolve_session`: its old data-modifying CTE wrote `sessions.last_seen_at` on every successful check, even if the `CASE` expression kept the same value. A conditional UPDATE removes these repeated row writes while preserving the live user/membership check and the 15-minute activity update. A PostgreSQL integration test verifies the row version stays unchanged on a fresh check and advances after the interval; the focused membership/session suite passed 9/9. This is a demonstrated write reduction, but no historical lock-wait trace exists to prove it alone caused the observed 44.7-second request.
 
 Migration `20261201152000_session_last_seen_conditional` from commit `47ca9e2` was applied at approximately 15:49 UTC after backup `backups/20261201T153433Z`. The backup passed four SHA-256 checks, a readable 813-entry PostgreSQL dump listing and a 585-entry MinIO archive listing. The production `_prisma_migrations` record is finished and `pg_get_functiondef` contains the conditional implementation; web, API, worker and PostgreSQL remained healthy, with public `/health/live` returning 200. Database tests: 42 files passed in the full run; one older transaction fixture failed because it created roles before schema migrations, then passed 2/2 after correcting fixture setup. The focused session suite passed 9/9, API auth unit suites 9/9, and database typecheck passed. No post-migration authenticated browser or slow-request trace was available, so the original intermittent latency remains open.
+
+## December 2026 list navigation
+
+On 12 December, compared the previously deployed web image (d19cfa547e9d) and the release candidate in local Docker containers. Both used a fictional owner and identical list data, with 40 ms added to each internal API request. Measurements used Chromium at 1440 × 850, one warm-up pair and six alternating sidebar transitions per route. The metric is time from a DOM click to the animation-frame observation of the destination search input. It excludes hover prefetch and does not establish first visual paint or production latency.
+
+| Metric | Previous | Candidate |
+| --- | ---: | ---: |
+| Orders median, ms | 363.5 | 112.5 |
+| Catalogue median, ms | 373 | 147.5 |
+| Decoded initial Orders document, 100 rows, bytes | 394340 | 330278 |
+| Orders input dispatch, 100 rows, 10 characters, rounded ms per character | 26–42 | 0–1 |
+| Catalogue input dispatch, same test | 11–17 | 0 |
+
+Input dispatch includes the synchronous handler and one microtask, excluding paint and network. The timing is not INP. Server-rendered list data stays request-scoped. The list boundary change, parallel server reads and reduced render work were measured together.
+
+The release build passed the web typecheck and 567 tests. Browser checks covered Ukrainian and English at 320, 390, 768, 1024, 1280 and 1440 px, horizontal overflow, sorting, search, reload and status filtering. The fixture checks URL state and presentation, not database filtering. Verified the dashboard period picker, keyboard order detail and return to search on desktop and mobile, delayed feedback with a simulated 1.1-second wait and mobile drawer dismissal. Empty lists and both 503 screens recovered through Retry after the fixture became healthy. Before the fix, the Orders error boundary replayed the cached error.
+
+Full production tenant timing remains open. The active Chrome session at preflight was for a platform administrator. Do not infer that historical intermittent network or database delays have been resolved. The owner settings route still issues twelve initial requests, four owner requests and a request for each catalogue source. Profile this separately with role-specific fixtures.

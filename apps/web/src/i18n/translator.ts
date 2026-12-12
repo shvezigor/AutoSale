@@ -40,7 +40,7 @@ export function createTranslator(locale: AppLocale, overrides?: DeepPartial<Mess
     const message = readMessage(overrides ?? dictionaries[locale], key)
       ?? readMessage(ukMessages, key)
       ?? '';
-    return interpolate(message, values);
+    return values ? interpolate(message, values) : message;
   };
 }
 

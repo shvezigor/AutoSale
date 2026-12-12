@@ -42,7 +42,21 @@ export default async function CataloguePage({ searchParams }: CataloguePageProps
     }
   }
 
-  return <main className="catalogue-layout catalogue-layout-content"><section className="catalogue-content"><header className="catalogue-header"><h1>{t('catalogue.title')}</h1><p>{session.membershipRole === 'OWNER' ? t('catalogue.ownerDescription') : t('catalogue.managerDescription')}</p></header><p className="catalogue-settings-link">{t('catalogue.sourcesPrefix')} <Link href="/settings?tab=data">{t('catalogue.settingsData')}</Link>.</p>{review ? <CatalogueImportWizard session={session} initialReview={review} /> : null}<CatalogueTable direction={direction} page={catalogue.page} pageSize={catalogue.pageSize} products={catalogue.items} search={search} session={session} sort={sort} total={catalogue.total} /></section></main>;
+  return <main className="catalogue-layout catalogue-layout-content">
+    <section className="catalogue-content">
+      <header className="catalogue-header">
+        <h1>{t('catalogue.title')}</h1>
+        <span className="list-result-count">{catalogue.total}</span>
+        <p className="sr-only">{session.membershipRole === 'OWNER' ? t('catalogue.ownerDescription') : t('catalogue.managerDescription')}</p>
+        <p className="catalogue-settings-link">
+          <span className="sr-only">{t('catalogue.sourcesPrefix')} </span>
+          <Link prefetch={false} href="/settings?tab=data">{t('catalogue.settingsData')}</Link>
+        </p>
+      </header>
+      {review ? <CatalogueImportWizard session={{ membershipRole: session.membershipRole }} initialReview={review} /> : null}
+      <CatalogueTable direction={direction} page={catalogue.page} pageSize={catalogue.pageSize} products={catalogue.items} search={search} session={{ membershipRole: session.membershipRole }} sort={sort} total={catalogue.total} />
+    </section>
+  </main>;
 }
 
 function positiveInteger(value: string | string[] | undefined) { const parsed = Number(Array.isArray(value) ? value[0] : value); return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null; }

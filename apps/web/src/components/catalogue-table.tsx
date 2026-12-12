@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { useActivity } from './activity-provider';
@@ -19,7 +19,7 @@ type CatalogueTableProps = { session: CatalogueSession; products: EditableProduc
 
 export function CatalogueTable({ session, products, page, pageSize, total, search = '', sort = 'name', direction = 'asc' }: CatalogueTableProps) {
   const router = useRouter();
-  const [query, setQuery] = useState(search);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<EditableProduct | 'new' | null>(null);
   const [clearing, setClearing] = useState(false);
   const confirm = useConfirm();
@@ -28,7 +28,7 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
   const { t, formatNumber } = useI18n();
   const isOwner = session.membershipRole === 'OWNER';
 
-  function navigate(nextPage: number, nextPageSize = pageSize, nextSort = sort, nextDirection = direction) { router.replace(catalogueUrl(query, nextPage, nextPageSize, nextSort, nextDirection)); }
+  function navigate(nextPage: number, nextPageSize = pageSize, nextSort = sort, nextDirection = direction) { router.replace(catalogueUrl(searchInput.current?.value ?? search, nextPage, nextPageSize, nextSort, nextDirection)); }
   function changePage(nextPage: number) { navigate(nextPage); }
   function changePageSize(nextPageSize: number) { navigate(1, nextPageSize); }
   function submitSearch(event: FormEvent<HTMLFormElement>) { event.preventDefault(); navigate(1); }
@@ -51,7 +51,7 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
 
   return <>
     <div className="catalogue-toolbar">
-      <form onSubmit={submitSearch} role="search" data-validation-context="non-field"><label className="sr-only" htmlFor="catalogue-search">{t('catalogue.searchLabel')}</label><input id="catalogue-search" onChange={(event) => setQuery(event.target.value)} placeholder={t('catalogue.searchPlaceholder')} type="search" value={query} /><button className="secondary-button" type="submit">{t('catalogue.search')}</button></form>
+      <form onSubmit={submitSearch} role="search" data-validation-context="non-field"><label className="sr-only" htmlFor="catalogue-search">{t('catalogue.searchLabel')}</label><input id="catalogue-search" key={search} ref={searchInput} defaultValue={search} placeholder={t('catalogue.searchPlaceholder')} type="search" /><button className="secondary-button" type="submit">{t('catalogue.search')}</button></form>
       {isOwner && <div className="catalogue-toolbar-actions"><button className="danger-text-button" disabled={clearing || total === 0} onClick={() => void clearCatalogue()} type="button">{clearing ? t('catalogue.clearing') : t('catalogue.clear')}</button><button className="primary-button catalogue-add-button" onClick={() => setEditing('new')} type="button">{t('catalogue.add')}</button></div>}
     </div>
     {editing === 'new' && isOwner && <ProductEditor onClose={() => setEditing(null)} />}

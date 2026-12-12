@@ -19,10 +19,9 @@ type DashboardPageProps = {
 const periods: DashboardPeriod[] = ['7d', '30d', '90d'];
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
-  const session = await getServerSession();
-  const t = createTranslator(session?.locale ?? 'uk');
   const selectedPeriod = periodParam((await searchParams).period);
-  const dashboard = await getDashboard(selectedPeriod);
+  const [session, dashboard] = await Promise.all([getServerSession(), getDashboard(selectedPeriod)]);
+  const t = createTranslator(session?.locale ?? 'uk');
   const updatedAt = new Intl.DateTimeFormat(session?.locale === 'en' ? 'en-GB' : 'uk-UA', {
     hour: '2-digit',
     minute: '2-digit',
@@ -44,6 +43,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           {periods.map((period) => (
             <Link
               aria-current={period === selectedPeriod ? 'page' : undefined}
+              prefetch={false}
               href={`/dashboard?period=${period}`}
               key={period}
             >

@@ -18,7 +18,8 @@ export async function proxy(request: NextRequest) {
   if (session?.platformRole !== 'PLATFORM_ADMIN' && request.nextUrl.pathname.startsWith('/admin')) return NextResponse.redirect(new URL('/dashboard', request.url));
   if (session?.membershipRole === 'MANAGER' && request.nextUrl.pathname.startsWith('/team')) return NextResponse.redirect(new URL('/dashboard', request.url));
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-sales-aito-locale', request.nextUrl.pathname === '/en' || request.nextUrl.pathname.startsWith('/en/') ? 'en' : 'uk');
+  requestHeaders.delete('x-sales-aito-locale');
+  if (isMarketingPath) requestHeaders.set('x-sales-aito-locale', request.nextUrl.pathname === '/en' || request.nextUrl.pathname.startsWith('/en/') ? 'en' : 'uk');
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

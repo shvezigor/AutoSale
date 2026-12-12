@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
 import CatalogueError from './error';
 import { I18nProvider } from '../../../src/i18n/i18n-provider';
@@ -19,6 +21,7 @@ describe('CatalogueError', () => {
     expect(screen.queryByText(/tenant=abc/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Повторити' }));
+    expect(refresh).toHaveBeenCalledTimes(1);
     expect(reset).toHaveBeenCalledTimes(1);
   });
 

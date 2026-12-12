@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,9 +6,10 @@ import { I18nProvider } from '../i18n/i18n-provider';
 import { PrimaryNavigation } from './primary-navigation';
 import { WorkspaceNavigationReady } from './workspace-navigation-timing';
 
-const { usePathname, prefetch } = vi.hoisted(() => ({ usePathname: vi.fn(), prefetch: vi.fn() }));
+const { usePathname, prefetch, linkStatus } = vi.hoisted(() => ({ linkStatus: { pending: false }, usePathname: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({ usePathname, useRouter: () => ({ refresh: vi.fn(), prefetch }) }));
 vi.mock('next/link', () => ({
+  useLinkStatus: () => linkStatus,
   default: ({ prefetch: shouldPrefetch, children, ...props }: { prefetch?: boolean; children?: ReactNode } & AnchorHTMLAttributes<HTMLAnchorElement>) =>
     <a {...props} data-prefetch={String(shouldPrefetch)} onClick={(event) => { props.onClick?.(event); event.preventDefault(); }}>{children}</a>,
 }));
@@ -23,6 +24,25 @@ function renderNavigation(session: Parameters<typeof PrimaryNavigation>[0]['sess
 }
 
 describe('PrimaryNavigation', () => {
+  it('delays list navigation feedback until a slow transition and clears it on arrival', () => {
+    vi.useFakeTimers();
+    try {
+      usePathname.mockReturnValue('/dashboard');
+      linkStatus.pending = true;
+      const navigation = renderNavigation();
+      act(() => { vi.advanceTimersByTime(319); });
+      expect(screen.queryByRole('status')).toBeNull();
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(screen.getByText('Завантажуємо список замовлень…')).toBeVisible();
+      linkStatus.pending = false;
+      navigation.rerender(<I18nProvider locale="uk" authenticated><PrimaryNavigation session={ownerSession} /></I18nProvider>);
+      expect(screen.queryByRole('status')).toBeNull();
+    } finally {
+      linkStatus.pending = false;
+      vi.useRealTimers();
+    }
+  });
+
   it('prefetches workspace destinations only when the user shows intent', () => {
     usePathname.mockReturnValue('/dashboard');
     renderNavigation();

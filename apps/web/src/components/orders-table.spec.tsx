@@ -12,6 +12,7 @@ vi.mock('next/link', () => ({
     <a {...props} data-prefetch={String(prefetch)}>{children}</a>,
 }));
 
+import { toOrderListItem } from '../api/order-list-item';
 import { OrdersTable } from './orders-table';
 import { I18nProvider } from '../i18n/i18n-provider';
 
@@ -41,6 +42,19 @@ const order: ManagerOrder = {
 afterEach(() => { cleanup(); push.mockReset(); replace.mockReset(); });
 
 describe('OrdersTable', () => {
+  it('projects only displayed fields and retains unnamed product text as a fallback', () => {
+    const item = order.items[0]!;
+    const row = toOrderListItem({
+      ...order,
+      items: [item, { ...item, productName: null }],
+      paymentSummary: { expectedAmount: '20', paidAmount: '20', remainingAmount: '0', currency: 'UAH', status: 'PAID', payments: [] },
+    });
+    expect(row.paymentSummary).toEqual({ status: 'PAID' });
+    expect(row).not.toHaveProperty('supplierDispatch');
+    expect(row.items[0]).toEqual({ catalogId: item.catalogId, productName: item.productName, originalText: '' });
+    expect(row.items[1]?.originalText).toBe(item.originalText);
+  });
+
   it('does not prefetch every order detail from the desktop and mobile list', () => {
     render(<OrdersTable orders={[order]} page={1} pageSize={25} total={1} />);
 
@@ -56,7 +70,7 @@ describe('OrdersTable', () => {
     expect(push).toHaveBeenCalledWith(`/orders/${order.id}`);
 
     push.mockReset();
-    const action = screen.getAllByRole('link', { name: 'Переглянути замовлення Davida Shvets: Авангард VINARIT' })[0]!;
+    const action = screen.getAllByRole('link', { name: 'AS-260918 · Переглянути замовлення Davida Shvets: Авангард VINARIT' })[0]!;
     action.addEventListener('click', (event) => event.preventDefault());
     fireEvent.click(action);
     expect(push).not.toHaveBeenCalled();
@@ -119,7 +133,7 @@ describe('OrdersTable', () => {
     render(<OrdersTable orders={[order]} page={1} pageSize={25} total={1} />);
 
     expect(screen.getByRole('columnheader', { name: 'Замовлення' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: 'AS-260918' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^AS-260918 · Переглянути замовлення/ })).toHaveTextContent('AS-260918');
     expect(document.querySelector('.orders-card-index')).toHaveTextContent('AS-260918');
   });
 

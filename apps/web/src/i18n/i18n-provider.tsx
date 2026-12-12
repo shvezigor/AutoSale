@@ -18,11 +18,37 @@ type I18nContextValue = {
 };
 
 const I18nContext = createContext<I18nContextValue | null>(null);
+function createFormatters(locale: AppLocale) {
+  const language = dateTimeLocales[locale];
+  const numbers = new Map<string, Intl.NumberFormat>();
+  const dates = new Map<string, Intl.DateTimeFormat>();
+
+  return {
+    formatNumber(value: number, options?: Intl.NumberFormatOptions) {
+      const key = JSON.stringify(options ?? {});
+      let formatter = numbers.get(key);
+      if (!formatter) {
+        formatter = new Intl.NumberFormat(language, options);
+        if (numbers.size < 32) numbers.set(key, formatter);
+      }
+      return formatter.format(value);
+    },
+    formatDate(value: Date | string | number, options?: Intl.DateTimeFormatOptions) {
+      const key = JSON.stringify(options ?? {});
+      let formatter = dates.get(key);
+      if (!formatter) {
+        formatter = new Intl.DateTimeFormat(language, { timeZone: 'Europe/Kyiv', ...options });
+        if (dates.size < 32) dates.set(key, formatter);
+      }
+      return formatter.format(value instanceof Date ? value : new Date(value));
+    },
+  };
+}
+
 const fallbackI18n: I18nContextValue = {
   locale: 'uk',
   t: createTranslator('uk'),
-  formatDate: (input, options) => new Intl.DateTimeFormat('uk-UA', { timeZone: 'Europe/Kyiv', ...options }).format(input instanceof Date ? input : new Date(input)),
-  formatNumber: (input, options) => new Intl.NumberFormat('uk-UA', options).format(input),
+  ...createFormatters('uk'),
   setLocale: async () => undefined,
 };
 
@@ -77,11 +103,7 @@ export function I18nProvider({
   const value = useMemo<I18nContextValue>(() => ({
     locale,
     t: createTranslator(locale),
-    formatDate: (input, options) => new Intl.DateTimeFormat(dateTimeLocales[locale], {
-      timeZone: 'Europe/Kyiv',
-      ...options,
-    }).format(input instanceof Date ? input : new Date(input)),
-    formatNumber: (input, options) => new Intl.NumberFormat(dateTimeLocales[locale], options).format(input),
+    ...createFormatters(locale),
     setLocale,
   }), [locale, setLocale]);
 

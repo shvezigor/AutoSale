@@ -28,7 +28,7 @@ export function DashboardCharts({ dailyOrders, funnel, locale, t }: Props) {
       <article className="dashboard-chart-card">
         <header className="dashboard-card-heading">
           <div><span>{t('dashboard.chart.eyebrow')}</span><h2>{t('dashboard.chart.title')}</h2></div>
-          <Link href="/orders">{t('dashboard.chart.allOrders')}<span aria-hidden="true"> →</span></Link>
+          <Link prefetch={false} href="/orders">{t('dashboard.chart.allOrders')}<span aria-hidden="true"> →</span></Link>
         </header>
         <div className="dashboard-chart-legend" aria-label={t('dashboard.chart.legend')}>
           {statuses.map((status) => <span className={`is-${status}`} key={status}><i aria-hidden="true" />{t(`dashboard.chart.status.${status}`)}</span>)}
@@ -83,7 +83,7 @@ export function DashboardCharts({ dailyOrders, funnel, locale, t }: Props) {
               <li data-stage={stage} data-testid="funnel-stage" key={stage}>
                 <div className="dashboard-funnel-label"><span><i>{index + 1}</i>{t(`dashboard.funnel.stages.${stage}`)}</span>{unavailable ? <em>{t('dashboard.funnel.notConfigured')}</em> : <><strong data-funnel-value>{number.format(value ?? 0)}</strong><small data-funnel-rate>{rate}%</small></>}</div>
                 <div className={`dashboard-funnel-track${unavailable ? ' is-unavailable' : ''}`}><span style={{ width: `${width}%` }} /></div>
-                {unavailable ? <Link href="/settings?tab=data">{t('dashboard.funnel.configureExport')}</Link> : null}
+                {unavailable ? <Link prefetch={false} href="/settings?tab=data">{t('dashboard.funnel.configureExport')}</Link> : null}
               </li>
             );
           })}

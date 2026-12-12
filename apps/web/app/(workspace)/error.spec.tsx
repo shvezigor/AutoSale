@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+
 import WorkspaceError from './error';
 
 afterEach(cleanup);
@@ -14,6 +17,7 @@ describe('WorkspaceError', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Не вдалося завантажити розділ');
     expect(screen.queryByText('private backend details')).not.toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
     expect(reset).toHaveBeenCalledTimes(1);
   });
 });
