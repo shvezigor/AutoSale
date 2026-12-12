@@ -2,7 +2,7 @@
 
 import type { ConversationDetailResponse, ConversationMessage } from '../../../../packages/contracts/src/conversations';
 import Link from 'next/link';
-import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useId, useRef, useState } from 'react';
 
 import { ConversationReplyApiError, createConversationReplyDraft, refreshConversation, retryConversationMessage, sendConversationMessage } from '../api/conversation-replies';
 import { useI18n } from '../i18n/i18n-provider';
@@ -10,6 +10,7 @@ import { useOptionalConversationTriage } from './conversation-triage-context';
 import { FormField } from './form-field';
 import { focusFirstInvalid } from './form-validation';
 import { LoadingButton } from './loading-button';
+import { watchInbox, unchangedSnapshot } from './inbox-refresh';
 import { MessageThread } from './message-thread';
 import { useToast } from './toast-provider';
 
@@ -26,15 +27,13 @@ export function SocialReplyComposer({
   canManageSettings: boolean;
   draftsEnabled?: boolean;
 }) {
-  const initialLatestInbound = [...initialConversation.messages].reverse()
-    .find((message) => message.direction === 'INBOUND');
-  const initialReadyDraft = draftsEnabled
-    ? initialConversation.replyDrafts?.find((draft) => (
-      draft.anchorMessageId === initialLatestInbound?.id
-      && draft.status === 'READY'
-      && Boolean(draft.generatedText)
-    )) ?? null
-    : null;
+  const initialReadyDraft = useMemo(() => {
+    if (!draftsEnabled) return null;
+    const inbound = initialConversation.messages.findLast(message => message.direction === 'INBOUND');
+    return initialConversation.replyDrafts?.find(draft =>
+      draft.anchorMessageId === inbound?.id && draft.status === 'READY' && Boolean(draft.generatedText),
+    ) ?? null;
+  }, [initialConversation, draftsEnabled]);
   const [conversation, setConversation] = useState(initialConversation);
   const confirmStatus = useOptionalConversationTriage()?.confirmStatus;
   useEffect(() => {
@@ -64,9 +63,7 @@ export function SocialReplyComposer({
   const autoFilledDraftId = useRef<string | null>(initialReadyDraft?.id ?? null);
   const offeredDraftIds = useRef(new Set<string>(initialReadyDraft ? [initialReadyDraft.id] : []));
   const activeConversationId = useRef(initialConversation.id);
-  const deliveryStatuses = useRef(new Map(
-    initialConversation.messages.map((message) => [message.id, message.delivery?.status ?? null]),
-  ));
+  const deliveryStatuses = useRef(new Map<string, NonNullable<ConversationMessage['delivery']>['status'] | null>());
   const toast = useToast();
   const { t, formatDate } = useI18n();
   const trimmedText = text.trim();
@@ -76,7 +73,7 @@ export function SocialReplyComposer({
   const copyOnly = conversation.channel === 'FACEBOOK';
   const draftCopyOnly = conversation.channel === 'INSTAGRAM' && Boolean(selectedDraftId)
     && !conversation.replyCapability.aiDraftSendAllowed;
-  const latestInbound = [...conversation.messages].reverse().find((message) => message.direction === 'INBOUND');
+  const latestInbound = conversation.messages.findLast((message) => message.direction === 'INBOUND');
   const drafts = conversation.replyDrafts ?? [];
   const anchoredDrafts = drafts.filter((draft) => draft.anchorMessageId === latestInbound?.id);
   const currentDraft = anchoredDrafts.find((draft) => draft.status === 'READY') ?? anchoredDrafts[0] ?? null;
@@ -94,7 +91,7 @@ export function SocialReplyComposer({
     });
   }
 
-  function mergeMessage(message: ConversationMessage) {
+  const mergeMessage = useCallback((message: ConversationMessage) => {
     setConversation((current) => {
       const index = current.messages.findIndex((item) => item.id === message.id);
       if (index < 0) return { ...current, messages: [...current.messages, message] };
@@ -103,7 +100,7 @@ export function SocialReplyComposer({
       return { ...current, messages };
     });
     deliveryStatuses.current.set(message.id, message.delivery?.status ?? null);
-  }
+  }, []);
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -215,7 +212,7 @@ export function SocialReplyComposer({
     return () => window.clearTimeout(timer);
   }, []);
 
-  async function retry(messageId: string) {
+  const retry = useCallback(async (messageId: string) => {
     if (retryingMessageId) return;
     setRetryingMessageId(messageId);
     try {
@@ -225,7 +222,7 @@ export function SocialReplyComposer({
     } finally {
       setRetryingMessageId(null);
     }
-  }
+  }, [conversation.id, retryingMessageId, mergeMessage, t, toast]);
 
   useEffect(() => {
     if (activeConversationId.current !== initialConversation.id) {
@@ -301,17 +298,17 @@ export function SocialReplyComposer({
           }
           deliveryStatuses.current.set(message.id, next);
         }
-        setConversation(refreshed);
+        setConversation(current => unchangedSnapshot(current, refreshed) ? current : refreshed);
       } catch {
         // A temporary refresh failure must not duplicate an outbound message.
       } finally {
         refreshInFlight.current = false;
       }
     };
-    const timer = window.setInterval(() => void poll(), POLL_INTERVAL_MS);
+    const stop = watchInbox(POLL_INTERVAL_MS, () => void poll());
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stop();
     };
   }, [conversation.id, t, toast]);
 
@@ -337,7 +334,7 @@ export function SocialReplyComposer({
         ref={threadRef}
         role="region"
       >
-        <MessageThread conversation={conversation} onRetry={(messageId) => void retry(messageId)} retryingMessageId={retryingMessageId} />
+        <MessageThread conversation={conversation} onRetry={retry} retryingMessageId={retryingMessageId} />
       </div>
       <div className="reply-area" data-collapsed={collapsed}>
         <div className="reply-editor">
@@ -354,7 +351,7 @@ export function SocialReplyComposer({
             {disabledReason ? (
               <div className="reply-guidance" role="status">
                 <span>{disabledReason}</span>
-                {canManageSettings ? <Link href="/settings?tab=social">{t('conversations.configureChannel', { channel })}</Link> : null}
+                {canManageSettings ? <Link prefetch={false} href="/settings?tab=social">{t('conversations.configureChannel', { channel })}</Link> : null}
               </div>
             ) : null}
             <form className="social-reply-composer" ref={formRef} onSubmit={(event) => void submit(event)}>

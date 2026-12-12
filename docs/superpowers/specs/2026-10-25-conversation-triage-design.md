@@ -68,3 +68,9 @@ On a phone, the inbox list occupies only the viewport area below the workspace h
 ## Explicit non-goals
 
 No permanent delete or Meta inbox deletion; no automatic status change on delivery, elapsed time, manager reply or outbound echo; no bulk actions, assignment/SLA system, new message-search service, customer-facing notification, or change to order/delivery state.
+
+## Browser refresh and rendering
+
+A visible conversation continues to check detail every two seconds, the current list every three seconds and counts every fifteen seconds. Background polling skips hidden documents and requests a refresh on return, subject to in-flight and mutation guards. The order panel checks every two seconds while no order exists or AI processing is underway. After an order leaves processing the panel checks every ten seconds. An existing order's status can therefore take up to ten seconds plus network time to update.
+
+The message thread is memoized independently of composer text. Unchanged ordered JSON snapshots preserve React state identity. A new attachment, changed delivery, draft update or status change must still render even when the last message ID is unchanged. The underlying API still returns the full history. Virtualization or a delta endpoint would need independent validation of late delivery changes, edits and thread scroll anchoring.

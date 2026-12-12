@@ -60,7 +60,8 @@ describe('InstagramReplyComposer', () => {
       text: 'Вітаю', idempotencyKey: '44444444-4444-4444-8444-444444444444',
     }));
     expect(await screen.findByText('Надсилається…', { selector: '.delivery-status' })).toBeVisible();
-    expect(screen.getByRole('textbox', { name: 'Відповідь' })).toHaveFocus();
+    // The composer restores focus in requestAnimationFrame after the send resolves.
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Відповідь' })).toHaveFocus());
   });
 
   it('keeps Shift+Enter as a newline and explains blank or oversized content', () => {

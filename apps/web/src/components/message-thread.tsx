@@ -1,10 +1,10 @@
 'use client';
 
 import type { ConversationDetailResponse } from '../../../../packages/contracts/src/conversations';
-import { Fragment } from 'react';
+import { Fragment, memo } from 'react';
 import { useI18n } from '../i18n/i18n-provider';
 
-export function MessageThread({
+export const MessageThread = memo(function MessageThread({
   conversation,
   onRetry,
   retryingMessageId,
@@ -19,15 +19,18 @@ export function MessageThread({
     : conversation.channel === 'TIKTOK'
       ? t('conversations.channelTikTok')
       : t('conversations.channelInstagram');
+  const dateKey = (value: string) => formatDate(value, { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const today = dateKey(new Date().toISOString());
+  let previousDay: string | undefined;
   return (
     <ol className="message-thread" aria-label={t('conversations.messageHistory')}>
-      {conversation.messages.map((message, index) => {
-        const dateKey = (value: string) => formatDate(value, { year: 'numeric', month: '2-digit', day: '2-digit' });
-        const previous = conversation.messages[index - 1];
-        const startsDay = !previous || dateKey(previous.sourceTimestamp) !== dateKey(message.sourceTimestamp);
+      {conversation.messages.map((message) => {
+        const day = dateKey(message.sourceTimestamp);
+        const startsDay = previousDay !== day;
+        previousDay = day;
         return <Fragment key={message.id}>
           {startsDay && <li className="day-label"><time dateTime={message.sourceTimestamp}>
-            {dateKey(message.sourceTimestamp) === dateKey(new Date().toISOString())
+            {day === today
               ? t('conversations.today')
               : formatDate(message.sourceTimestamp, { day: 'numeric', month: 'long', year: 'numeric' })}
           </time></li>}
@@ -109,7 +112,7 @@ export function MessageThread({
       })}
     </ol>
   );
-}
+});
 
 const httpUrlPattern = /https?:\/\/[^\s<>"']+/gi;
 const trailingPunctuationPattern = /[.,!?;:]+$/;

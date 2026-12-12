@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { createConversationOrder, refreshConversationOrder } from '../api/conversation-replies';
+import { watchInbox, unchangedSnapshot } from './inbox-refresh';
 import { LoadingButton } from './loading-button';
 import { useToast } from './toast-provider';
 import { useI18n } from '../i18n/i18n-provider';
@@ -28,6 +29,7 @@ export function ConversationOrderPanel({
   const toast = useToast();
   const { t } = useI18n();
 
+  const interval = state.order && state.order.status !== 'AI_PROCESSING' ? 10_000 : POLL_INTERVAL_MS;
   useEffect(() => {
     let cancelled = false;
     const refresh = async () => {
@@ -36,7 +38,7 @@ export function ConversationOrderPanel({
       try {
         const next = await refreshConversationOrder(conversationId);
         if (!cancelled) {
-          setState(next);
+          setState(previous => unchangedSnapshot(previous, next) ? previous : next);
           if (next.order) setCreating(false);
         }
       } catch {
@@ -45,12 +47,12 @@ export function ConversationOrderPanel({
         refreshInFlight.current = false;
       }
     };
-    const timer = window.setInterval(() => void refresh(), POLL_INTERVAL_MS);
+    const stop = watchInbox(interval, () => void refresh());
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stop();
     };
-  }, [conversationId]);
+  }, [conversationId, interval]);
 
   async function create() {
     if (creating || state.order) return;
@@ -82,7 +84,7 @@ export function ConversationOrderPanel({
           <p>{state.order.status === 'AI_PROCESSING'
             ? t('conversations.processingDescription')
             : t('conversations.createdDescription')}</p>
-          <Link className="primary-button button-link" href={`/orders/${state.order.id}`}>{t('conversations.openOrder')}</Link>
+          <Link prefetch={false} className="primary-button button-link" href={`/orders/${state.order.id}`}>{t('conversations.openOrder')}</Link>
         </div>
       ) : (
         <div className="order-empty">

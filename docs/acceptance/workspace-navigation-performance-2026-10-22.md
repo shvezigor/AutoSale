@@ -159,3 +159,19 @@ Input dispatch includes the synchronous handler and one microtask, excluding pai
 The release build passed the web typecheck and 567 tests. Browser checks covered Ukrainian and English at 320, 390, 768, 1024, 1280 and 1440 px, horizontal overflow, sorting, search, reload and status filtering. The fixture checks URL state and presentation, not database filtering. Verified the dashboard period picker, keyboard order detail and return to search on desktop and mobile, delayed feedback with a simulated 1.1-second wait and mobile drawer dismissal. Empty lists and both 503 screens recovered through Retry after the fixture became healthy. Before the fix, the Orders error boundary replayed the cached error.
 
 Full production tenant timing remains open. The active Chrome session at preflight was for a platform administrator. Do not infer that historical intermittent network or database delays have been resolved. The owner settings route still issues twelve initial requests, four owner requests and a request for each catalogue source. Profile this separately with role-specific fixtures.
+
+## Settings and inbox
+
+Compared web image 137b927e372b against 8144f3a78aa6 on 12 December 2026 with matching local Chromium contexts and 40 ms latency per fictional API operation. For each owner settings route we loaded four documents, discarded the first and took the median navigation start to responseEnd. A single configured catalogue source was present. The request counts are internal panel data reads, excluding session checks.
+
+| Settings panel | Prior requests | New requests | Prior document response | New document response |
+| --- | ---: | ---: | ---: | ---: |
+| Social | 17 | 4 | 231 ms | 141 ms |
+| Data | 17 | 4 | 231 ms | 181 ms |
+| Orders | 17 | 1 | 229 ms | 141 ms |
+
+Document response is distinct from visual completion and tab-switch latency. Switching now requests fresh settings. Data still has one configuration read per source. Browser checks covered each owner and manager panel, Ukrainian and English, 320, 390, 768 and 1440 px, keyboard focus, reload, historical deep links, hidden owner tabs, unrelated carrier failure and successful retry. A direct manager request to the owner orders tab landed on Data.
+
+In a 200-message Instagram fixture with 45 inbox entries, the rounded synchronous time for synthetic input dispatch plus one microtask was 2–5 ms before and 0–1 ms after, across ten characters. Two simulated incoming messages preserved the unsent text. The second also preserved the scroll position while reading older messages. No provider was contacted. These local checks do not establish production tenant latency. The available production browser sessions were signed out or platform admin only.
+
+Read-only PostgreSQL plan checks using fictional IDs showed an indexed backward message lookup and a sequential scan on the one-page conversations table. The status index already exists. No schema changes were made. Per-statement latency statistics were unavailable. Revisit with representative volumes and query timings before adding indexes.

@@ -1,6 +1,7 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { useI18n } from '../i18n/i18n-provider';
 
 export type SettingsTabId = 'social' | 'notifications' | 'suppliers' | 'delivery' | 'payments' | 'data' | 'orders';
@@ -9,24 +10,38 @@ type SettingsTab = {
   id: SettingsTabId;
   label: string;
   description: string;
-  content: ReactNode;
 };
 
-export function SettingsTabs({ initialTab = 'social', tabs }: { initialTab?: SettingsTabId; tabs: SettingsTab[] }) {
+export function SettingsTabs({ initialTab, tabs, children }: { initialTab: SettingsTabId; tabs: SettingsTab[]; children: ReactNode }) {
   const { t } = useI18n();
-  const available = tabs.some((tab) => tab.id === initialTab) ? initialTab : tabs[0]?.id ?? 'social';
-  const [activeTab, setActiveTab] = useState<SettingsTabId>(available);
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [target, setTarget] = useState(initialTab);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
+    const active = tabRefs.current[tabs.findIndex(tab => tab.id === initialTab)];
+    const strip = active?.parentElement;
+    if (!active || !strip || strip.scrollWidth <= strip.clientWidth) return;
+    // Reveal a deep-linked tab without scrolling the page or stealing focus.
+    const bounds = strip.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right) {
+      strip.scrollLeft += item.left - bounds.left - (bounds.width - item.width) / 2;
+    }
+  }, [initialTab, tabs]);
+
+  useEffect(() => {
     const hash = window.location.hash.slice(1);
-    const requestedTab = hash === 'telegram' ? 'notifications' : hash as SettingsTabId;
-    if (tabs.some((tab) => tab.id === requestedTab)) setActiveTab(requestedTab);
-  }, [tabs]);
+    const requested = hash === 'telegram' ? 'notifications' : hash === 'google' ? 'data' : hash === 'instagram' ? 'social' : hash;
+    const match = tabs.find(tab => tab.id === requested);
+    if (match && match.id !== initialTab) router.replace(`/settings?tab=${match.id}`, { scroll: false });
+  }, [initialTab, router, tabs]);
 
   function selectTab(id: SettingsTabId) {
-    setActiveTab(id);
-    window.history.replaceState(null, '', `/settings?tab=${id}`);
+    if (!pending && id === initialTab) return;
+    setTarget(id);
+    startTransition(() => router.replace(`/settings?tab=${id}`, { scroll: false }));
   }
 
   function handleKeys(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -43,7 +58,7 @@ export function SettingsTabs({ initialTab = 'social', tabs }: { initialTab?: Set
     tabRefs.current[nextIndex]?.focus();
   }
 
-  const active = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
+  const active = tabs.find((tab) => tab.id === initialTab) ?? tabs[0];
   if (!active) return null;
 
   return <>
@@ -56,13 +71,14 @@ export function SettingsTabs({ initialTab = 'social', tabs }: { initialTab?: Set
         type="button"
         role="tab"
         aria-controls={`settings-panel-${tab.id}`}
+        aria-busy={pending && target === tab.id}
         aria-selected={active.id === tab.id}
         tabIndex={active.id === tab.id ? 0 : -1}
         onClick={() => selectTab(tab.id)}
         onKeyDown={(event) => handleKeys(event, index)}
       >
         <span>{tab.label}</span>
-        <small>{tab.description}</small>
+        <small>{pending && target === tab.id ? t('common.loading') : tab.description}</small>
       </button>)}
     </div>
     <div
@@ -70,6 +86,7 @@ export function SettingsTabs({ initialTab = 'social', tabs }: { initialTab?: Set
       className="settings-tab-panel"
       role="tabpanel"
       aria-labelledby={`settings-tab-${active.id}`}
-    >{active.content}</div>
+      aria-busy={pending}
+    >{children}</div>
   </>;
 }

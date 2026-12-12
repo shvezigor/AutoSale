@@ -10,6 +10,12 @@ The public site has its own approved [Autonomous Command design](../superpowers/
 
 Existing token values describe the current implementation; they are not proof that every combination meets accessibility requirements. Measure the actual foreground/background and interaction states affected by a change.
 
+## Workspace settings tabs
+
+The selected settings tab owns its server requests. The page checks membership and resolves legacy links before it loads any panel. Only owners can request orders, supplier settings, a Facebook page selection or catalogue configurations. Manager Data is explanatory and has no integration dependency. The server reads independent endpoints concurrently and never shares a customer's result across requests. A broken carrier integration must leave social and data settings usable.
+
+Use the tab controls in `apps/web/src/components/settings-tabs.tsx` to request the next panel through the router. Preserve arrow, Home and End navigation, horizontal visibility on small screens, query and hash aliases, and Google picker actions. The active panel stays selected until the new response arrives and exposes its pending state. On narrow screens hide secondary descriptions and keep the focused or selected tab in view. A tab switch now costs a route request. The API request matrix is covered by `apps/web/app/(workspace)/settings/page.spec.tsx`.
+
 ## Workspace navigation loading contract
 
 The persistent sidebar does not prefetch every destination when it enters the viewport. `PrimaryNavigation` disables automatic `Link` prefetch and asks Next.js to prefetch a destination once when the user hovers or keyboard-focuses that link. A click still navigates normally, including on touch devices without hover. The active destination is not prefetched again. Order-list detail links likewise avoid automatic prefetch for every visible row; their click behavior is unchanged. This prevents a full page load from multiplying authenticated server requests across unrelated pages while preserving intent-based preparation for pointer and keyboard navigation. Keep this contract in the component tests when adding sidebar destinations or dense lists.

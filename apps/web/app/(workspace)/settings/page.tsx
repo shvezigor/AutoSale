@@ -1,5 +1,4 @@
 import { authenticatedApiFetch, getServerSession } from '../../../src/auth/session';
-import type { PublicSession } from '../../../../../packages/contracts/src/auth';
 import type { GoogleSheetsSettings } from '../../../src/components/google-sheets-settings-form';
 import { OrderSettingsForm, type OrderSettings } from '../../../src/components/order-settings-form';
 import type { InstagramConnectionSummary } from '../../../src/components/instagram-settings-form';
@@ -32,162 +31,157 @@ export default async function SettingsPage({ searchParams = Promise.resolve({}) 
   if (!session) return null;
   const t = createTranslator(session.locale ?? 'uk');
   const query = await searchParams;
-  const requestedTab = textParam(query.tab);
-  const pickerAction = textParam(query.action);
-  const facebookResult = textParam(query.facebook);
-  const facebookAttemptId = textParam(query.attemptId);
-  const initialTab: SettingsTabId = requestedTab === 'google' || requestedTab === 'data'
-    ? 'data'
-    : requestedTab === 'social'
-      ? 'social'
-      : requestedTab === 'orders'
-        ? 'orders'
-        : requestedTab === 'telegram' || requestedTab === 'notifications'
-          ? 'notifications'
-          : requestedTab === 'suppliers'
-            ? 'suppliers'
-            : requestedTab === 'delivery'
-              ? 'delivery'
-              : requestedTab === 'payments' ? 'payments' : 'data';
-  const [instagramResponse, facebookResponse, tiktokResponse, googleResponse, telegramResponse, telegramPreferencesResponse, deliveryResponse, meestResponse, ukrposhtaResponse, legalEntitiesResponse, bankAccountsResponse, replyStyleResponse] = await Promise.all([
-    authenticatedApiFetch('/api/integrations/instagram'),
-    authenticatedApiFetch('/api/integrations/facebook'),
-    authenticatedApiFetch('/api/integrations/tiktok'),
-    authenticatedApiFetch('/api/integrations/google'),
-    authenticatedApiFetch('/api/integrations/telegram'),
-    authenticatedApiFetch('/api/integrations/telegram/preferences'),
-    authenticatedApiFetch('/api/integrations/delivery'),
-    authenticatedApiFetch('/api/integrations/delivery/meest'),
-    authenticatedApiFetch('/api/integrations/delivery/ukrposhta'),
-    authenticatedApiFetch('/api/settings/legal-entities'),
-    authenticatedApiFetch('/api/settings/bank-accounts'),
-    authenticatedApiFetch('/api/settings/reply-style'),
-  ]);
-  if (!instagramResponse.ok || !facebookResponse.ok || !tiktokResponse.ok || !googleResponse.ok || !telegramResponse.ok || !telegramPreferencesResponse.ok || !deliveryResponse.ok || !meestResponse.ok || !ukrposhtaResponse.ok || !legalEntitiesResponse.ok || !bankAccountsResponse.ok || !replyStyleResponse.ok) throw new Error('Не вдалося завантажити налаштування');
-  const instagram = (await instagramResponse.json()) as InstagramConnectionSummary;
-  const facebook = (await facebookResponse.json()) as FacebookConnectionSummary;
-  const tiktok = (await tiktokResponse.json()) as TikTokConnectionSummary;
-  const google = (await googleResponse.json()) as GoogleConnectionSummary;
-  const telegram = (await telegramResponse.json()) as TelegramConnectionSummary;
-  const telegramPreferences = (await telegramPreferencesResponse.json()) as TelegramNotificationPreferences;
-  const delivery = (await deliveryResponse.json()) as DeliverySettingsSummary;
-  const meest = (await meestResponse.json()) as MeestSettingsSummary;
-  const ukrposhta = (await ukrposhtaResponse.json()) as UkrposhtaSettingsSummary;
-  const commercialSettings: CommercialSettingsSummary = {
-    legalEntities: await legalEntitiesResponse.json(),
-    bankAccounts: await bankAccountsResponse.json(),
-  };
-  const replyStyle = await replyStyleResponse.json() as ReplyStyle;
-  const facebookSelection = session.membershipRole === 'OWNER' && facebookResult === 'select-page' && facebookAttemptId
-    ? await loadFacebookSelection(facebookAttemptId)
-    : null;
-  if (session.membershipRole === 'MANAGER') return <SettingsLayout t={t} google={google} instagram={instagram} facebook={facebook} tiktok={tiktok} facebookSelection={null} telegram={telegram} telegramPreferences={telegramPreferences} delivery={delivery} meest={meest} ukrposhta={ukrposhta} commercialSettings={commercialSettings} replyStyle={replyStyle} initialTab={initialTab} pickerAction={pickerAction} session={session} />;
+  const role = session.membershipRole;
+  if (role !== 'OWNER' && role !== 'MANAGER') return null;
+  const isManager = role === 'MANAGER';
+  const definitions: Array<{ id: SettingsTabId; label: string; description: string }> = [
+    { id: 'data', label: t('settings.dataTab'), description: t('settings.dataTabDescription') },
+    { id: 'social', label: t('settings.socialTab'), description: t('settings.socialTabDescription') },
+    { id: 'orders', label: t('settings.ordersTab'), description: t('settings.ordersTabDescription') },
+    { id: 'suppliers', label: t('settings.suppliersTab'), description: t('settings.suppliersTabDescription') },
+    { id: 'delivery', label: t('settings.deliveryTab'), description: t('settings.deliveryTabDescription') },
+    { id: 'payments', label: t('settings.paymentsTab'), description: t('settings.paymentsTabDescription') },
+    { id: 'notifications', label: t('settings.notificationsTab'), description: t('settings.notificationsTabDescription') },
+  ];
+  const tabs = definitions.filter(({ id }) => !isManager || (id !== 'orders' && id !== 'suppliers'));
+  const requested = textParam(query.tab);
+  const target = requested === 'telegram' ? 'notifications'
+    : requested === 'google' ? 'data'
+    : requested === 'instagram' ? 'social'
+    : requested;
+  const active = tabs.find(({ id }) => id === target)?.id ?? 'data';
+  const facebookAttempt = textParam(query.facebook) === 'select-page' ? textParam(query.attemptId) : '';
+  const panel = await loadPanel(active, role, t, textParam(query.action), facebookAttempt);
 
-  const [supplierResponse, response, sheetsResponse, catalogueSourcesResponse] = await Promise.all([
-    authenticatedApiFetch('/api/integrations/telegram/supplier'),
-    authenticatedApiFetch('/api/settings/orders'),
-    authenticatedApiFetch('/api/settings/google-sheets'),
-    authenticatedApiFetch('/api/catalogue/sources'),
-  ]);
-  if (!supplierResponse.ok || !response.ok || !sheetsResponse.ok || !catalogueSourcesResponse.ok) throw new Error('Не вдалося завантажити налаштування');
-  const supplier = (await supplierResponse.json()) as TelegramSupplierConfiguration;
-  const settings = (await response.json()) as OrderSettings;
-  const sheets = (await sheetsResponse.json()) as GoogleSheetsSettings;
-  const catalogueSources = await catalogueSourcesResponse.json() as CatalogueSourceHealth[];
-  const catalogueConfigurations = await Promise.all(catalogueSources.map(async (source) => {
-    const sourceResponse = await authenticatedApiFetch(`/api/catalogue/sources/${source.id}`);
-    if (!sourceResponse.ok) throw new Error('Не вдалося завантажити джерело каталогу');
-    return await sourceResponse.json() as CatalogueSourceConfiguration;
-  }));
-  return <SettingsLayout t={t} google={google} instagram={instagram} facebook={facebook} tiktok={tiktok} facebookSelection={facebookSelection} telegram={telegram} telegramPreferences={telegramPreferences} delivery={delivery} meest={meest} ukrposhta={ukrposhta} commercialSettings={commercialSettings} replyStyle={replyStyle} supplier={supplier} initialTab={initialTab} pickerAction={pickerAction} session={session} settings={settings} sheets={sheets} catalogueSources={catalogueSources} catalogueConfigurations={catalogueConfigurations} />;
+  return (
+    <main className="settings-layout-content">
+      <section className="settings-content">
+        <header className="settings-header"><h1>{t('settings.title')}</h1><p>{isManager ? t('settings.managerDescription') : t('settings.ownerDescription')}</p></header>
+        <SettingsTabs initialTab={active} tabs={tabs}>{panel}</SettingsTabs>
+      </section>
+    </main>
+  );
 }
 
-function SettingsLayout({
-  t,
-  instagram,
-  facebook,
-  tiktok,
-  facebookSelection,
-  google,
-  telegram,
-  telegramPreferences,
-  delivery,
-  meest,
-  ukrposhta,
-  commercialSettings,
-  replyStyle,
-  supplier,
-  initialTab,
-  pickerAction,
-  session,
-  settings,
-  sheets,
-  catalogueSources = [],
-  catalogueConfigurations = [],
-}: {
-  t: Translator;
-  instagram: InstagramConnectionSummary;
-  facebook: FacebookConnectionSummary;
-  tiktok: TikTokConnectionSummary;
-  facebookSelection: { attemptId: string; pages: FacebookPageCandidate[] } | null;
-  google: GoogleConnectionSummary;
-  telegram: TelegramConnectionSummary;
-  telegramPreferences: TelegramNotificationPreferences;
-  delivery: DeliverySettingsSummary;
-  meest: MeestSettingsSummary;
-  ukrposhta: UkrposhtaSettingsSummary;
-  commercialSettings: CommercialSettingsSummary;
-  replyStyle: ReplyStyle;
-  supplier?: TelegramSupplierConfiguration;
-  initialTab: SettingsTabId;
-  pickerAction: string;
-  session: PublicSession;
-  settings?: OrderSettings;
-  sheets?: GoogleSheetsSettings;
-  catalogueSources?: CatalogueSourceHealth[];
-  catalogueConfigurations?: CatalogueSourceConfiguration[];
-}) {
-  const isManager = session.membershipRole === 'MANAGER';
-  const googleConnected = google.status === 'ACTIVE';
-  const tabs = [
-    {
-      id: 'data' as const,
-      label: t('settings.dataTab'),
-      description: t('settings.dataTabDescription'),
-      content: <section className="settings-section data-workspace"><div className="settings-section-heading"><h2>{t('settings.dataTitle')}</h2><p>{isManager ? t('settings.dataManagerDescription') : t('settings.dataOwnerDescription')}</p></div>{settings ? <DataIntegrationHub sources={catalogueSources} configurations={catalogueConfigurations} sheets={sheets!} googleConnected={googleConnected} googleAccountEmail={google.email} autoOpenCatalogue={pickerAction === 'pick-catalogue'} autoOpenOrders={pickerAction === 'pick-orders'} /> : <div className="settings-card"><p>{t('settings.ownerManagesData')}</p></div>}</section>,
-    },
-    {
-      id: 'social' as const,
-      label: t('settings.socialTab'), description: t('settings.socialTabDescription'),
-      content: <section className="settings-section"><div className="settings-section-heading"><h2>{t('settings.socialTitle')}</h2><p>{t('settings.socialDescription')}</p></div><SocialChannelHub instagram={instagram} facebook={facebook} tiktok={tiktok} facebookSelection={facebookSelection} membershipRole={session.membershipRole} /><ReplyStyleSettings initial={replyStyle} canEdit={!isManager} /></section>,
-    },
-    ...(settings ? [{
-      id: 'orders' as const,
-      label: t('settings.ordersTab'), description: t('settings.ordersTabDescription'),
-      content: <section className="settings-section"><div className="settings-section-heading"><h2>{t('settings.ordersTitle')}</h2><p>{t('settings.ordersDescription')}</p></div><OrderSettingsForm initial={settings} /><DemoScenarioCard /></section>,
-    }] : []),
-    ...(supplier ? [{
-      id: 'suppliers' as const,
-      label: t('settings.suppliersTab'), description: t('settings.suppliersTabDescription'),
-      content: <section className="settings-section"><div className="settings-section-heading"><h2>{t('settings.suppliersTitle')}</h2><p>{t('settings.suppliersDescription')}</p></div><TelegramSupplierSettings initial={supplier} /></section>,
-    }] : []),
-    {
-      id: 'delivery' as const,
-      label: t('settings.deliveryTab'), description: t('settings.deliveryTabDescription'),
-      content: <section className="settings-section delivery-settings-section"><div className="settings-section-heading"><h2>{t('settings.deliveryTitle')}</h2><p>{t('settings.deliveryDescription')}</p></div><DeliveryCarrierHub delivery={delivery} meest={meest} ukrposhta={ukrposhta} role={session.membershipRole!} /></section>,
-    },
-    {
-      id: 'payments' as const,
-      label: t('settings.paymentsTab'), description: t('settings.paymentsTabDescription'),
-      content: <section className="settings-section"><div className="settings-section-heading"><h2>{t('settings.paymentsTitle')}</h2><p>{t('settings.paymentsDescription')}</p></div><CommercialSettingsHub initial={commercialSettings} role={session.membershipRole!} /></section>,
-    },
-    {
-      id: 'notifications' as const,
-      label: t('settings.notificationsTab'), description: t('settings.notificationsTabDescription'),
-      content: <section className="settings-section"><div className="settings-section-heading"><h2>{t('settings.notificationsTitle')}</h2><p>{t('settings.notificationsDescription')}</p></div><NotificationChannelHub telegram={telegram} telegramPreferences={telegramPreferences} /></section>,
-    },
-  ];
-  return <main className="settings-layout-content"><section className="settings-content"><header className="settings-header"><h1>{t('settings.title')}</h1><p>{isManager ? t('settings.managerDescription') : t('settings.ownerDescription')}</p></header><SettingsTabs initialTab={initialTab} tabs={tabs} /></section></main>;
+async function read<T>(path: string): Promise<T> {
+  const response = await authenticatedApiFetch(path);
+  if (!response.ok) throw new Error('Could not load settings');
+  return response.json() as Promise<T>;
+}
+
+async function loadPanel(tab: SettingsTabId, role: 'OWNER' | 'MANAGER', t: Translator, pickerAction: string, facebookAttempt: string) {
+  const isManager = role === 'MANAGER';
+  switch (tab) {
+    case 'data': {
+      const data = isManager ? null : await loadDataSources();
+      return (
+        <section className="settings-section data-workspace">
+          <div className="settings-section-heading"><h2>{t('settings.dataTitle')}</h2><p>{isManager ? t('settings.dataManagerDescription') : t('settings.dataOwnerDescription')}</p></div>
+          {data ? (
+            <DataIntegrationHub
+              sources={data.sources}
+              configurations={data.configurations}
+              sheets={data.sheets}
+              googleConnected={data.google.status === 'ACTIVE'}
+              googleAccountEmail={data.google.email}
+              autoOpenCatalogue={pickerAction === 'pick-catalogue'}
+              autoOpenOrders={pickerAction === 'pick-orders'}
+            />
+          ) : <div className="settings-card"><p>{t('settings.ownerManagesData')}</p></div>}
+        </section>
+      );
+    }
+    case 'social': {
+      const [instagram, facebook, tiktok, replyStyle, facebookSelection] = await Promise.all([
+        read<InstagramConnectionSummary>('/api/integrations/instagram'),
+        read<FacebookConnectionSummary>('/api/integrations/facebook'),
+        read<TikTokConnectionSummary>('/api/integrations/tiktok'),
+        read<ReplyStyle>('/api/settings/reply-style'),
+        !isManager && facebookAttempt ? loadFacebookSelection(facebookAttempt) : null,
+      ]);
+      return (
+        <section className="settings-section">
+          <div className="settings-section-heading"><h2>{t('settings.socialTitle')}</h2><p>{t('settings.socialDescription')}</p></div>
+          <SocialChannelHub instagram={instagram} facebook={facebook} tiktok={tiktok} facebookSelection={facebookSelection} membershipRole={role} /><ReplyStyleSettings initial={replyStyle} canEdit={role === 'OWNER'} />
+        </section>
+      );
+    }
+    case 'orders': {
+      if (isManager) return null;
+      const settings = await read<OrderSettings>('/api/settings/orders');
+      return (
+        <section className="settings-section">
+          <div className="settings-section-heading"><h2>{t('settings.ordersTitle')}</h2><p>{t('settings.ordersDescription')}</p></div>
+          <OrderSettingsForm initial={settings} /><DemoScenarioCard />
+        </section>
+      );
+    }
+    case 'suppliers': {
+      if (isManager) return null;
+      const supplier = await read<TelegramSupplierConfiguration>('/api/integrations/telegram/supplier');
+      return (
+        <section className="settings-section">
+          <div className="settings-section-heading"><h2>{t('settings.suppliersTitle')}</h2><p>{t('settings.suppliersDescription')}</p></div>
+          <TelegramSupplierSettings initial={supplier} />
+        </section>
+      );
+    }
+    case 'delivery': {
+      const [delivery, meest, ukrposhta] = await Promise.all([
+        read<DeliverySettingsSummary>('/api/integrations/delivery'),
+        read<MeestSettingsSummary>('/api/integrations/delivery/meest'),
+        read<UkrposhtaSettingsSummary>('/api/integrations/delivery/ukrposhta'),
+      ]);
+      return (
+        <section className="settings-section delivery-settings-section">
+          <div className="settings-section-heading"><h2>{t('settings.deliveryTitle')}</h2><p>{t('settings.deliveryDescription')}</p></div>
+          <DeliveryCarrierHub delivery={delivery} meest={meest} ukrposhta={ukrposhta} role={role} />
+        </section>
+      );
+    }
+    case 'payments': {
+      const [legalEntities, bankAccounts] = await Promise.all([
+        read<CommercialSettingsSummary['legalEntities']>('/api/settings/legal-entities'),
+        read<CommercialSettingsSummary['bankAccounts']>('/api/settings/bank-accounts'),
+      ]);
+      const commercialSettings = { legalEntities, bankAccounts };
+      return (
+        <section className="settings-section">
+          <div className="settings-section-heading"><h2>{t('settings.paymentsTitle')}</h2><p>{t('settings.paymentsDescription')}</p></div>
+          <CommercialSettingsHub initial={commercialSettings} role={role} />
+        </section>
+      );
+    }
+    case 'notifications': {
+      const [telegram, telegramPreferences] = await Promise.all([
+        read<TelegramConnectionSummary>('/api/integrations/telegram'),
+        read<TelegramNotificationPreferences>('/api/integrations/telegram/preferences'),
+      ]);
+      return (
+        <section className="settings-section">
+          <div className="settings-section-heading"><h2>{t('settings.notificationsTitle')}</h2><p>{t('settings.notificationsDescription')}</p></div>
+          <NotificationChannelHub telegram={telegram} telegramPreferences={telegramPreferences} />
+        </section>
+      );
+    }
+  }
+}
+
+async function loadDataSources() {
+  const [google, sheets, catalogue] = await Promise.all([
+    read<GoogleConnectionSummary>('/api/integrations/google'),
+    read<GoogleSheetsSettings>('/api/settings/google-sheets'),
+    loadCatalogueSources(),
+  ]);
+  return { google, sheets, ...catalogue };
+}
+
+async function loadCatalogueSources() {
+  const sources = await read<CatalogueSourceHealth[]>('/api/catalogue/sources');
+  const configurations = await Promise.all(sources.map(source =>
+    read<CatalogueSourceConfiguration>(`/api/catalogue/sources/${encodeURIComponent(source.id)}`),
+  ));
+  return { sources, configurations };
 }
 
 function textParam(value: string | string[] | undefined) { return (Array.isArray(value) ? value[0] : value)?.trim().toLowerCase() ?? ''; }

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ConversationListResponse, ConversationStatusCounts, ConversationWorkflowStatus } from '../../../../packages/contracts/src/conversations';
 import { changeConversationStatus, ConversationReplyApiError, refreshConversation, refreshConversationList, refreshConversationStatusCounts } from '../api/conversation-replies';
+import { watchInbox, unchangedSnapshot } from './inbox-refresh';
 import { useI18n } from '../i18n/i18n-provider';
 
 type Status = ConversationWorkflowStatus;
@@ -77,7 +78,7 @@ export function ConversationTriageProvider({ initialPage, initialCounts, childre
       pendingRequests.current.add(request);
       const page = await request.finally(() => pendingRequests.current.delete(request));
       if (started !== generation.current) return;
-      setPages(previous => ({ ...previous, [target]: page }));
+      setPages(previous => unchangedSnapshot(previous[target], page) ? previous : { ...previous, [target]: page });
       setLoadError('');
     } catch { setLoadError(t('conversations.triage.loadError')); }
     finally { inFlight.current.delete(target); }
@@ -85,7 +86,7 @@ export function ConversationTriageProvider({ initialPage, initialCounts, childre
   const refreshCounts = useCallback(async () => {
     const request = ++countRequest.current;
     const next = await refreshConversationStatusCounts();
-    if (request === countRequest.current) setCounts(next);
+    if (request === countRequest.current) setCounts(previous => unchangedSnapshot(previous, next) ? previous : next);
   }, []);
   const refresh = useCallback(async () => {
     if (!recoveryRef.current.size) setMutationError('');
@@ -120,9 +121,9 @@ export function ConversationTriageProvider({ initialPage, initialCounts, childre
   useEffect(() => {
     if (!pagesRef.current[status] || previousStatus.current !== status) void refreshPage(status);
     previousStatus.current = status;
-    const listTimer = window.setInterval(() => { if (document.visibilityState !== 'hidden') void refreshPage(status); }, 3000);
-    const countTimer = window.setInterval(() => { if (document.visibilityState !== 'hidden') void refreshCounts().catch(() => {}); }, 15000);
-    return () => { window.clearInterval(listTimer); window.clearInterval(countTimer); };
+    const stopList = watchInbox(3000, () => void refreshPage(status));
+    const stopCounts = watchInbox(15000, () => void refreshCounts().catch(() => {}));
+    return () => { stopList(); stopCounts(); };
   }, [status, refreshPage, refreshCounts]);
   async function loadMore() {
     const page = pagesRef.current[status];

@@ -35,6 +35,7 @@ export function ConversationList({ conversations, selectedId, status }: Conversa
         return (
           <div className="conversation-row-actions" key={conversation.id}>
             <Link
+              prefetch={false}
               className="conversation-row"
               data-selected={conversation.id === selectedId}
               aria-current={conversation.id === selectedId ? 'page' : undefined}

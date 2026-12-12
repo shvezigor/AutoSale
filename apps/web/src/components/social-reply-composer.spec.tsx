@@ -62,6 +62,25 @@ function renderComposer(initialConversation = conversation, canManageSettings = 
 }
 
 describe('SocialReplyComposer', () => {
+  it('refreshes on return without clearing unsent text and ignores events after unmount', async () => {
+    const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      api.refreshConversation.mockResolvedValue({ ...conversation, messages: [pendingMessage] });
+      const { unmount } = renderComposer();
+      const editor = screen.getByRole('textbox');
+      fireEvent.change(editor, { target: { value: 'Fictional reply' } });
+      fireEvent(document, new Event('visibilitychange'));
+      expect(api.refreshConversation).not.toHaveBeenCalled();
+      visible.mockReturnValue('visible');
+      fireEvent(document, new Event('visibilitychange'));
+      await screen.findByText(pendingMessage.text);
+      expect(editor).toHaveValue('Fictional reply');
+      unmount();
+      fireEvent(document, new Event('visibilitychange'));
+      expect(api.refreshConversation).toHaveBeenCalledTimes(1);
+    } finally { visible.mockRestore(); }
+  });
+
   it.each([['uk', 'Згорнути', 'Розгорнути', 'Відповідь'], ['en', 'Collapse', 'Expand', 'Reply']] as const)(
     'preserves text and validation through keyboard collapse/expand in %s', async (locale, collapse, expand, label) => {
       renderComposer(conversation, false, locale);
