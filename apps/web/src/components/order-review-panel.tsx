@@ -140,7 +140,7 @@ export function OrderReviewPanel({ initialOrder, backHref = '/orders', role = 'M
 
   return <section className="review-panel" aria-labelledby="order-heading">
     <Link className="order-back-link" href={backHref}><span aria-hidden="true">←</span> {t('orders.backToTable')}</Link>
-    <header className="review-heading"><div><h1 id="order-heading">{t('orders.orderTitle')} {order.publicNumber}</h1><span className={`order-status status-${order.status.toLowerCase()}`}>{reviewStatusLabel(order.status, t)}</span></div><strong>{formatNumber(Math.round((order.overallConfidence ?? 0) * 100))}%<small>{t('orders.confidenceLabel')}</small></strong></header>
+    <header className="review-heading"><div><h1 id="order-heading">{t('orders.orderTitle')} <span>{order.publicNumber}</span></h1><span className={`order-status status-${order.status.toLowerCase()}`}>{reviewStatusLabel(order.status, t)}</span></div><strong>{formatNumber(Math.round((order.overallConfidence ?? 0) * 100))}%<small>{t('orders.confidenceLabel')}</small></strong></header>
     {order.intentDetection && <p className="order-intent-notice" role="status">{intentDetectionExplanation(order.intentDetection.reason, t)}</p>}
     {unresolved && <section className="validation-warning" aria-labelledby="validation-heading"><strong id="validation-heading">{t('orders.reviewWarning')}</strong><ul>{reviewIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul></section>}
     <div className="review-fields-grid">

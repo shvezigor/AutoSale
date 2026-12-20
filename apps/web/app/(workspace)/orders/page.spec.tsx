@@ -40,7 +40,7 @@ it('presents orders as a data table with a clear view action', async () => {
   expect(screen.getByRole('table', { name: 'Замовлення' })).toBeInTheDocument();
   expect(screen.getByRole('columnheader', { name: 'Товар' })).toBeInTheDocument();
   expect(screen.getByRole('columnheader', { name: 'Клієнт' })).toBeInTheDocument();
-  expect(screen.getByRole('columnheader', { name: 'Доставка' })).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', { name: 'Доставка / Відправлення' })).toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: 'Переглянути замовлення Davida Shvets: Авангард VINARIT' })[0]).toHaveAttribute('href', `/orders/${order.id}`);
 });
 

@@ -126,7 +126,7 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
   }
 
   return <section className="product-editor" aria-labelledby="product-editor-title">
-    <div className="product-editor-heading"><div><h2 id="product-editor-title">{editing ? t('catalogue.editTitle') : t('catalogue.newTitle')}</h2><p>{t('catalogue.requiredHint')}</p></div><button className="text-button" onClick={onClose} type="button">{t('catalogue.close')}</button></div>
+    <div className="product-editor-heading"><div><h2 id="product-editor-title" tabIndex={-1}>{editing ? t('catalogue.editTitle') : t('catalogue.newTitle')}</h2><p>{t('catalogue.requiredHint')}</p></div><button className="text-button" onClick={onClose} type="button">{t('catalogue.close')}</button></div>
     <form aria-busy={state === 'saving'} className="product-form" noValidate onSubmit={(event) => void save(event)}>
       <div className="product-form-grid">
         <FormField id="product-sku" label={t('catalogue.sku')} error={fieldErrors.sku} required><input name="sku" aria-label={t('catalogue.sku')} autoComplete="off" maxLength={120} onChange={(event) => { update('sku', event.target.value); setFieldErrors((current) => clearFieldError(current, 'sku')); }} required value={form.sku} /></FormField>

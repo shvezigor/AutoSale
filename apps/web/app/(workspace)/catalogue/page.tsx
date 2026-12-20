@@ -50,7 +50,12 @@ export default async function CataloguePage({ searchParams }: CataloguePageProps
         <p className="sr-only">{session.membershipRole === 'OWNER' ? t('catalogue.ownerDescription') : t('catalogue.managerDescription')}</p>
         <p className="catalogue-settings-link">
           <span className="sr-only">{t('catalogue.sourcesPrefix')} </span>
-          <Link prefetch={false} href="/settings?tab=data">{t('catalogue.settingsData')}</Link>
+          <Link prefetch={false} href="/settings?tab=data" aria-label={t('catalogue.settingsData')} title={t('catalogue.settingsData')}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.8" fill="none">
+              <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0" />
+            </svg>
+            <span>{t('catalogue.settingsData')}</span>
+          </Link>
         </p>
       </header>
       {review ? <CatalogueImportWizard session={{ membershipRole: session.membershipRole }} initialReview={review} /> : null}

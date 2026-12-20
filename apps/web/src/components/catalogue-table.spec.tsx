@@ -78,10 +78,43 @@ describe('CatalogueTable', () => {
     expect(replace).toHaveBeenCalledWith('/catalogue?search=Luna&pageSize=50');
   });
 
+  it('moves focus to the selected editor and back to the originating row', () => {
+    render(<CatalogueTable session={{ membershipRole: 'OWNER' }} products={[product]} page={1} pageSize={25} total={1} />);
+    const edit = screen.getAllByRole('button', { name: 'Редагувати' })[1]!;
+    fireEvent.click(edit);
+    expect(document.getElementById('product-editor-title')).toHaveFocus();
+    expect(screen.getByLabelText('Артикул')).toHaveValue('LUNA-01');
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }));
+    expect(edit).toHaveFocus();
+  });
+
+  it('keeps the action reachable during WebKit tap focus changes and closes on keyboard exit', () => {
+    render(<div tabIndex={-1} data-testid="workspace"><CatalogueTable session={{ membershipRole: 'OWNER' }} products={[product]} page={1} pageSize={25} total={1} /></div>);
+    const trigger = document.querySelector('summary')!;
+    fireEvent.click(trigger);
+    screen.getByTestId('workspace').focus();
+    expect(trigger.parentElement).toHaveAttribute('open');
+    screen.getByLabelText('Пошук товарів').focus();
+    expect(trigger.parentElement).not.toHaveAttribute('open');
+    expect(mutatingFetch).not.toHaveBeenCalled();
+  });
+
+  it('closes owner actions on Escape without touching the catalogue', () => {
+    render(<CatalogueTable session={{ membershipRole: 'OWNER' }} products={[product]} page={1} pageSize={25} total={1} />);
+    const trigger = document.querySelector('summary')!;
+    fireEvent.click(trigger);
+    expect(trigger.parentElement).toHaveAttribute('open');
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(trigger.parentElement).not.toHaveAttribute('open');
+    expect(trigger).toHaveFocus();
+    expect(mutatingFetch).not.toHaveBeenCalled();
+  });
+
   it('clears the catalogue only after the owner confirms', async () => {
     mutatingFetch.mockResolvedValue({ ok: true, json: async () => ({ deleted: 14 }) });
     render(<CatalogueTable session={{ membershipRole: 'OWNER' }} products={[product]} page={1} pageSize={25} total={14} />);
 
+    fireEvent.click(document.querySelector('summary')!);
     fireEvent.click(screen.getByRole('button', { name: 'Очистити каталог' }));
     expect(screen.getByRole('dialog', { name: 'Очистити всі товари?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Скасувати' })).toBeInTheDocument();

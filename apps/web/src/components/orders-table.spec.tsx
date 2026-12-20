@@ -106,6 +106,21 @@ describe('OrdersTable', () => {
     expect(replace).toHaveBeenCalledWith('/orders?search=%D0%86%D0%B3%D0%BE%D1%80&status=APPROVED&procurementStatus=READY&shipmentStatus=IN_TRANSIT&page=3', { scroll: false });
   });
 
+  it('opens applied filters, retains them when folded, and resets only filters and page', () => {
+    render(<OrdersTable orders={[order]} page={3} pageSize={50} total={132} search="Luna" sort="customer" direction="asc" status="APPROVED" shipmentStatus="DELIVERED" />);
+    const toggle = screen.getByRole('button', { name: /Фільтри.*2/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText('Статус відправлення')).not.toBeVisible();
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText('Статус відправлення')).toHaveValue('DELIVERED');
+    fireEvent.click(screen.getByRole('button', { name: 'Скинути фільтри' }));
+    expect(replace).toHaveBeenCalledWith('/orders?search=Luna&sort=customer&pageSize=50', { scroll: false });
+    expect(toggle).toHaveFocus();
+    expect(screen.getByLabelText('Статус відправлення')).toHaveValue('');
+  });
+
   it('provides a compact mobile card representation and an informative filtered empty state', () => {
     const { rerender } = render(<OrdersTable orders={[order]} page={1} pageSize={25} total={1} />);
     expect(document.querySelector('.orders-cards')).not.toBeNull();

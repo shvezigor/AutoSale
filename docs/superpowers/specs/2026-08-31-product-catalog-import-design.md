@@ -164,6 +164,8 @@ Order export continues through its existing destination and idempotent `orderId`
 
 ### Catalogue Screen
 
+The workspace toolbar separates search and creation from the owner-only actions disclosure. Clearing still requires explicit confirmation and affects the whole catalogue, including products outside the current search. Managers have read-only access. Opening an editor focuses the form heading and closing returns focus to its trigger where available. Compact cards group SKU and active status above the name and show price and stock beside the edit action. Keep zero stock distinct from unknown stock. See the [workspace list layout](../../frontend/design-system.md#orders-and-product-catalogue).
+
 The screen contains:
 
 - searchable, paginated products with active, source, category, and stock filters;
