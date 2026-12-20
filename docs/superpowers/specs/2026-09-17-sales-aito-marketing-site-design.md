@@ -59,6 +59,10 @@ The shared browser favicon and mobile home-screen icon use the header's compact 
 
 ## 5. Homepage Narrative
 
+### Message and order example
+
+The hero shows the same fictional two green mugs as the illustrated workflow below it. The buyer request and recognized quantity remain legible throughout playback and when motion is disabled. Keep the manager review label visible. The strip uses separate symbols for message, recognition, review and spreadsheet export. The text remains available without the decorative icons. Manrope supports both Ukrainian and English copy, with the common wordmark in Space Grotesk.
+
 ### 26 October 2026 sculptural hero artwork
 
 Following owner feedback that the former neon sphere felt generic, `HeroArtwork` replaces it with a purpose-generated 1536 × 1024 editorial 3D still: ceramic conversation forms, a translucent lime ribbon, graphite order tiles and a folded parcel. The image is `apps/web/public/images/sales-aito-conversation-sculpture.png`, generated with the built-in `imagegen` tool. It is a static sculptural plate with separate animated foreground layers, not an AI-generated video. No other asset or animation library is loaded.

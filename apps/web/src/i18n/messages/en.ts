@@ -37,6 +37,7 @@ export const enMessages = {
     updateErrorHint: 'Please try again.',
   },
   navigation: {
+    salesGroup: 'Sales', workspaceGroup: 'Workspace',
     dashboard: 'Dashboard',
     conversations: 'Conversations',
     orders: 'Orders',
@@ -52,8 +53,8 @@ export const enMessages = {
   },
   dashboard: {
     title: 'Operational overview', description: 'Monitor orders, the review queue, and integration health.', summaryLabel: 'Operational metrics', updated: 'Updated {date}', periodLabel: 'Dashboard period', periods: { '7d': '7 days', '30d': '30 days', '90d': '90 days' },
-    attention: { eyebrow: 'Needs attention', title: 'Orders to review: {count}', description: 'The oldest order is waiting for a manager action. Start with the queue to keep processing moving.', openQueue: 'Open queue', aiFailed: 'AI failures: {count}' },
-    metrics: { newOrders: 'New orders', needsAttention: 'Needs attention', confirmationRate: 'Confirmed', confirmationTime: 'Time to confirmation', currentState: 'Current state', overdue: 'Over 24 hours: {count}', comparedWithPrevious: 'Versus previous period', noComparison: 'Not enough data to compare', samples: 'Based on {count} orders' },
+    attention: { eyebrow: 'Needs attention', title: 'Orders to review: {count}', description: 'Start with the oldest order.', openQueue: 'Open queue', aiFailed: 'AI failures: {count}' },
+    metrics: { points: ' pp', newOrders: 'New orders', needsAttention: 'Needs attention', confirmationRate: 'Confirmed', confirmationTime: 'Time to confirmation', currentState: 'Current state', overdue: 'Over 24 hours: {count}', comparedWithPrevious: 'Versus previous period', noComparison: 'Not enough data to compare', samples: 'Based on {count} orders' },
     chart: { eyebrow: 'Selected period', title: 'Order dynamics', allOrders: 'All orders', legend: 'Order statuses', empty: 'There are no orders in this period yet.', tableLabel: 'Order dynamics data', date: 'Date', datum: '{date}: {status} — {count}', tooltip: '{status}: {count}', status: { confirmed: 'confirmed', needsReview: 'needs review', processingOrFailed: 'processing or failed', cancelled: 'cancelled' } },
     funnel: { eyebrow: 'Order journey', title: 'Operational funnel', description: 'Conversion from order creation to shipment start.', notConfigured: 'Export is not configured', configureExport: 'Configure export', stages: { created: 'Created', confirmed: 'Confirmed', exported: 'Exported', shipmentStarted: 'Shipment started' } },
     actions: { priority: 'Priority actions', queueTitle: 'Review queue', openAll: 'Open all', queueEmpty: 'The queue is clear — all orders have been processed.', unknownCustomer: 'Customer not specified', unknownProduct: 'Product not identified', confidence: '{count}% confidence', justNow: 'just now', hoursAgo: '{count} hr ago', daysAgo: '{count} d ago', status: { NEEDS_REVIEW: 'Needs review', AI_FAILED: 'AI failure' }, control: 'Operational control', issuesTitle: 'Process failures', failedExports: 'export failures', failedShipments: 'shipment failures', checkExports: 'Check export', checkShipments: 'Check shipments', connections: 'Connections', integrationsTitle: 'Integration health', integrationState: { active: 'Active', attention: 'Needs attention', 'not-configured': 'Not configured' } },

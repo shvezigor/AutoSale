@@ -10,6 +10,18 @@ The public site has its own approved [Autonomous Command design](../superpowers/
 
 Existing token values describe the current implementation; they are not proof that every combination meets accessibility requirements. Measure the actual foreground/background and interaction states affected by a change.
 
+## Operational hierarchy
+
+Use Manrope for both Ukrainian and English interface text and Space Grotesk for the common wordmark. The sales links precede workspace administration. Group captions disappear in the collapsed rail, where each link retains its accessible name. A solid edge marks the current destination and selected conversation independently of the surface tint. Use a quiet header, table column bands, tabular quantities and local table overflow.
+
+The dashboard header pairs the update time with the reporting interval. When action is needed, a dark queue row uses the message-to-order symbol and lime action to connect the workspace to the public demonstration. The review and AI error destinations remain independent and respect the actual counts. With no work waiting, omit this row. Keep the four measures together in one divided ledger, four across on wide displays and two across on phones. Rate changes use percentage points, while relative changes in order count and duration use percentages. Preserve unavailable values and the textual chart alternative.
+
+### 20 December 2026 browser check
+
+Compared the c252c26 web image with the production build of this change on loopback using Chromium and fictional owner data. On 390 × 844, the old single-column stack ended at y=1142 and the new metric group at y=644–645. A horizontal queue with actions kept all indicators in view. The alternative of preserving a large queue beside separate cards still required stacking on phones. The first-load font payload on the Ukrainian home and dashboard went from 88,288 to 61,124 encoded bytes each. These are local observations, not field timing estimates.
+
+At 320, 390, 768, 1024 and 1440 CSS px, verified document width on the home, login, dashboard, orders, catalogue, conversations and settings. A hidden chart tooltip stretched the first candidate by 3 px on the smallest screen. Anchor tooltips inward and show a subset of dates with both endpoints. Checked the focused first and last days for 7, 30 and 90 days at all five widths. Keyboard and route checks included English navigation, sidebar persistence, both queue links, period changes, order detail and search return, mobile drawer, list errors and recovery, login validation and motion controls. Checked a long product name, an empty chart and no queue. Local screenshots are under the ignored artifacts/design-refresh folder in the main checkout (before390dashboard.png, after390dashboard.png, after1440dashboard.png, after1440uk.png, chart30.png). No external artwork or gallery dependency. A real signed-in tenant, physical devices, screen reader and browser zoom were outside this fixture check.
+
 ## Workspace settings tabs
 
 The selected settings tab owns its server requests. The page checks membership and resolves legacy links before it loads any panel. Only owners can request orders, supplier settings, a Facebook page selection or catalogue configurations. Manager Data is explanatory and has no integration dependency. The server reads independent endpoints concurrently and never shares a customer's result across requests. A broken carrier integration must leave social and data settings usable.

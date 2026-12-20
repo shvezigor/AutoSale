@@ -3,7 +3,7 @@
 import type { PublicSession } from '../../../../packages/contracts/src/auth';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ComponentType, type MouseEvent, type SVGProps } from 'react';
+import { Fragment, useEffect, useRef, useState, type ComponentType, type MouseEvent, type SVGProps } from 'react';
 import { useI18n } from '../i18n/i18n-provider';
 import { beginWorkspaceNavigationTiming } from './workspace-navigation-timing';
 import { BrandMark } from './brand-mark';
@@ -78,16 +78,20 @@ export function PrimaryNavigation({
       {onToggleCollapse && <button className="sidebar-toggle" type="button" aria-label={collapsed ? t('navigation.expand') : t('navigation.collapse')} aria-expanded={!collapsed} onClick={onToggleCollapse}><CollapseIcon data-collapsed={collapsed} /></button>}
     </div>
     <nav aria-label={ariaLabel ?? t('navigation.mainLabel')} id={navId}>
-      {visibleItems.map((item) => {
+      {visibleItems.map((item, index) => {
         const Icon = item.icon;
         const active = isNavigationItemActive(pathname, item.href);
         const label = t(item.labelKey);
-        return <Link className={`nav-item${active ? ' active' : ''}`} href={item.href} prefetch={false} aria-label={collapsed ? label : undefined} aria-current={active ? 'page' : undefined} onMouseEnter={() => prefetchOnIntent(item.href)} onFocus={() => prefetchOnIntent(item.href)} onClick={navigate(item.href)} key={item.href}>
-          <span className="nav-icon-frame" aria-hidden="true"><Icon className="nav-icon" /></span>
-          <span className="nav-label">{label}</span>
-          {(item.href === '/orders' || item.href === '/catalogue') && <ListNavigationStatus href={item.href} />}
-          <span className="nav-tooltip" aria-hidden="true">{label}</span>
-        </Link>;
+        return <Fragment key={item.href}>
+          {index === 0 && <span className="nav-section">{t('navigation.salesGroup')}</span>}
+          {(item.href === '/team' || (item.href === '/settings' && session.membershipRole !== 'OWNER')) && <span className="nav-section">{t('navigation.workspaceGroup')}</span>}
+          <Link className={`nav-item${active ? ' active' : ''}`} href={item.href} prefetch={false} aria-label={collapsed ? label : undefined} aria-current={active ? 'page' : undefined} onMouseEnter={() => prefetchOnIntent(item.href)} onFocus={() => prefetchOnIntent(item.href)} onClick={navigate(item.href)}>
+            <span className="nav-icon-frame" aria-hidden="true"><Icon className="nav-icon" /></span>
+            <span className="nav-label">{label}</span>
+            {(item.href === '/orders' || item.href === '/catalogue') && <ListNavigationStatus href={item.href} />}
+            <span className="nav-tooltip" aria-hidden="true">{label}</span>
+          </Link>
+        </Fragment>;
       })}
     </nav>
   </aside>;

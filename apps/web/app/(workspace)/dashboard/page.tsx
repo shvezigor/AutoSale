@@ -36,7 +36,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <header className="dashboard-live-header">
         <div>
           <h1>{t('dashboard.title')}</h1>
-          <p>{t('dashboard.description')}</p>
           <span className="dashboard-updated"><span aria-hidden="true" />{t('dashboard.updated', { date: updatedAt })}</span>
         </div>
         <nav className="dashboard-period-picker" aria-label={t('dashboard.periodLabel')}>

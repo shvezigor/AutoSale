@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { DM_Sans, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
+import { Manrope, Space_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
 
 import { getServerSession } from '../src/auth/session';
@@ -9,11 +9,7 @@ import { I18nProvider } from '../src/i18n/i18n-provider';
 import { resolveServerLocale } from '../src/i18n/server';
 import './globals.css';
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin', 'cyrillic-ext'],
-  display: 'swap',
-});
-const bodyFont = DM_Sans({ subsets: ['latin'], variable: '--font-body' });
+const bodyFont = Manrope({ subsets: ['latin', 'cyrillic'], variable: '--font-body' });
 const displayFont = Space_Grotesk({ subsets: ['latin'], variable: '--font-display' });
 
 export const metadata: Metadata = {
@@ -34,7 +30,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: SIDEBAR_PREFERENCE_SCRIPT }} /></head>
-      <body className={`${jakarta.className} ${bodyFont.variable} ${displayFont.variable}`}>
+      <body className={`${bodyFont.className} ${bodyFont.variable} ${displayFont.variable}`}>
         <I18nProvider locale={locale} authenticated={Boolean(session)}>{children}</I18nProvider>
       </body>
     </html>

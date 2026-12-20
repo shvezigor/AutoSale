@@ -21,6 +21,12 @@ export function DashboardCharts({ dailyOrders, funnel, locale, t }: Props) {
   const number = new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'uk-UA');
   const date = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'uk-UA', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const shortDate = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'uk-UA', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+  const ticks = new Map<number, 'major' | 'minor'>();
+  const intervals = Math.min(6, dailyOrders.length - 1);
+  for (let i = 0; i <= intervals; i++) {
+    const index = Math.round(i * (dailyOrders.length - 1) / Math.max(1, intervals));
+    ticks.set(index, i === intervals || i % 2 === 0 ? 'major' : 'minor');
+  }
   const maxTotal = Math.max(1, ...dailyOrders.map((day) => statuses.reduce((total, status) => total + day[status], 0)));
 
   return (
@@ -38,10 +44,15 @@ export function DashboardCharts({ dailyOrders, funnel, locale, t }: Props) {
         ) : (
           <>
             <div className={`dashboard-stacked-chart${dailyOrders.length > 31 ? ' is-dense' : ''}`}>
-              {dailyOrders.map((day) => {
+              {dailyOrders.map((day, index) => {
                 const label = date.format(parseDate(day.date));
                 return (
-                  <div className="dashboard-chart-column" key={day.date}>
+                  <div
+                    className="dashboard-chart-column"
+                    data-half={index < dailyOrders.length / 2 ? 'start' : 'end'}
+                    data-tick={ticks.get(index)}
+                    key={day.date}
+                  >
                     <div className="dashboard-chart-bar" style={{ height: `${Math.max(10, statuses.reduce((sum, status) => sum + day[status], 0) / maxTotal * 100)}%` }}>
                       {statuses.map((status) => day[status] > 0 ? (
                         <button

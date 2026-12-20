@@ -48,15 +48,21 @@ export function DashboardOverview({ locale, metrics, t }: Props) {
   ];
 
   return (
-    <section className={`dashboard-overview${metrics.needsAttention.value === 0 ? ' is-clear' : ''}`}>
+    <section className="dashboard-overview" aria-label={t('dashboard.summaryLabel')}>
       {metrics.needsAttention.value > 0 ? (
         <article className="dashboard-attention-card">
-          <span className="dashboard-attention-eyebrow"><span aria-hidden="true">AI</span>{t('dashboard.attention.eyebrow')}</span>
-          <h2>{t('dashboard.attention.title', { count: number.format(metrics.needsAttention.value) })}</h2>
-          <p>{t('dashboard.attention.description')}</p>
+          <svg className="queue-mark" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 8h27v18H16l-7 6v-6H5zM11 15h15m-15 5h7" />
+            <path d="M23 21h20v22H23z" fill="currentColor" strokeLinejoin="round" />
+            <path d="m28 32 3 3 7-7" stroke="var(--queue-ink)" />
+          </svg>
+          <div>
+            <h2>{t('dashboard.attention.title', { count: number.format(metrics.needsAttention.value) })}</h2>
+            <p>{t('dashboard.attention.description')}</p>
+          </div>
           <div className="dashboard-attention-actions">
-            {metrics.needsAttention.review > 0 ? <Link href="/orders?status=NEEDS_REVIEW">{t('dashboard.attention.openQueue')}</Link> : null}
-            {metrics.needsAttention.aiFailed > 0 ? <Link className="is-secondary" href="/orders?status=AI_FAILED">{t('dashboard.attention.aiFailed', { count: number.format(metrics.needsAttention.aiFailed) })}</Link> : null}
+            {metrics.needsAttention.review > 0 ? <Link prefetch={false} href="/orders?status=NEEDS_REVIEW">{t('dashboard.attention.openQueue')}</Link> : null}
+            {metrics.needsAttention.aiFailed > 0 ? <Link prefetch={false} className="is-secondary" href="/orders?status=AI_FAILED">{t('dashboard.attention.aiFailed', { count: number.format(metrics.needsAttention.aiFailed) })}</Link> : null}
           </div>
         </article>
       ) : null}
@@ -71,7 +77,7 @@ export function DashboardOverview({ locale, metrics, t }: Props) {
               <div className="dashboard-live-metric-foot">
                 {card.change === null || card.key === 'needsAttention'
                   ? <span>{card.detail}</span>
-                  : <><b data-tone={tone}>{formatChange(card.change, number)}</b><span>{card.detail}</span></>}
+                  : <><b data-tone={tone}>{formatChange(card.change, number, card.key === 'confirmationRate' ? t('dashboard.metrics.points') : '%')}</b><span>{card.detail}</span></>}
               </div>
             </article>
           );
@@ -87,9 +93,9 @@ function formatDuration(value: number | null, number: Intl.NumberFormat, t: Tran
   return t('dashboard.hours', { count: number.format(Math.round(value / 6) / 10) });
 }
 
-function formatChange(value: number, number: Intl.NumberFormat): string {
+function formatChange(value: number, number: Intl.NumberFormat, unit: string): string {
   const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${sign}${number.format(Math.abs(value))}%`;
+  return `${sign}${number.format(Math.abs(value))}${unit}`;
 }
 
 function MetricIcon({ metric }: { metric: MetricKey }) {

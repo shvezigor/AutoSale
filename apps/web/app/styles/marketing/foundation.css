@@ -2,7 +2,8 @@
 .marketing *, .marketing *::before, .marketing *::after { box-sizing: border-box; }
 .marketing img { display: block; max-width: 100%; }
 .marketing h1, .marketing h2, .marketing h3, .marketing p { margin-top: 0; }
-.marketing h1, .marketing h2, .marketing h3, .marketing-brand { font-family: var(--font-display), var(--font-body), sans-serif; }
+.marketing h1, .marketing h2, .marketing h3 { font-family: var(--font-body), sans-serif; }
+.marketing-brand { font-family: var(--font-display), var(--font-body), sans-serif; }
 .marketing a { text-decoration: none; }
 .marketing a:focus-visible, .marketing button:focus-visible, .marketing summary:focus-visible, .marketing input:focus-visible, .marketing textarea:focus-visible, .marketing select:focus-visible { outline: 3px solid var(--m-action); outline-offset: 3px; }
 .marketing-shell { width: min(100% - 40px, 1200px); margin-inline: auto; }

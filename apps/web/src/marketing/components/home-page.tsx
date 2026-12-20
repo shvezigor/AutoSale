@@ -87,6 +87,16 @@ const homeCopy = {
   },
 } as const;
 
+function WorkflowIcon({ step }: { step: number }) {
+  const paths = [
+    'M4 3h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H10l-6 4v-4H3V4a1 1 0 0 1 1-1ZM8 8h8m-8 4h5',
+    'M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M12 6l1.8 4.2L18 12l-4.2 1.8L12 18l-1.8-4.2L6 12l4.2-1.8Z',
+    'M8 4h-3v17h14V4h-3M9 2h6v4H9Zm-1 11 3 3 5-6',
+    'M4 3h16v18H4ZM4 9h16M4 15h16M10 9v12',
+  ];
+  return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[step]} /></svg>;
+}
+
 export function HomePage({ locale }: { locale: Locale }) {
   const copy = homeCopy[locale];
   const site = siteCopy[locale];
@@ -111,7 +121,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       </section>
 
       <div className="marketing-proof-strip">
-        <ul className="marketing-shell">{copy.proof.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul>
+        <ul className="marketing-shell">{copy.proof.map((item, step) => <li key={item}><WorkflowIcon step={step} />{item}</li>)}</ul>
       </div>
 
       <section className="marketing-section marketing-section--light">

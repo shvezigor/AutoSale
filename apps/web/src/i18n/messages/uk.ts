@@ -35,6 +35,7 @@ export const ukMessages = {
     updateErrorHint: 'Спробуйте ще раз.',
   },
   navigation: {
+    salesGroup: 'Продажі', workspaceGroup: 'Робочий простір',
     dashboard: 'Дашборд',
     conversations: 'Діалоги',
     orders: 'Замовлення',
@@ -50,8 +51,8 @@ export const ukMessages = {
   },
   dashboard: {
     title: 'Операційний огляд', description: 'Контролюйте замовлення, чергу перевірки та стан інтеграцій.', summaryLabel: 'Операційні показники', updated: 'Оновлено {date}', periodLabel: 'Період дашборду', periods: { '7d': '7 днів', '30d': '30 днів', '90d': '90 днів' },
-    attention: { eyebrow: 'Потребує уваги', title: 'У черзі на перевірку: {count}', description: 'Найстаріше замовлення очікує дії менеджера. Почніть із черги, щоб не затримувати обробку.', openQueue: 'Відкрити чергу', aiFailed: 'Помилки AI: {count}' },
-    metrics: { newOrders: 'Нові замовлення', needsAttention: 'Потребують уваги', confirmationRate: 'Підтверджено', confirmationTime: 'Час до підтвердження', currentState: 'Поточний стан', overdue: 'Прострочено понад 24 год: {count}', comparedWithPrevious: 'До попереднього періоду', noComparison: 'Недостатньо даних для порівняння', samples: 'На основі {count} замовлень' },
+    attention: { eyebrow: 'Потребує уваги', title: 'У черзі на перевірку: {count}', description: 'Почніть із найстарішого замовлення.', openQueue: 'Відкрити чергу', aiFailed: 'Помилки AI: {count}' },
+    metrics: { points: ' в. п.', newOrders: 'Нові замовлення', needsAttention: 'Потребують уваги', confirmationRate: 'Підтверджено', confirmationTime: 'Час до підтвердження', currentState: 'Поточний стан', overdue: 'Прострочено понад 24 год: {count}', comparedWithPrevious: 'До попереднього періоду', noComparison: 'Недостатньо даних для порівняння', samples: 'На основі {count} замовлень' },
     chart: { eyebrow: 'За обраний період', title: 'Динаміка замовлень', allOrders: 'Усі замовлення', legend: 'Статуси замовлень', empty: 'За цей період замовлень ще немає.', tableLabel: 'Дані динаміки замовлень', date: 'Дата', datum: '{date}: {status} — {count}', tooltip: '{status}: {count}', status: { confirmed: 'підтверджено', needsReview: 'потребує перевірки', processingOrFailed: 'обробка або помилка', cancelled: 'скасовано' } },
     funnel: { eyebrow: 'Шлях замовлення', title: 'Операційна воронка', description: 'Конверсія від створення замовлення до запуску доставки.', notConfigured: 'Експорт не налаштовано', configureExport: 'Налаштувати експорт', stages: { created: 'Створено', confirmed: 'Підтверджено', exported: 'Експортовано', shipmentStarted: 'Доставку розпочато' } },
     actions: { priority: 'Пріоритетні дії', queueTitle: 'Черга на перевірку', openAll: 'Відкрити всі', queueEmpty: 'Черга порожня — усі замовлення опрацьовано.', unknownCustomer: 'Клієнт не вказаний', unknownProduct: 'Товар не визначено', confidence: '{count}% впевненості', justNow: 'щойно', hoursAgo: '{count} год тому', daysAgo: '{count} дн тому', status: { NEEDS_REVIEW: 'Потребує перевірки', AI_FAILED: 'Помилка AI' }, control: 'Операційний контроль', issuesTitle: 'Збої процесів', failedExports: 'помилки експорту', failedShipments: 'помилки доставки', checkExports: 'Перевірити експорт', checkShipments: 'Перевірити доставки', connections: 'Підключення', integrationsTitle: 'Стан інтеграцій', integrationState: { active: 'Активне', attention: 'Потрібна увага', 'not-configured': 'Не налаштовано' } },

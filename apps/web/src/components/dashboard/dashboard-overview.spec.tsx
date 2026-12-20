@@ -20,6 +20,7 @@ describe('DashboardOverview', () => {
     expect(screen.getByRole('link', { name: 'Відкрити чергу' })).toHaveAttribute('href', '/orders?status=NEEDS_REVIEW');
     expect(screen.getByRole('link', { name: 'Помилки AI: 1' })).toHaveAttribute('href', '/orders?status=AI_FAILED');
     expect(screen.getByText('18')).toBeInTheDocument();
+    expect(screen.getByText('+15 в. п.')).toHaveAttribute('data-tone', 'positive');
     expect(screen.getByText('75%')).toBeInTheDocument();
     expect(screen.getByText('42 хв')).toBeInTheDocument();
     expect(screen.getByText('+50%')).toHaveAttribute('data-tone', 'positive');

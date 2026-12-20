@@ -101,6 +101,7 @@ describe('PrimaryNavigation', () => {
   it('shows settings but hides team management from managers', () => {
     usePathname.mockReturnValue('/orders');
     renderNavigation(managerSession);
+    expect(screen.getByText('Робочий простір')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Команда' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Налаштування' })).toHaveAttribute('href', '/settings');
     expect(screen.getByRole('link', { name: 'Каталог' })).toHaveAttribute('href', '/catalogue');
@@ -156,6 +157,8 @@ describe('PrimaryNavigation', () => {
   it('renders destinations and collapse actions in English', () => {
     usePathname.mockReturnValue('/orders');
     renderNavigation(ownerSession, 'en', { onToggleCollapse: vi.fn() });
+    expect(screen.getByText('Sales')).toBeInTheDocument();
+    expect(screen.getByText('Workspace')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Conversations' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Orders' })).toHaveAttribute('aria-current', 'page');
