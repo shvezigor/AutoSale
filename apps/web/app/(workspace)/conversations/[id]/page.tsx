@@ -2,7 +2,8 @@ import { getConversation, getConversationOrder } from '../../../../src/api/conve
 import { getServerSession } from '../../../../src/auth/session';
 import { ConversationStatusMenu } from '../../../../src/components/conversation-status-menu';
 import { SocialReplyComposer } from '../../../../src/components/social-reply-composer';
-import { ConversationOrderPanel } from '../../../../src/components/conversation-order-panel';
+import { ConversationBackLink } from '../../../../src/components/inbox-shell';
+import { ConversationOrderPanel, OrderDetailsButton } from '../../../../src/components/conversation-order-panel';
 import { createTranslator } from '../../../../src/i18n/translator';
 import { authenticatedApiFetch } from '../../../../src/auth/session';
 import { replyStyleSchema } from '../../../../../../packages/contracts/src/reply-drafts';
@@ -37,10 +38,12 @@ export default async function ConversationDetailPage({ params }: { params: Promi
     <div className="conversation-detail-transition" key={id}>
       <section className="conversation-panel">
         <header className="conversation-header">
+          <ConversationBackLink />
           {conversation.participantAvatarUrl
             ? <img className="avatar large" src={conversation.participantAvatarUrl} alt={t('conversations.profilePhoto', { name })} />
             : <span className="avatar large" aria-hidden="true">{name[0]}</span>}
           <span className="conversation-header-identity"><h2>{name}</h2><small>{accountLabel}</small></span>
+          <OrderDetailsButton />
           <ConversationStatusMenu id={id} name={name} workflowStatus={conversation.workflowStatus} statusVersion={conversation.statusVersion} detail />
         </header>
         <SocialReplyComposer
@@ -52,6 +55,7 @@ export default async function ConversationDetailPage({ params }: { params: Promi
       </section>
       <ConversationOrderPanel
         conversationId={id}
+        channelLabel={channelLabel}
         customerName={name}
         customerUsername={conversation.participantUsername}
         initialState={orderState}

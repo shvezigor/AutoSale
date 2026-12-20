@@ -115,7 +115,9 @@ describe('SettingsPage', () => {
     expect(screen.queryByRole('heading', { name: 'Google Sheets' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Підтвердження замовлень' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /Дані/ }));
+    const picker = screen.getByRole('combobox', { name: 'Розділи налаштувань' });
+    expect(picker).toHaveValue('notifications');
+    fireEvent.change(picker, { target: { value: 'data' } });
     await followTab('data');
 
     const synchronizationStatus = screen.getByRole('complementary', { name: 'Стан синхронізації' });
@@ -217,6 +219,7 @@ describe('SettingsPage', () => {
     await followTab('data');
     expect(screen.getByRole('heading', { name: 'Дані та синхронізація' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Instagram/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Постачальники/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /Постачальники/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Сповіщення/ }));
     await followTab('notifications');

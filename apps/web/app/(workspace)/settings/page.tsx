@@ -56,7 +56,7 @@ export default async function SettingsPage({ searchParams = Promise.resolve({}) 
   return (
     <main className="settings-layout-content">
       <section className="settings-content">
-        <header className="settings-header"><h1>{t('settings.title')}</h1><p>{isManager ? t('settings.managerDescription') : t('settings.ownerDescription')}</p></header>
+        <header className="settings-header"><h1>{t('settings.title')}</h1><p className="sr-only">{isManager ? t('settings.managerDescription') : t('settings.ownerDescription')}</p></header>
         <SettingsTabs initialTab={active} tabs={tabs}>{panel}</SettingsTabs>
       </section>
     </main>

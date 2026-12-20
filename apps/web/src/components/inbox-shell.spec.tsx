@@ -13,6 +13,21 @@ const counts = { ACTIVE: 80, INACTIVE: 12, CLOSED: 7 };
 beforeEach(() => { navigation.query = ''; vi.clearAllMocks(); api.refreshConversation.mockResolvedValue({ ...row, statusVersion: 2 }); api.refreshConversationList.mockResolvedValue({ items: [], nextCursor: null }); api.refreshConversationStatusCounts.mockResolvedValue(counts); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 describe('InboxShell triage', () => {
+  it('filters the loaded list by name, username and preview without changing the aggregate', () => {
+    render(<InboxShell initialPage={{ items: [row, { ...row, id: 'other', participantName: 'Олена', participantUsername: 'travel', lastMessagePreview: 'Синя чашка' }], nextCursor: 'more' }} initialCounts={counts}>Деталі</InboxShell>);
+    const search = screen.getByRole('searchbox');
+    for (const value of ['  оЛЕНА ', '@Travel', 'чашка']) {
+      fireEvent.change(search, { target: { value } });
+      expect(screen.getByText('Олена')).toBeInTheDocument();
+      expect(screen.queryByText('Клієнт один')).toBeNull();
+      expect(screen.getByText('Збігів: 1 · Завантажено: 2')).toBeInTheDocument();
+    }
+    fireEvent.change(search, { target: { value: 'unknown' } });
+    expect(screen.getByText('У завантажених діалогах збігів немає.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Активні 80' })).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.getByText('Клієнт один')).toBeInTheDocument();
+  });
   it.each([['active', 'Активні', 80], ['inactive', 'Неактивні', 12], ['closed', 'Закриті', 7]])('selects URL %s and shows full count', async (status, label, count) => {
     navigation.query = `status=${status}`;
     render(<InboxShell initialPage={{ items: [row], nextCursor: null }} initialCounts={counts}><div>Деталі</div></InboxShell>);

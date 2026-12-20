@@ -63,3 +63,7 @@ The new `conversation-inbox.spec.ts` scenario signs a unique fictional inbound, 
 - [ ] Verify authorized new inbound reopening without any outbound customer/provider send. Do not send real customer messages to produce evidence.
 
 The Playwright scenario remains skipped because the isolated Instagram fixture and owner credentials were not provisioned. The production-browser test now covers the stale-version conflict, while API and worker tests cover the inbound reopening boundary. A full isolated browser run, live inbound reopening without provider sends and touch acceptance remain open. This feature therefore remains **Validation pending**.
+
+## Responsive UI check on 20 December 2026
+
+The production web build ran against fictional data in Chromium at 320, 390, 720 (landscape), 768, 1024 and 1440 CSS px and mobile WebKit at 375 and 430 CSS px. Checked loaded-list filtering and its empty state, opening a conversation, the compact order dialog, closing the move menu, keeping typed text through collapse and expand, returning to filtered results on mobile, keyboard status changes and all seven owner settings sections including a reload. At 390 × 844 with the same long thread, Chromium measured 458 px of message history, up from 315 px. Local screenshots are under artifacts/design-refresh/. No customer messages, orders or provider writes were made. This check does not cover a physical phone, the on-screen keyboard or signed-in production tenant interactions.

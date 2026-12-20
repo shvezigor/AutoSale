@@ -12,6 +12,20 @@ type SettingsTab = {
   description: string;
 };
 
+const tabSymbols: Record<SettingsTabId, string> = {
+  data: 'M4 4h16v16H4zM4 10h16M10 10v10M4 15h16',
+  social: 'M3 4h18v13H9l-5 4v-4H3zM8 9h8M8 13h5',
+  orders: 'M5 7h14l1 14H4L5 7zm4 2V6a3 3 0 0 1 6 0v3',
+  suppliers: 'm12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5m-9 5v9M8 6l9 5',
+  delivery: 'M3 17V5h12v12H9m6-9h4l3 5v4h-2m-5 0h1M9 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm11 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  payments: 'M3 5h18v14H3zM3 10h18M7 15h3',
+  notifications: 'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20q2 3 4 0',
+};
+
+function SectionIcon({ id }: { id: SettingsTabId }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d={tabSymbols[id]} /></svg>;
+}
+
 export function SettingsTabs({ initialTab, tabs, children }: { initialTab: SettingsTabId; tabs: SettingsTab[]; children: ReactNode }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -62,6 +76,15 @@ export function SettingsTabs({ initialTab, tabs, children }: { initialTab: Setti
   if (!active) return null;
 
   return <>
+    <label className="settings-picker">
+      <span className="sr-only">{t('settings.sections')}</span>
+      <SectionIcon id={pending ? target : active.id} />
+      <select value={pending ? target : active.id} onChange={event => selectTab(event.currentTarget.value as SettingsTabId)} aria-busy={pending}>
+        {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+      </select>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" /></svg>
+    </label>
+    {pending && <span className="settings-loading" role="status">{t('common.loading')}</span>}
     <div className="settings-tabs" role="tablist" aria-label={t('settings.sections')}>
       {tabs.map((tab, index) => <button
         key={tab.id}
@@ -77,8 +100,9 @@ export function SettingsTabs({ initialTab, tabs, children }: { initialTab: Setti
         onClick={() => selectTab(tab.id)}
         onKeyDown={(event) => handleKeys(event, index)}
       >
+        <SectionIcon id={tab.id} />
         <span>{tab.label}</span>
-        <small>{pending && target === tab.id ? t('common.loading') : tab.description}</small>
+        <small className="sr-only">{tab.description}</small>
       </button>)}
     </div>
     <div

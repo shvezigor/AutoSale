@@ -2,7 +2,7 @@
 
 import type { ConversationOrderState } from '../../../../packages/contracts/src/conversations';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { createConversationOrder, refreshConversationOrder } from '../api/conversation-replies';
 import { watchInbox, unchangedSnapshot } from './inbox-refresh';
@@ -12,17 +12,39 @@ import { useI18n } from '../i18n/i18n-provider';
 
 const POLL_INTERVAL_MS = 2_000;
 
+const compact = '(max-width: 1280px)';
+function watchWidth(notify: () => void) {
+  const media = window.matchMedia?.(compact);
+  media?.addEventListener('change', notify);
+  return () => media?.removeEventListener('change', notify);
+}
+
+function BagIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 14H5L4 7Z" /><path d="M9 10V6a3 3 0 0 1 6 0v4" /></svg>;
+}
+
+export function OrderDetailsButton() {
+  const { t } = useI18n();
+  return <button className="icon-button inbox-order-button" type="button" aria-haspopup="dialog"
+    aria-label={t('conversations.orderInformation')} onClick={() => document.querySelector<HTMLDialogElement>('#inbox-order')?.showModal()}>
+    <BagIcon />
+  </button>;
+}
+
 export function ConversationOrderPanel({
   conversationId,
   customerName,
+  channelLabel,
   customerUsername,
   initialState,
 }: {
   conversationId: string;
   customerName: string;
+  channelLabel?: string;
   customerUsername: string | null;
   initialState: ConversationOrderState;
 }) {
+  const narrow = useSyncExternalStore(watchWidth, () => window.matchMedia?.(compact).matches ?? false, () => false);
   const [state, setState] = useState(initialState);
   const [creating, setCreating] = useState(false);
   const refreshInFlight = useRef(false);
@@ -74,12 +96,12 @@ export function ConversationOrderPanel({
     }
   }
 
-  return (
+  const content = (
     <aside className="order-panel">
       <h2>{t('conversations.orderInformation')}</h2>
       {state.order ? (
         <div className="order-empty">
-          <div className="bag-icon" aria-hidden="true">□</div>
+          <div className="bag-icon" aria-hidden="true"><BagIcon /></div>
           <strong>{orderStatusLabel(state.order.status, t)}</strong>
           <p>{state.order.status === 'AI_PROCESSING'
             ? t('conversations.processingDescription')
@@ -88,7 +110,7 @@ export function ConversationOrderPanel({
         </div>
       ) : (
         <div className="order-empty">
-          <div className="bag-icon" aria-hidden="true">□</div>
+          <div className="bag-icon" aria-hidden="true"><BagIcon /></div>
           <strong>{creating ? t('conversations.creatingOrder') : t('conversations.noOrder')}</strong>
           <p>{creating
             ? t('conversations.creatingDescription')
@@ -103,9 +125,16 @@ export function ConversationOrderPanel({
           </LoadingButton>
         </div>
       )}
-      <section className="customer-data"><h3>{t('conversations.customerData')}</h3><dl><div><dt>{t('conversations.channel')}</dt><dd>Instagram</dd></div><div><dt>{t('conversations.name')}</dt><dd>{customerName}</dd></div>{customerUsername && <div><dt>Username</dt><dd>@{customerUsername}</dd></div>}</dl></section>
+      <section className="customer-data"><h3>{t('conversations.customerData')}</h3><dl><div><dt>{t('conversations.channel')}</dt><dd>{channelLabel ?? t('conversations.channelInstagram')}</dd></div><div><dt>{t('conversations.name')}</dt><dd>{customerName}</dd></div>{customerUsername && <div><dt>Username</dt><dd>@{customerUsername}</dd></div>}</dl></section>
     </aside>
   );
+  if (!narrow) return content;
+  return <dialog id="inbox-order" aria-label={t('conversations.orderInformation')}>
+    <button type="button" className="icon-button" aria-label={t('conversations.closeOrder')} onClick={event => event.currentTarget.closest('dialog')?.close()}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+    {content}
+  </dialog>;
 }
 
 function orderStatusLabel(status: NonNullable<ConversationOrderState['order']>['status'], t: ReturnType<typeof useI18n>['t']) {

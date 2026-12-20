@@ -42,8 +42,10 @@ describe('ConversationOrderPanel', () => {
       conversationId="11111111-1111-4111-8111-111111111111"
       customerName="Олена"
       customerUsername="olena"
+      channelLabel="Facebook"
       initialState={{ order: null }}
     /></ToastProvider></I18nProvider>);
+    expect(screen.getByText('Facebook')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Order information' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create order' })).toHaveClass(
       'loading-button', 'primary-button',

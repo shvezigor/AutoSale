@@ -1,7 +1,8 @@
 'use client';
 
 import type { ConversationListResponse, ConversationStatusCounts } from '../../../../packages/contracts/src/conversations';
-import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { useState, type ReactNode } from 'react';
 
 import { ConversationTriageProvider, conversationStatuses, useConversationTriage } from './conversation-triage-context';
 import { LiveConversationList } from './live-conversation-list';
@@ -11,6 +12,7 @@ export function InboxShell({ initialPage, initialCounts, children }: { initialPa
   return <ConversationTriageProvider initialPage={initialPage} initialCounts={initialCounts}><InboxContent>{children}</InboxContent></ConversationTriageProvider>;
 }
 function InboxContent({ children }: { children: ReactNode }) {
+  const [query, setQuery] = useState('');
   const { status, counts, selectStatus } = useConversationTriage();
   const { t } = useI18n();
   return (
@@ -24,7 +26,7 @@ function InboxContent({ children }: { children: ReactNode }) {
           <label className="search-field">
             <span className="sr-only">{t('conversations.search')}</span>
             <SearchIcon />
-            <input placeholder={t('conversations.search')} type="search" />
+            <input value={query} onChange={event => setQuery(event.target.value)} placeholder={t('conversations.search')} type="search" />
           </label>
           <div className="inbox-status-tabs" role="tablist" aria-label={t('conversations.triage.label')}>
             {conversationStatuses.map((value, index) => <button key={value} type="button" className="text-button" role="tab" id={`tab-${value}`} aria-controls="conversation-status-panel" aria-selected={status === value} tabIndex={status === value ? 0 : -1} onClick={() => selectStatus(value)} onKeyDown={event => {
@@ -33,11 +35,19 @@ function InboxContent({ children }: { children: ReactNode }) {
             }}>{t(`conversations.triage.${value}`)} <span>{counts[value]}</span></button>)}
           </div>
         </header>
-        <LiveConversationList />
+        <LiveConversationList query={query} />
       </section>
       {children}
     </main>
   );
+}
+
+export function ConversationBackLink() {
+  const { status } = useConversationTriage();
+  const { t } = useI18n();
+  return <Link className="inbox-back icon-button" prefetch={false} href={`/conversations?status=${status.toLowerCase()}`} aria-label={t('conversations.listLabel')}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>
+  </Link>;
 }
 
 function SearchIcon() {
