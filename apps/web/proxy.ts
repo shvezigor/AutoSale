@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { parseLocale } from './src/i18n/locales';
 import { SESSION_COOKIE_NAME } from './src/auth/session-cookie';
 
 const authPaths = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/invite', '/onboarding/google'];
@@ -20,6 +21,11 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete('x-sales-aito-locale');
   if (isMarketingPath) requestHeaders.set('x-sales-aito-locale', request.nextUrl.pathname === '/en' || request.nextUrl.pathname.startsWith('/en/') ? 'en' : 'uk');
+  if (request.nextUrl.pathname === '/register') {
+    const languages = request.nextUrl.searchParams.getAll('lang');
+    const language = languages.length === 1 && parseLocale(languages[0]);
+    if (language) requestHeaders.set('x-sales-aito-locale', language);
+  }
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

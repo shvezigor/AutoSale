@@ -37,7 +37,7 @@
 .auth-card header p, .auth-switch { margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
 .auth-card .primary-button { width: 100%; min-height: 48px; background: var(--m-action); color: var(--m-action-ink); font-size: 15px; }
 .auth-card .primary-button:hover:not(:disabled) { background: #c6ff7d; }
-.auth-card :is(a, button):focus-visible { outline: 3px solid #577d20; outline-offset: 3px; }
+.auth-card :is(a, button):focus-visible { outline: 3px solid var(--m-light-focus); outline-offset: 3px; }
 .auth-card :is(.auth-link, .auth-switch a) { display: inline-flex; align-items: center; min-height: 44px; color: #365e18; font-size: 14px; font-weight: 700; }
 .auth-link { justify-self: center; }
 .auth-switch { text-align: center; }
@@ -45,7 +45,12 @@
 .auth-card :is(.auth-link, .auth-switch a):hover { text-decoration: underline; text-underline-offset: 3px; }
 .auth-form { display: grid; gap: 17px; }
 .auth-field { display: grid; gap: 7px; color: #40506a; font-size: 13px; font-weight: 650; }
-.auth-field input { width: 100%; min-height: 46px; border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; outline: none; color: var(--ink); background: #fbfbfd; font-size: 16px; font-weight: 450; transition: border-color .16s, box-shadow .16s; }
+.auth-field input { width: 100%; min-height: 46px; border: 1px solid var(--m-input-border); border-radius: 11px; padding: 10px 12px; outline: none; color: var(--ink); background: #fbfbfd; font-size: 16px; font-weight: 450; transition: border-color .16s, box-shadow .16s; }
+.registration-offer { margin: -8px 0 18px; color: var(--m-light-text); font-size: 14px; line-height: 1.45; }
+.registration-offer__plan { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 10px; padding: 6px 12px; background: #eaf6dd; border-radius: var(--m-radius-sm); }
+.registration-offer__plan a { display: inline-flex; align-items: center; min-height: 32px; color: #365e18; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.registration-offer p { margin: 4px 0 0; color: var(--m-light-muted); }
+.auth-field input:focus-visible { outline: 3px solid var(--m-light-focus); outline-offset: 2px; }
 .auth-field input:focus { border-color: #577d20; box-shadow: 0 0 0 3px rgba(87,125,32,.14); }
 .auth-field small { color: var(--muted); font-size: 12px; font-weight: 450; }
 .auth-field .form-field__error { color: var(--danger); font-size: 12px; font-weight: 600; }

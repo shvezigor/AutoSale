@@ -24,6 +24,16 @@ describe('button style contract', () => {
     expect(css).toMatch(/\.conversation-status-control \.icon-button\s*\{[^}]*border-color:\s*transparent;[^}]*background:\s*transparent/);
   });
 
+  it('uses contrast-safe public controls on light surfaces without replacing the dark focus ring', () => {
+    const read = (file: string) => readFileSync(resolve(__dirname, '../../app/styles', file), 'utf8');
+    expect(read('marketing/foundation.css')).toContain('var(--m-focus, var(--m-action))');
+    expect(read('marketing/pages.css')).toContain('--m-focus: var(--m-light-focus)');
+    expect(read('marketing/pages.css')).toContain('border: 1px solid var(--m-input-border)');
+    expect(read('marketing/pages.css')).toContain('.pricing-card .marketing-button:is(.primary-button, .secondary-button)');
+    expect(read('auth.css')).toContain('.auth-field input:focus-visible');
+    expect(read('auth.css')).toContain('border: 1px solid var(--m-input-border)');
+  });
+
   it('keeps home marketing actions on shared variants with a scoped marketing skin', () => {
     const home = readFileSync(resolve(__dirname, '../marketing/components/home-page.tsx'), 'utf8');
     const css = readFileSync(resolve(__dirname, '../../app/styles/marketing/home.css'), 'utf8');

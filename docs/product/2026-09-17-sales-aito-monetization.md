@@ -111,3 +111,7 @@ For the first 20 activated trials:
 - stop selling a tier at its current limits if projected direct service cost exceeds 30% of its revenue or the tier regularly requires manual operator intervention that makes delivery unprofitable.
 
 Because payment processing is not yet implemented, a demo request, signed pilot agreement, or explicit acceptance of the quoted plan counts as paid-plan intent during initial validation. It does not count as collected revenue.
+
+## Public offer clarification, December 2026
+
+The card-free 30-day trial begins at the first sales channel connection or completed catalogue import, whichever happens first. Start, Growth and Scale list one, up to three and all available sales channels respectively. Only released channels count. Instagram is available today and Sheets exports are separate. Registration indicates interest only. The pricing page links to the demo request to discuss paid activation with the team.

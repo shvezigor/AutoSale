@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ConversionPageSignal, PlanInterestLink } from '../../../src/marketing/components/conversion-signal';
-import { annualPrice, pricingPlans } from '../../../src/marketing/content/pricing';
+import { PlanLimits } from '../../../src/marketing/components/plan-limits';
+import { annualPrice, pricingPlans, registrationPath, trialStart } from '../../../src/marketing/content/pricing';
 import { isLocale, localizedPath } from '../../../src/marketing/routing/locales';
 import { marketingMetadata } from '../../../src/marketing/seo/metadata';
 
@@ -23,23 +24,30 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
     <ConversionPageSignal event="pricing_view" locale={locale} />
     <header className="content-hero"><div className="marketing-shell content-hero__inner">
       <h1>{uk ? '30 днів безкоштовно. Далі тариф за вашим обсягом.' : '30 days free. Then choose a plan for your volume.'}</h1>
-      <p>{uk ? 'Без банківської картки. Річна оплата дає знижку 20%. Підписки поки не активують доступ автоматично.' : 'No card required. Annual billing includes a 20% discount. Subscriptions do not enforce access automatically yet.'}</p>
+      <p>{uk ? 'Без картки.' : 'No card required.'} {trialStart[locale]}</p>
     </div></header>
     <section className="content-section"><div className="marketing-shell">
       <div className="pricing-page-grid">{pricingPlans.map((plan) => <article className={`pricing-card${plan.featured ? ' is-featured' : ''}`} key={plan.id}>
         <h2>{plan.name}</h2><p>{plan.summary[locale]}</p>
         <strong className="pricing-card__price">{plan.monthlyUah.toLocaleString(uk ? 'uk-UA' : 'en-US')} <small>{uk ? 'грн / місяць' : 'UAH / month'}</small></strong>
-        <ul>
-          <li>{uk ? `До ${plan.orders.toLocaleString('uk-UA')} замовлень` : `Up to ${plan.orders.toLocaleString('en-US')} orders`}</li>
-          <li>{uk ? `${plan.channels === 'all' ? 'Усі доступні' : plan.channels} канали` : `${plan.channels === 'all' ? 'All available' : plan.channels} channels`}</li>
-          <li>{uk ? `До ${plan.users} користувачів` : `Up to ${plan.users} users`}</li>
-          <li>{uk ? `До ${plan.products.toLocaleString('uk-UA')} товарів` : `Up to ${plan.products.toLocaleString('en-US')} products`}</li>
-          <li>{uk ? `Рік: ${annualPrice(plan.monthlyUah).toLocaleString('uk-UA')} грн` : `Annual: ${annualPrice(plan.monthlyUah).toLocaleString('en-US')} UAH`}</li>
-        </ul>
-        <PlanInterestLink className={plan.featured ? 'marketing-button' : 'marketing-button marketing-button--secondary'} href={`/register?plan=${plan.id}`} locale={locale} planId={plan.id}>{uk ? 'Почати 30 днів' : 'Start 30 days'}</PlanInterestLink>
+        <PlanLimits plan={plan} locale={locale} annual={annualPrice(plan.monthlyUah)} />
+        <PlanInterestLink
+          className={plan.featured ? 'primary-button marketing-button' : 'secondary-button marketing-button marketing-button--secondary'}
+          href={registrationPath(locale, plan.id)}
+          locale={locale}
+          planId={plan.id}
+          label={uk ? `Почати 30 днів · ${plan.name}` : `Start 30 days · ${plan.name}`}
+        >{uk ? 'Почати 30 днів' : 'Start 30 days'}</PlanInterestLink>
       </article>)}</div>
-      <p>{uk ? 'Функції з позначкою «У розробці» або «У планах» не входять до поточного доступного набору незалежно від тарифу.' : 'Features marked In development or Roadmap are not part of the currently available product, regardless of plan.'}</p>
-      <Link className="text-link text-link--dark" href={localizedPath(locale, '/demo')}>{uk ? 'Обговорити Scale з командою' : 'Discuss Scale with the team'} <span aria-hidden="true">→</span></Link>
+      <div className="pricing-terms">
+        <p>{uk
+          ? 'Зараз можна підключити Instagram. Експорт у Google Sheets не зараховується до ліміту каналів. Заплановані канали та канали в розробці поки недоступні на всіх тарифах.'
+          : 'Instagram is the sales channel available today. Google Sheets exports do not count as a channel. Plan limits do not unlock channels in development or on the roadmap.'}</p>
+        <p>{uk
+          ? 'За річної оплати ви заощаджуєте 20%. Реєстрація не активує платний тариф автоматично. Щоб узгодити підключення з командою, залиште заявку на демо.'
+          : 'Save 20% with annual billing. Signing up does not activate a paid plan. Request a demo to arrange access with our team.'}</p>
+        <Link className="text-link text-link--dark" href={localizedPath(locale, '/demo')}>{uk ? 'Обговорити тариф з командою' : 'Discuss a plan with our team'} <span aria-hidden="true">→</span></Link>
+      </div>
     </div></section>
   </main>;
 }

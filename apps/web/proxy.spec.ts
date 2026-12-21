@@ -6,6 +6,19 @@ import { proxy } from './proxy';
 afterEach(() => vi.unstubAllGlobals());
 
 describe('proxy', () => {
+  it.each([
+    ['/register?plan=growth&lang=en', 'en'],
+    ['/register?lang=uk', 'uk'],
+    ['/register?lang=uk&lang=en', null],
+    ['/register?lang=de', null],
+    ['/login?lang=en', null],
+  ])('accepts only one supported registration language on %s', async (path, locale) => {
+    const response = await proxy(new NextRequest('http://autosale.local' + path, {
+      headers: { 'x-sales-aito-locale': 'forged' },
+    }));
+    expect(response.headers.get('x-middleware-request-x-sales-aito-locale')).toBe(locale);
+  });
+
   it.each([['/orders', null], ['/en/pricing', 'en'], ['/uk', 'uk']])(
     'only sets the route locale for public content on %s',
     async (path, expected) => {

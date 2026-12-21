@@ -10,6 +10,7 @@
 .marketing-hero__visual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--m-canvas) 0%, rgba(9, 12, 23, .93) 25%, rgba(9, 12, 23, .25) 54%, transparent 72%); }
 .marketing-hero__visual img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: center; filter: saturate(.92) contrast(1.04); }
 .marketing-section { padding: clamp(78px, 10vw, 136px) 0; }
+.marketing-section--light, .marketing-pricing-preview, .content-section { --m-focus: var(--m-light-focus); }
 .marketing-section--light { background: var(--m-light); color: var(--m-light-text); }
 .section-heading { display: flex; flex-direction: column; gap: 18px; max-width: 760px; margin-bottom: 56px; }
 .section-heading--narrow { max-width: 820px; }
@@ -69,7 +70,7 @@
 .faq-list summary::after { content: "+"; color: var(--m-light-muted); font-size: 24px; font-weight: 400; }
 .faq-list details[open] summary::after { content: "−"; }
 .faq-list summary::-webkit-details-marker { display: none; }
-.faq-list p { max-width: 660px; margin: -4px 36px 26px 0; color: var(--m-light-muted); line-height: 1.65; }
+.faq-list p { max-width: 660px; margin: 10px 36px 26px 0; color: var(--m-light-muted); line-height: 1.65; }
 .marketing-final-cta { padding: clamp(70px, 8vw, 110px) 0; background: linear-gradient(120deg, rgba(124, 109, 255, .12), transparent 45%), var(--m-canvas); }
 .marketing-final-cta__inner { display: flex; align-items: end; justify-content: space-between; gap: 40px; }
 .marketing-final-cta h2 { max-width: 700px; margin-bottom: 18px; }
@@ -98,16 +99,22 @@
 .pricing-card > p { min-height: 70px; color: var(--m-light-muted); }
 .pricing-card__price { display: block; margin: 14px 0 24px; font-size: 38px; letter-spacing: -.04em; }
 .pricing-card__price small { color: var(--m-light-muted); font-size: 13px; letter-spacing: 0; }
-.pricing-card ul { display: grid; gap: 12px; margin: 0 0 30px; padding: 0; list-style: none; color: var(--m-light-muted); }
-.pricing-card li::before { content: "✓"; margin-right: 9px; color: #3b7019; font-weight: 800; }
-.pricing-card .marketing-button { margin-top: auto; }
+.plan-limits { display: grid; gap: 12px; margin: 0 0 30px; padding: 0; list-style: none; color: var(--m-light-muted); }
+.plan-limits li::before { content: "✓"; margin-right: 9px; color: #3b7019; font-weight: 800; }
+.pricing-card .marketing-button:is(.primary-button, .secondary-button) { display: inline-flex; margin-top: auto; min-height: 48px; padding: 12px 16px; font-size: 16px; border-radius: var(--m-radius-sm); }
+.pricing-terms { max-width: 78ch; margin-top: 28px; line-height: 1.6; color: var(--m-light-muted); }
+.pricing-terms p { margin: 0 0 12px; }
+.pricing-card .marketing-button.primary-button { background: var(--m-action); color: var(--m-action-ink); }
+.pricing-card .marketing-button.secondary-button { color: var(--m-light-text) !important; border-color: var(--m-input-border) !important; background: white !important; }
+.pricing-card .marketing-button.secondary-button:hover { background: var(--m-light) !important; }
+.pricing-card .marketing-button.primary-button:hover { background: #c6ff7d; }
 .marketing-section--light .marketing-button--secondary, .content-section .marketing-button--secondary { border-color: #aeb6c5; color: var(--m-light-text); }
 .demo-layout { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(48px, 8vw, 110px); }
 .demo-form { display: grid; gap: 18px; padding: 30px; border: 1px solid #d7dce6; border-radius: var(--m-radius-md); background: white; }
 .demo-form label { color: #3b4355; font-size: 13px; font-weight: 700; }
-.demo-form input, .demo-form textarea, .demo-form select { width: 100%; min-height: 48px; border: 1px solid #bfc6d3; border-radius: var(--m-radius-sm); padding: 11px 12px; background: white; color: var(--m-light-text); font: inherit; }
+.demo-form input, .demo-form textarea, .demo-form select { width: 100%; min-height: 48px; border: 1px solid var(--m-input-border); border-radius: var(--m-radius-sm); padding: 11px 12px; background: white; color: var(--m-light-text); font: inherit; }
 .demo-form :is(input, select, textarea) { font-size: 16px; }
-.demo-form :is(input, select, textarea, button):focus-visible { outline-color: #577d20; }
+.demo-form :is(input, select, textarea, button):focus-visible { outline-color: var(--m-light-focus); }
 .demo-form .primary-button { min-height: 48px; background: var(--m-action); color: var(--m-action-ink); font-size: 15px; }
 .demo-form .primary-button:hover:not(:disabled) { background: #c6ff7d; }
 .demo-form textarea { min-height: 110px; resize: vertical; }

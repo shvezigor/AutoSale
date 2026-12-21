@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { type FormEvent, type InputHTMLAttributes, type ReactNode, useState } from 'react';
 import { useI18n } from '../i18n/i18n-provider';
 import type { Translator } from '../i18n/translator';
+import { pricingPlans, trialOffer, trialStart } from '../marketing/content/pricing';
+import { localizedPath } from '../marketing/routing/locales';
 import { FormField } from './form-field';
 import { BrandMark } from './brand-mark';
 import { clearFieldError, focusFirstInvalid, nativeConstraintMessage, type FieldErrors } from './form-validation';
@@ -45,8 +47,9 @@ export function LoginForm({ submit, googleReturnPath }: { submit: (input: { emai
   </AuthFrame>;
 }
 
-export function RegisterForm({ submit }: { submit: (input: { name: string; tenantName: string; email: string; password: string }) => Promise<SubmitResult> }) {
-  const { t } = useI18n();
+export function RegisterForm({ submit, planId }: { planId?: string | undefined; submit: (input: { name: string; tenantName: string; email: string; password: string }) => Promise<SubmitResult> }) {
+  const { t, locale } = useI18n();
+  const plan = pricingPlans.find((candidate) => candidate.id === planId);
   const [state, setState] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [previewUrl, setPreviewUrl] = useState<string | undefined>();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<'name' | 'tenantName' | 'email' | 'password'>>({});
@@ -63,7 +66,15 @@ export function RegisterForm({ submit }: { submit: (input: { name: string; tenan
     setState(result.ok ? 'success' : 'error');
   }
   if (state === 'success') return <AuthFrame title={t('authentication.verifyEmailTitle')} description={t('authentication.verifyEmailDescription')}>{previewUrl && <Link className="primary-button button-link" data-testid="dev-verification-link" href={previewUrl}>{t('authentication.activateTest')}</Link>}<Link className="auth-link" href="/login">{t('authentication.goToLogin')}</Link></AuthFrame>;
-  return <AuthFrame title={t('authentication.registerTitle')} description={t('authentication.registerDescription')}>
+  return <AuthFrame title={t('authentication.registerTitle')}>
+    <div className="registration-offer">
+      {plan && <div className="registration-offer__plan">
+        <strong>{locale === 'uk' ? 'Вас цікавить' : 'Interested in'} {plan.name}</strong>
+        <Link href={localizedPath(locale, '/pricing')}>{locale === 'uk' ? 'Змінити тариф' : 'Change plan'}</Link>
+      </div>}
+      <strong>{trialOffer[locale]}</strong>
+      <p>{trialStart[locale]}</p>
+    </div>
     <GoogleSignInButton />
     <form className="auth-form" noValidate onSubmit={(event) => void onSubmit(event)}>
       <Field label={t('authentication.name')} name="name" autoComplete="name" maxLength={120} error={fieldErrors.name} onClear={() => setFieldErrors((current) => clearFieldError(current, 'name'))} />

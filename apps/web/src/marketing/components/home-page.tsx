@@ -1,9 +1,10 @@
 import Link from 'next/link';
 
 import { integrations } from '../content/integrations';
-import { pricingPlans } from '../content/pricing';
+import { pricingPlans, registrationPath, trialOffer, trialStart } from '../content/pricing';
 import { siteCopy } from '../content/site';
 import { localizedPath, type Locale } from '../routing/locales';
+import { PlanLimits } from './plan-limits';
 import { StatusBadge } from './status-badge';
 import { OrderStory } from './order-story';
 import { HeroArtwork } from './hero-artwork';
@@ -13,7 +14,6 @@ const homeCopy = {
     eyebrow: 'AI-оператор для social commerce',
     titleLead: 'Продажі з діалогів.',
     titleAccent: 'Без ручної рутини.',
-    trial: '30 днів безкоштовно · Без картки',
     proof: ['Instagram', 'AI-розпізнавання', 'Контроль менеджера', 'Google Sheets'],
     workflowEyebrow: 'Менше копіювання. Більше продажів.',
     lead: 'Sales AITO розпізнає замовлення, перевіряє дані й веде покупця до оформлення.',
@@ -33,15 +33,14 @@ const homeCopy = {
     integrationsTitle: 'Один процес для всіх каналів',
     integrationsText: 'Чітко показуємо, що доступно вже сьогодні, а що команда додає далі.',
     pricingTitle: '30 днів, щоб перевірити на власних замовленнях',
-    pricingText: 'Без картки. Платний план обираєте лише після того, як побачили цінність.',
     perMonth: 'грн / місяць',
     planCta: 'Почати безкоштовно',
     pricingLink: 'Порівняти тарифи',
     faqTitle: 'Коротко про головне',
     faq: [
-      ['Чи це лише для Instagram?', 'Ні. Instagram доступний зараз, а вхідні повідомлення Facebook Messenger проходять контрольовану перевірку. Threads, TikTok і Viber — наступні канали.'],
+      ['Чи це лише для Instagram?', 'Зараз можна підключити Instagram. Ми тестуємо Facebook Messenger, а Threads, TikTok і Viber ще в розробці.'],
       ['AI відправляє замовлення без контролю?', 'Зараз менеджер може перевіряти складні випадки. Рівень автоматизації зростатиме разом із надійністю правил і даних.'],
-      ['Коли починається trial?', '30 днів починаються після підключення першого підтримуваного каналу або завершення імпорту каталогу.'],
+      ['Коли починаються безкоштовні 30 днів?', trialStart.uk],
       ['Чи можна увійти в кабінет із цього сайту?', 'Так. Кнопка входу веде до наявного кабінету Sales AITO.'],
     ],
     finalTitle: 'Дайте AI рутинну частину продажів.',
@@ -51,7 +50,6 @@ const homeCopy = {
     eyebrow: 'AI operator for social commerce',
     titleLead: 'Turn conversations into orders.',
     titleAccent: 'Skip the manual work.',
-    trial: '30 days free · No card required',
     proof: ['Instagram', 'AI recognition', 'Manager control', 'Google Sheets'],
     workflowEyebrow: 'Less copying. More selling.',
     lead: 'Sales AITO recognises orders, validates details and guides each buyer towards completion.',
@@ -71,15 +69,14 @@ const homeCopy = {
     integrationsTitle: 'One process across every channel',
     integrationsText: 'A clear view of what is available now and what the team is building next.',
     pricingTitle: '30 days to prove it with your own orders',
-    pricingText: 'No card required. Choose a paid plan only after you see the value.',
     perMonth: 'UAH / month',
     planCta: 'Start free',
     pricingLink: 'Compare plans',
     faqTitle: 'The essentials',
     faq: [
-      ['Is this only for Instagram?', 'No. Instagram is available now, while Facebook Messenger inbound is in controlled validation. Threads, TikTok and Viber are next.'],
+      ['Is this only for Instagram?', 'You can connect Instagram today. We are testing Facebook Messenger. Threads, TikTok and Viber are still in development.'],
       ['Does AI send orders without control?', 'Managers can review uncertain cases today. Automation will increase as rules and data prove reliable.'],
-      ['When does the trial begin?', 'The 30 days start after the first supported channel connection or a completed catalogue import.'],
+      ['When does the trial begin?', trialStart.en],
       ['Can I access the workspace from this site?', 'Yes. The sign-in action opens the existing Sales AITO workspace.'],
     ],
     finalTitle: 'Give the repetitive sales work to AI.',
@@ -111,10 +108,10 @@ export function HomePage({ locale }: { locale: Locale }) {
             <h1>{copy.titleLead} <span>{copy.titleAccent}</span></h1>
             <p className="marketing-hero__lead">{copy.lead}</p>
             <div className="marketing-actions">
-              <Link className="primary-button marketing-button" href="/register">{site.startFree}<span aria-hidden="true">↗</span></Link>
+              <Link className="primary-button marketing-button" href={registrationPath(locale)}>{site.startFree}<span aria-hidden="true">↗</span></Link>
               <Link className="secondary-button marketing-button marketing-button--secondary" href={localizedPath(locale, '/demo')}>{site.bookDemo}</Link>
             </div>
-            <p className="marketing-hero__trial">{copy.trial}</p>
+            <p className="marketing-hero__trial">{trialOffer[locale]}</p>
           </div>
           <HeroArtwork locale={locale} />
         </div>
@@ -189,7 +186,7 @@ export function HomePage({ locale }: { locale: Locale }) {
         <div className="marketing-shell">
           <div className="section-heading section-heading--center">
             <h2>{copy.pricingTitle}</h2>
-            <p>{copy.pricingText}</p>
+            <p>{trialOffer[locale]}. {trialStart[locale]}</p>
           </div>
           <div className="pricing-preview-grid">
             {pricingPlans.map((plan) => (
@@ -197,7 +194,8 @@ export function HomePage({ locale }: { locale: Locale }) {
                 <h3>{plan.name}</h3>
                 <p>{plan.summary[locale]}</p>
                 <strong>{plan.monthlyUah.toLocaleString(locale === 'uk' ? 'uk-UA' : 'en-US')} <small>{copy.perMonth}</small></strong>
-                <Link className={plan.featured ? 'primary-button marketing-button' : 'secondary-button marketing-button marketing-button--secondary'} href={`/register?plan=${plan.id}`}>{copy.planCta}</Link>
+                <PlanLimits plan={plan} locale={locale} />
+                <Link className={plan.featured ? 'primary-button marketing-button' : 'secondary-button marketing-button marketing-button--secondary'} href={registrationPath(locale, plan.id)} aria-label={`${copy.planCta} · ${plan.name}`}>{copy.planCta}</Link>
               </article>
             ))}
           </div>
@@ -220,7 +218,7 @@ export function HomePage({ locale }: { locale: Locale }) {
         <div className="marketing-shell marketing-final-cta__inner">
           <div><h2>{copy.finalTitle}</h2><p>{copy.finalText}</p></div>
           <div className="marketing-actions">
-            <Link className="primary-button marketing-button" href="/register">{site.startFree}</Link>
+            <Link className="primary-button marketing-button" href={registrationPath(locale)}>{site.startFree}</Link>
             <Link className="secondary-button marketing-button marketing-button--secondary" href={localizedPath(locale, '/demo')}>{site.bookDemo}</Link>
           </div>
         </div>

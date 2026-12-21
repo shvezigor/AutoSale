@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { BrandMark } from '../../components/brand-mark';
 
+import { registrationPath } from '../content/pricing';
 import { siteCopy } from '../content/site';
 import { localizedPath, type Locale } from '../routing/locales';
 import { MarketingMenu } from './marketing-menu';
@@ -30,7 +31,7 @@ export function MarketingHeader({ locale, localized = true }: MarketingHeaderPro
           <div className="marketing-header__actions">
             {localized && <LocaleSwitcher className="locale-link" locale={locale} />}
             <Link className="marketing-login" href="/login">{copy.signIn}</Link>
-            <Link className="marketing-button marketing-button--compact" href="/register">{copy.startFree}</Link>
+            <Link className="marketing-button marketing-button--compact" href={registrationPath(locale)}>{copy.startFree}</Link>
           </div>
           <MarketingMenu label={copy.menuLabel}>
             {copy.nav.map((item) => (
@@ -38,7 +39,7 @@ export function MarketingHeader({ locale, localized = true }: MarketingHeaderPro
             ))}
             <Link href="/login">{copy.signIn}</Link>
             {localized && <LocaleSwitcher locale={locale} />}
-            <Link className="marketing-button" href="/register">{copy.startFree}</Link>
+            <Link className="marketing-button" href={registrationPath(locale)}>{copy.startFree}</Link>
           </MarketingMenu>
         </div>
       </header>

@@ -83,8 +83,11 @@
 .marketing-home .pricing-preview-grid { gap: 18px; border: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .marketing-home .pricing-preview-grid article { min-width: 0; border: 1px solid #d8dfe8; border-radius: var(--m-radius-md); background: var(--m-light-surface); }
 .marketing-home .pricing-preview-grid article.is-featured { border-color: #adc990; background: #eaf6dd; }
+.marketing-home .pricing-preview-grid p { margin-bottom: 16px; }
+.marketing-home .pricing-preview-grid strong { margin-bottom: 20px; }
+.marketing-home .plan-limits { font-size: 15px; line-height: 1.45; gap: 8px; }
 .marketing-home .pricing-preview-grid p, .marketing-home .pricing-preview-grid strong small { color: var(--m-light-muted); }
-.marketing-home .pricing-preview-grid .marketing-button.secondary-button { border-color: #aeb6c5 !important; color: var(--m-light-text) !important; }
+.marketing-home .pricing-preview-grid .marketing-button.secondary-button { border-color: var(--m-input-border) !important; color: var(--m-light-text) !important; }
 .marketing-home .pricing-preview-grid .marketing-button.secondary-button:hover { background: #e8edf4 !important; }
 .marketing-home .pricing-preview-link .text-link { color: #37651b; }
 .marketing-home .faq-layout { border-top: 1px solid #cfd5e1; padding-top: 48px; }

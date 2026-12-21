@@ -1,10 +1,11 @@
+import type { Locale } from '../routing/locales';
 import type { LocalizedValue } from './types';
 
 export type PricingPlan = {
   id: 'start' | 'growth' | 'scale';
   monthlyUah: number;
   orders: number;
-  channels: string;
+  channels: '1' | '3' | 'all';
   users: number;
   products: number;
   name: string;
@@ -23,3 +24,17 @@ export const pricingPlans: PricingPlan[] = [
 export function annualPrice(monthlyUah: number): number {
   return Math.round(monthlyUah * 12 * (1 - annualDiscount));
 }
+
+export function registrationPath(locale: Locale, plan?: PricingPlan['id']) {
+  return plan ? `/register?plan=${plan}&lang=${locale}` : `/register?lang=${locale}`;
+}
+
+export const trialStart = {
+  uk: 'Відлік почнеться з першої події — підключення каналу продажів або завершення імпорту каталогу.',
+  en: 'Your trial starts when you connect your first sales channel or finish importing your catalogue, whichever comes first.',
+};
+
+export const trialOffer = {
+  uk: '30 днів безкоштовно · Без картки',
+  en: '30 days free · No card required',
+};

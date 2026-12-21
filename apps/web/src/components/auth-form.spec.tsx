@@ -13,6 +13,20 @@ function renderAuth(node: React.ReactNode, locale: 'uk' | 'en' = 'uk') {
 afterEach(cleanup);
 
 describe('authentication forms', () => {
+  it.each(['uk', 'en'] as const)('shows the selected plan and trial terms in %s', (locale) => {
+    renderAuth(<RegisterForm submit={vi.fn()} planId="growth" />, locale);
+    expect(screen.getByText(/Growth/)).toBeVisible();
+    expect(screen.getByText(locale === 'uk' ? /імпорту каталогу/ : /importing your catalogue/)).toBeVisible();
+    expect(screen.getByRole('link', { name: locale === 'uk' ? 'Змінити тариф' : 'Change plan' }))
+      .toHaveAttribute('href', `/${locale}/pricing`);
+  });
+
+  it('ignores unrecognized plan names and still explains the trial', () => {
+    renderAuth(<RegisterForm submit={vi.fn()} planId="fictional-custom" />);
+    expect(screen.queryByText(/fictional-custom|Вас цікавить/)).toBeNull();
+    expect(screen.getByText(/Без картки/)).toBeVisible();
+  });
+
   it('shows every required login error after submit and focuses the first field', async () => {
     const submit = vi.fn();
     renderAuth(<LoginForm submit={submit} />);

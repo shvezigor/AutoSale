@@ -27,8 +27,8 @@ export function ConversionPageSignal({ event, locale }: { event: 'pricing_view' 
   return null;
 }
 
-export function PlanInterestLink({ children, className, href, locale, planId }: {
-  children: ReactNode; className?: string; href: string; locale: Locale; planId: ConversionPlanId;
+export function PlanInterestLink({ children, className, href, locale, planId, label }: {
+  children: ReactNode; label?: string; className?: string; href: string; locale: Locale; planId: ConversionPlanId;
 }) {
-  return <a className={className} href={href} onClick={() => sendConversionSignal({ event: 'plan_interest', locale, planId })}>{children}</a>;
+  return <a aria-label={label} className={className} href={href} onClick={() => sendConversionSignal({ event: 'plan_interest', locale, planId })}>{children}</a>;
 }

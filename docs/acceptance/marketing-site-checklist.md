@@ -1,5 +1,9 @@
 # Marketing site acceptance record
 
+## 2026-12-21 pricing and registration
+
+Local production build, web typecheck, 601 web unit tests and 16 targeted browser tests passed. The browser matrix covers both public languages, home and pricing, and all three plans through reload. The mobile test checks field error recovery and account request fields with a simulated successful response. It creates no account and sends no email.
+
 ## 2026-11-04 sign-in visual bridge
 
 The sign-in screen now has a scoped graphite/lime brand panel and reuses the contained sculptural image from the public home. Email/password and Google actions, localized field errors, recovery/registration links and redirect behavior retain their existing contracts. The registration frame remains unchanged. Scoped auth component tests (8), web typecheck and build passed locally. A local real browser showed the Ukrainian desktop frame, empty-submit errors with first-invalid Email focus and a 375 px layout without horizontal overflow. Commit `10968cb` was pushed to `master` and manually deployed as a web-only image after the verified `20261104T201118Z` backup; public anonymous HTTP returned 200 and the new headline/class, and the web container reached healthy. The available live in-app browser session redirected `/login` to `/dashboard` because it was signed in, and a second browser attempt stopped at the computer-use URL safety check. Therefore anonymous production visual/validation, English/mobile production and successful credential sign-in remain unverified browser gates; do not claim complete production acceptance.

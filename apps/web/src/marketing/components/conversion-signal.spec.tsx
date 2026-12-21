@@ -20,12 +20,12 @@ describe('privacy-minimal conversion signals', () => {
   it('records the approved plan and keeps the original navigation destination', () => {
     const request = vi.fn().mockResolvedValue({ status: 204 });
     vi.stubGlobal('fetch', request);
-    render(<PlanInterestLink href="/register?plan=growth" locale="en" planId="growth">Start</PlanInterestLink>);
+    render(<PlanInterestLink href="/register?plan=growth&lang=en" locale="en" planId="growth">Start</PlanInterestLink>);
     screen.getByRole('link', { name: 'Start' }).addEventListener('click', (event) => event.preventDefault(), { once: true });
     fireEvent.click(screen.getByRole('link', { name: 'Start' }));
     expect(request).toHaveBeenCalledWith('/api/conversion/events', expect.objectContaining({
       body: JSON.stringify({ event: 'plan_interest', locale: 'en', planId: 'growth' }),
     }));
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/register?plan=growth');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/register?plan=growth&lang=en');
   });
 });

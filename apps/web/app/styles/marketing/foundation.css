@@ -5,7 +5,7 @@
 .marketing h1, .marketing h2, .marketing h3 { font-family: var(--font-body), sans-serif; }
 .marketing-brand { font-family: var(--font-display), var(--font-body), sans-serif; }
 .marketing a { text-decoration: none; }
-.marketing a:focus-visible, .marketing button:focus-visible, .marketing summary:focus-visible, .marketing input:focus-visible, .marketing textarea:focus-visible, .marketing select:focus-visible { outline: 3px solid var(--m-action); outline-offset: 3px; }
+.marketing a:focus-visible, .marketing button:focus-visible, .marketing summary:focus-visible, .marketing input:focus-visible, .marketing textarea:focus-visible, .marketing select:focus-visible { outline: 3px solid var(--m-focus, var(--m-action)); outline-offset: 3px; }
 .marketing-shell { width: min(100% - 40px, 1200px); margin-inline: auto; }
 .marketing-skip-link { position: fixed; top: 12px; left: 12px; z-index: 100; transform: translateY(-150%); padding: 12px 16px; border-radius: var(--m-radius-sm); background: var(--m-action); color: var(--m-action-ink); font-weight: 800; }
 .marketing-skip-link:focus { transform: translateY(0); }

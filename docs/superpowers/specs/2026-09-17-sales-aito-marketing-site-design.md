@@ -378,3 +378,7 @@ The marketing site may describe the product direction, but unavailable functiona
 10. The marketing experience is usable with keyboard navigation, reduced motion, 200% zoom, and mobile screens from 375 pixels wide.
 11. Existing authenticated workflows, APIs, roles, integrations, privacy routes, and webhook behavior remain functional.
 12. Tests, type checking, production build, SEO checks, and browser verification pass before completion.
+
+## December 2026 registration path
+
+Home and pricing render the same four plan limits, with annual totals on pricing only. Use registrationPath for all home, pricing and header registration links. The registration page reads a supported language and optional plan from the URL even on reload. Show the localized trial offer and first trigger before the form. A known plan adds an interest summary and a return link to localized pricing. Unknown or repeated choices show the generic offer. Keep conversion events anonymous and account creation independent of pricing.

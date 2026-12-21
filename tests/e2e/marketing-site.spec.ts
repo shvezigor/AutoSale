@@ -128,7 +128,7 @@ test.describe('Sales AITO marketing site', () => {
     const trial = page.locator('.marketing-hero').getByRole('link', { name: /Спробувати/ });
     await trial.focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/register$/);
+    await expect(page).toHaveURL(/\/register\?lang=uk$/);
     await page.goto('/uk');
     await page.locator('.marketing-hero').getByRole('link', { name: 'Замовити демо' }).click();
     await expect(page).toHaveURL(/\/uk\/demo$/);
@@ -172,4 +172,48 @@ test.describe('Sales AITO marketing site', () => {
       await expect(page.locator('#demo-orderVolume-error')).toBeVisible();
     }
   });
+});
+
+for (const locale of ['uk', 'en'] as const) {
+  for (const source of ['', '/pricing']) {
+    test(`keeps plan and language from /${locale}${source} through registration and reload`, async ({ page }) => {
+      for (const name of ['Start', 'Growth', 'Scale']) {
+        await page.goto(`/${locale}${source}`);
+        const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
+        await expect(card.getByRole('listitem')).toHaveCount(source ? 5 : 4);
+        await card.getByRole('link').click();
+        await expect(page.locator('.registration-offer__plan')).toContainText(name);
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        await expect(page.locator('.registration-offer__plan')).toContainText(name);
+        await expect(page.locator('.registration-offer a')).toHaveAttribute('href', `/${locale}/pricing`);
+        await expect(page.locator('.registration-offer')).toContainText(locale === 'uk' ? 'Без картки' : 'No card required');
+      }
+    });
+  }
+}
+
+test('keeps the English plan through errors and sends only account fields on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let submittedKeys: string[] = [];
+  await page.route('**/api/auth/register', async (route) => {
+    submittedKeys = Object.keys(route.request().postDataJSON()).sort();
+    await route.fulfill({ status: 201, json: { ok: true } });
+  });
+  await page.goto('/en/pricing');
+  await page.getByRole('link', { name: 'Start 30 days · Growth' }).click();
+  const submit = page.getByRole('button', { name: 'Create account' });
+  await submit.click();
+  await expect(page.locator('#auth-name')).toBeFocused();
+  await expect(page.locator('[aria-invalid=true]')).toHaveCount(4);
+  await expect(page.locator('.registration-offer')).toContainText('Growth');
+  await page.locator('#auth-name').fill('Fictional Tester');
+  await expect(page.locator('[aria-invalid=true]')).toHaveCount(3);
+  await page.locator('#auth-tenantName').fill('Fictional Shop');
+  await page.locator('#auth-email').fill('fixture@example.test');
+  await page.locator('#auth-password').fill('Fictional-input-2026');
+  await submit.click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  expect(submittedKeys).toEqual(['email', 'name', 'password', 'tenantName']);
+  await expect(page.locator('.registration-offer')).toHaveCount(0);
 });
