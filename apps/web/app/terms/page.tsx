@@ -1,8 +1,7 @@
+import { PublicDocument } from '../../src/marketing/components/public-document';
 export default function TermsPage() {
   return (
-    <main className="route-state legal-page">
-      <p className="eyebrow">Оновлено 30 серпня 2026 року</p>
-      <h1>Умови використання Sales AITO</h1>
+    <PublicDocument label="Оновлено 30 серпня 2026 року" title="Умови використання Sales AITO">
       <p>
         Sales AITO — програмний сервіс для автоматизації обробки замовлень із підключених каналів,
         їх перевірки командою клієнта та передачі до робочих систем.
@@ -35,6 +34,6 @@ export default function TermsPage() {
 
       <h2>Контакти</h2>
       <p>Питання щодо умов: <a href="mailto:shvezigor@gmail.com">shvezigor@gmail.com</a>.</p>
-    </main>
+    </PublicDocument>
   );
 }

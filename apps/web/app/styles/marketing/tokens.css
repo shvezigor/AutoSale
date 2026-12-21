@@ -1,4 +1,4 @@
-.marketing {
+.marketing, .auth-layout {
   --m-canvas: #0b0d17;
   --m-surface: #131727;
   --m-surface-raised: #1b2033;

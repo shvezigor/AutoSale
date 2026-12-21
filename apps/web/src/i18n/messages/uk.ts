@@ -17,6 +17,7 @@ export const ukMessages = {
     slow: 'Це займає довше, ніж зазвичай. Зачекайте ще трохи.',
   },
   errors: {
+    pageMissing: 'Сторінку не знайдено', missingHint: 'Перевірте адресу або поверніться на головну сторінку.', home: 'На головну',
     generic: 'Сталася помилка. Спробуйте ще раз.', sectionLoadFailed: 'Не вдалося завантажити розділ', retryRequest: 'Спробуйте повторити запит.', retry: 'Повторити', currentPasswordInvalid: 'Поточний пароль неправильний', avatarInvalid: 'Не вдалося обробити зображення профілю', authenticationRequired: 'Потрібно увійти в систему', accessDenied: 'Недостатньо прав для цієї дії', rateLimit: 'Забагато запитів', catalogueImportFailed: 'Не вдалося імпортувати каталог', deliveryConnectionRequired: 'Підключіть службу доставки', telegramUnavailable: 'Telegram тимчасово недоступний', googleRequired: 'Підключіть Google', instagramRateLimited: 'Instagram тимчасово обмежив надсилання',
   },
   validation: {
@@ -81,8 +82,6 @@ export const ukMessages = {
     loginBrandLead: 'Продажі з діалогів.',
     loginBrandAccent: 'Без ручної рутини.',
     loginBrandDescription: 'Sales AITO розпізнає замовлення, перевіряє дані й веде покупця до оформлення.',
-    brandTitle: 'Замовлення з чатів — у зрозумілому робочому процесі.',
-    brandDescription: 'AI розпізнає дані, менеджер контролює результат, а команда працює в одному просторі.',
     email: 'Email', password: 'Пароль', name: 'Ім’я', organization: 'Назва організації',
     loginTitle: 'Вхід в Sales AITO', loginDescription: 'Продовжуйте роботу із замовленнями та діалогами.',
     login: 'Увійти', loggingIn: 'Входимо…', loginError: 'Не вдалося увійти. Перевірте email і пароль.',

@@ -14,5 +14,5 @@ export function RouteRetryButton({ reset, label }: { reset: () => void; label: s
       reset();
     });
   }
-  return <LoadingButton onClick={retry} type="button" pending={pending}>{label}</LoadingButton>;
+  return <LoadingButton className="primary-button" onClick={retry} type="button" pending={pending}>{label}</LoadingButton>;
 }

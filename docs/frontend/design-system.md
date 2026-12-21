@@ -117,6 +117,12 @@ The [site audit](../acceptance/modern-web-guidance-audit-2026-11-12.md) records 
 
 These are entry points, not a claim that the entire matrix is already automated or verified. Extend the relevant existing test when behavior changes; do not create duplicate acceptance suites solely to mirror this checklist.
 
+## Public routes and account entry
+
+Use the graphite and lime tokens in `app/styles/marketing/tokens.css` for the public site and shared AuthFrame. Keep the form on a light surface with a visible label, a 16px input and the shared primary action. At 780px and below prioritize the form by hiding the decorative story. Preserve the workspace action colors inside the product.
+
+Ukrainian privacy, terms and data request pages share PublicDocument with a readable left-aligned column and the public navigation. Only offer a language switch where a translated route exists. The mobile menu must close after navigation and on Escape, and the last link must remain reachable in short landscape viewports. Verify both languages on missing routes. A direct visit to the data request page shows instructions. A formatted Meta reference can be displayed without asserting a verified operation.
+
 ## Action variants
 
 The public home page uses the shared `primary-button` / `secondary-button` classes with the existing `marketing-button` skin, scoped by `.marketing-home` in `home.css`. Dark hero actions keep lime/graphite contrast; light pricing actions use dark text; the lime final CTA reverses the primary action to graphite and uses a dark focus outline. Both hero actions retain a 48 px minimum height. These surface-specific colors do not change workspace variants. Keep the home skin checks in `button-style-contract.spec.ts`.

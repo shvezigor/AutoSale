@@ -1,10 +1,9 @@
+import { PublicDocument } from '../../src/marketing/components/public-document';
 import Link from 'next/link';
 
 export default function PrivacyPage() {
   return (
-    <main className="route-state legal-page">
-      <p className="eyebrow">Оновлено 20 жовтня 2026 року</p>
-      <h1>Політика конфіденційності Sales AITO</h1>
+    <PublicDocument label="Оновлено 20 жовтня 2026 року" title="Політика конфіденційності Sales AITO">
       <p>
         Sales AITO допомагає бізнесам обробляти замовлення з каналів комунікації та передавати
         погоджені результати до підключених робочих систем.
@@ -72,6 +71,6 @@ export default function PrivacyPage() {
 
       <h2>Контакти</h2>
       <p>Запити щодо приватності: <a href="mailto:shvezigor@gmail.com">shvezigor@gmail.com</a>.</p>
-    </main>
+    </PublicDocument>
   );
 }

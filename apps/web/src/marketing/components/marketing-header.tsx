@@ -3,13 +3,15 @@ import { BrandMark } from '../../components/brand-mark';
 
 import { siteCopy } from '../content/site';
 import { localizedPath, type Locale } from '../routing/locales';
+import { MarketingMenu } from './marketing-menu';
 import { LocaleSwitcher } from './locale-switcher';
 
 type MarketingHeaderProps = {
   locale: Locale;
+  localized?: boolean;
 };
 
-export function MarketingHeader({ locale }: MarketingHeaderProps) {
+export function MarketingHeader({ locale, localized = true }: MarketingHeaderProps) {
   const copy = siteCopy[locale];
   return (
     <>
@@ -26,21 +28,18 @@ export function MarketingHeader({ locale }: MarketingHeaderProps) {
             ))}
           </nav>
           <div className="marketing-header__actions">
-            <LocaleSwitcher className="locale-link" locale={locale} />
+            {localized && <LocaleSwitcher className="locale-link" locale={locale} />}
             <Link className="marketing-login" href="/login">{copy.signIn}</Link>
             <Link className="marketing-button marketing-button--compact" href="/register">{copy.startFree}</Link>
           </div>
-          <details className="marketing-menu">
-            <summary>{copy.menuLabel}</summary>
-            <div className="marketing-menu__panel">
-              {copy.nav.map((item) => (
-                <Link key={item.href} href={localizedPath(locale, item.href)}>{item.label}</Link>
-              ))}
-              <Link href="/login">{copy.signIn}</Link>
-              <LocaleSwitcher locale={locale} />
-              <Link className="marketing-button" href="/register">{copy.startFree}</Link>
-            </div>
-          </details>
+          <MarketingMenu label={copy.menuLabel}>
+            {copy.nav.map((item) => (
+              <Link key={item.href} href={localizedPath(locale, item.href)}>{item.label}</Link>
+            ))}
+            <Link href="/login">{copy.signIn}</Link>
+            {localized && <LocaleSwitcher locale={locale} />}
+            <Link className="marketing-button" href="/register">{copy.startFree}</Link>
+          </MarketingMenu>
         </div>
       </header>
     </>

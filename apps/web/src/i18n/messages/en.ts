@@ -19,6 +19,7 @@ export const enMessages = {
     slow: 'This is taking longer than usual. Please wait a little longer.',
   },
   errors: {
+    pageMissing: 'Page not found', missingHint: 'Check the address or return to the home page.', home: 'Go to homepage',
     generic: 'Something went wrong. Please try again.', sectionLoadFailed: 'Could not load this section', retryRequest: 'Please try the request again.', retry: 'Retry', currentPasswordInvalid: 'The current password is incorrect', avatarInvalid: 'Could not process the profile image', authenticationRequired: 'Please sign in', accessDenied: 'You do not have permission for this action', rateLimit: 'Too many requests', catalogueImportFailed: 'Could not import the catalogue', deliveryConnectionRequired: 'Connect a delivery service', telegramUnavailable: 'Telegram is temporarily unavailable', googleRequired: 'Connect Google', instagramRateLimited: 'Instagram temporarily limited sending',
   },
   validation: {
@@ -83,7 +84,6 @@ export const enMessages = {
     loginBrandLead: 'Sales from conversations.',
     loginBrandAccent: 'Without manual busywork.',
     loginBrandDescription: 'Sales AITO recognizes orders, checks details and guides customers through checkout.',
-    brandTitle: 'Turn chat orders into a clear workflow.', brandDescription: 'AI recognizes the details, managers verify the result, and the whole team works in one place.',
     email: 'Email', password: 'Password', name: 'Name', organization: 'Organization name',
     loginTitle: 'Sign in to Sales AITO', loginDescription: 'Continue working with orders and conversations.', login: 'Sign in', loggingIn: 'Signing in…', loginError: 'Could not sign in. Check your email and password.',
     forgotPassword: 'Forgot your password?', noAccount: 'Don’t have an account?', register: 'Create account', registerTitle: 'Create your workspace', registerDescription: 'Register the Sales AITO owner and organization.',

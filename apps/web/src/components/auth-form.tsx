@@ -14,7 +14,7 @@ type SubmitResult = { ok: boolean; previewUrl?: string };
 
 export function AuthLoadingState() {
   const { t } = useI18n();
-  return <main className="route-state">{t('common.loading')}</main>;
+  return <AuthFrame title={t('common.loading')} />;
 }
 
 export function LoginForm({ submit, googleReturnPath }: { submit: (input: { email: string; password: string }) => Promise<SubmitResult>; googleReturnPath?: string }) {
@@ -32,7 +32,7 @@ export function LoginForm({ submit, googleReturnPath }: { submit: (input: { emai
     const result = await submit({ email: String(data.get('email')), password: String(data.get('password')) });
     setState(result.ok ? 'idle' : 'error');
   }
-  return <AuthFrame title={t('authentication.loginTitle')} description={t('authentication.loginDescription')} marketingLogin>
+  return <AuthFrame title={t('authentication.loginTitle')} description={t('authentication.loginDescription')}>
     <GoogleSignInButton returnPath={googleReturnPath} />
     <form className="auth-form" noValidate onSubmit={(event) => void onSubmit(event)}>
       <Field label={t('authentication.email')} name="email" type="email" autoComplete="email" error={fieldErrors.email} onClear={() => setFieldErrors((current) => clearFieldError(current, 'email'))} />
@@ -82,7 +82,7 @@ export function ForgotPasswordForm({ submit }: { submit: (input: { email: string
   const [sent, setSent] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<'email'>>({});
   async function onSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const errors = validateFields(event.currentTarget, ['email'], t); setFieldErrors(errors); if (Object.keys(errors).length > 0) return; const data = new FormData(event.currentTarget); await submit({ email: String(data.get('email')) }); setSent(true); }
-  return <AuthFrame title={t('authentication.recoveryTitle')} description={t('authentication.recoveryDescription')}>{sent ? <><p className="auth-success">{t('authentication.recoverySent')}</p><Link className="auth-link" href="/login">{t('authentication.backToLogin')}</Link></> : <form className="auth-form" noValidate onSubmit={(event) => void onSubmit(event)}><Field label={t('authentication.email')} name="email" type="email" autoComplete="email" error={fieldErrors.email} onClear={() => setFieldErrors((current) => clearFieldError(current, 'email'))} /><button className="primary-button" type="submit">{t('authentication.sendLink')}</button></form>}</AuthFrame>;
+  return <AuthFrame title={t('authentication.recoveryTitle')} description={t('authentication.recoveryDescription')}>{sent ? <><p className="auth-success">{t('authentication.recoverySent')}</p><Link className="auth-link" href="/login">{t('authentication.backToLogin')}</Link></> : <form className="auth-form" noValidate onSubmit={(event) => void onSubmit(event)}><Field label={t('authentication.email')} name="email" type="email" autoComplete="email" error={fieldErrors.email} onClear={() => setFieldErrors((current) => clearFieldError(current, 'email'))} /><button className="primary-button" type="submit">{t('authentication.sendLink')}</button><Link className="auth-link" href="/login">{t('authentication.backToLogin')}</Link></form>}</AuthFrame>;
 }
 
 export function ResetPasswordForm({ token, submit }: { token: string; submit: (input: { token: string; password: string }) => Promise<SubmitResult> }) {
@@ -103,9 +103,34 @@ export function InviteAcceptForm({ token, submit }: { token: string; submit: (in
   return <AuthFrame title={t('authentication.joinTitle')} description={t('authentication.joinDescription')}><form className="auth-form" noValidate onSubmit={(event) => void onSubmit(event)}><Field label={t('authentication.name')} name="name" autoComplete="name" maxLength={120} error={fieldErrors.name} onClear={() => setFieldErrors((current) => clearFieldError(current, 'name'))} /><Field label={t('authentication.password')} name="password" type="password" autoComplete="new-password" minLength={12} error={fieldErrors.password} onClear={() => setFieldErrors((current) => clearFieldError(current, 'password'))} />{state === 'error' && <p className="auth-error" role="alert">{t('authentication.inviteInvalid')}</p>}<button className="primary-button" type="submit">{t('authentication.join')}</button></form></AuthFrame>;
 }
 
-export function AuthFrame({ title, description, children, marketingLogin = false }: { title: string; description: string; children: ReactNode; marketingLogin?: boolean }) {
-  const { t } = useI18n();
-  return <main className={`auth-layout${marketingLogin ? ' auth-layout--marketing-login' : ''}`}><section className="auth-brand-panel"><Link className="brand" href="/"><BrandMark className="auth-brand-mark" size={36} />Sales AITO</Link>{marketingLogin ? <div className="auth-brand-story"><p className="auth-brand-story__eyebrow">{t('authentication.loginBrandEyebrow')}</p><h1>{t('authentication.loginBrandLead')} <span>{t('authentication.loginBrandAccent')}</span></h1><p>{t('authentication.loginBrandDescription')}</p><div className="auth-brand-story__art" aria-hidden="true" /></div> : <div><h1>{t('authentication.brandTitle')}</h1><p>{t('authentication.brandDescription')}</p></div>}</section><section className="auth-content"><div className="auth-card"><header><h2>{title}</h2><p>{description}</p></header>{children}</div></section></main>;
+export function AuthFrame({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
+  const { t, locale } = useI18n();
+  return (
+    <main className="auth-layout">
+      <div className="auth-brand-panel">
+        <Link className="marketing-brand" href={`/${locale}`}>
+          <BrandMark className="marketing-brand__mark" size={30} />Sales AITO
+        </Link>
+        <div className="auth-brand-story">
+          <p className="auth-brand-story__eyebrow">{t('authentication.loginBrandEyebrow')}</p>
+          <p className="auth-brand-story__headline">
+            {t('authentication.loginBrandLead')} <span>{t('authentication.loginBrandAccent')}</span>
+          </p>
+          <p>{t('authentication.loginBrandDescription')}</p>
+          <div className="auth-brand-story__art" aria-hidden="true" />
+        </div>
+      </div>
+      <div className="auth-content">
+        <div className="auth-card">
+          <header>
+            <h1>{title}</h1>
+            {description && <p>{description}</p>}
+          </header>
+          {children}
+        </div>
+      </div>
+    </main>
+  );
 }
 
 function Field({ label, hint, error, onClear, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string | undefined; name: string; error?: string | undefined; onClear: () => void }) {

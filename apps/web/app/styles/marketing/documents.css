@@ -1,0 +1,38 @@
+.public-document { background: var(--m-light-surface); color: var(--m-light-text); scroll-margin-top: 74px; }
+.public-document .marketing-shell { max-width: 740px; }
+.public-document header { padding-block: clamp(36px, 6vw, 76px); background: var(--m-canvas); color: var(--m-text); }
+.public-document header p, .missing-page .marketing-brand + p {
+  color: var(--m-action);
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .035em;
+  margin-bottom: 14px;
+}
+.public-document h1, .missing-page h1 {
+  margin-bottom: 0;
+  font-size: clamp(28px, 6.8vw, 52px);
+  line-height: 1.12;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.public-document__body {
+  padding-block: clamp(28px, 5vw, 60px) clamp(48px, 7vw, 92px);
+  font-size: clamp(16px, 1.4vw, 18px);
+  line-height: 1.7;
+  color: #414961;
+  overflow-wrap: anywhere;
+}
+.public-document__body h2 { margin: 1.6em 0 .55em; color: var(--m-light-text); font-size: clamp(21px, 3vw, 26px); line-height: 1.28; letter-spacing: -.025em; }
+.public-document__body p { margin-bottom: 1em; }
+.public-document__body > :last-child { margin-bottom: 0; }
+.public-document__body a { color: #365e18; text-decoration: underline; text-underline-offset: 3px; font-weight: 650; }
+.public-document__body a:focus-visible { outline-color: #577d20; }
+.missing-page { display: grid; align-items: center; min-height: 100dvh; padding-block: 36px; }
+.missing-page .marketing-shell { max-width: 620px; }
+.missing-page .marketing-brand + p { margin-top: clamp(48px, 8vh, 96px); font-size: 18px; }
+.missing-page h1 + p { margin: 18px 0 32px; color: var(--m-muted); line-height: 1.6; }
+.missing-page__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 420px) {
+  .missing-page__actions a { width: 100%; }
+}

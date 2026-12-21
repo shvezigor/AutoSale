@@ -91,8 +91,8 @@ describe('authentication forms', () => {
 
   it('renders the login journey in English', () => {
     renderAuth(<LoginForm submit={vi.fn()} />, 'en');
-    expect(screen.getByRole('main')).toHaveClass('auth-layout--marketing-login');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sales from conversations. Without manual busywork.');
+    expect(screen.getByRole('main')).toHaveClass('auth-layout');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sign in to Sales AITO');
     expect(screen.getByRole('link', { name: 'Sales AITO' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Sign in to Sales AITO' })).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
@@ -100,8 +100,10 @@ describe('authentication forms', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('keeps the existing frame for registration', () => {
+  it('uses the same public brand and a form heading for registration', () => {
     renderAuth(<RegisterForm submit={vi.fn()} />);
-    expect(screen.getByRole('main')).not.toHaveClass('auth-layout--marketing-login');
+    expect(screen.getByRole('main')).toHaveClass('auth-layout');
+    expect(screen.getByRole('link', {name: 'Sales AITO'})).toHaveAttribute('href', '/uk');
+    expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('Створіть робочий простір');
   });
 });
