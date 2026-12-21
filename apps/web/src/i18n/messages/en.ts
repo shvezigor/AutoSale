@@ -62,15 +62,15 @@ export const enMessages = {
     unavailable: '—', minutes: '{count} min', hours: '{count} hr',
   },
   onboarding: {
-    title: 'Launch Sales AITO', description: 'Complete the core steps once. The system automatically shows what is ready and what still needs setup.',
+    title: 'Launch Sales AITO',
     progressLabel: 'Initial setup progress', progress: '{completed} of {total} required steps ready',
-    requiredTitle: 'Required for launch', optionalTitle: 'Add when needed', optionalDescription: 'Connect these integrations now or return to them later.',
+    requiredTitle: 'Required for launch', optionalTitle: 'Add when needed',
     ready: 'Ready', needsSetup: 'Setup required', optional: 'Optional', review: 'Review', configure: 'Configure',
     next: 'Next step', continue: 'Continue setup', resumeHint: 'Return here after saving. Progress updates automatically.',
-    completeTitle: 'Core setup is complete', completeDescription: 'Sales AITO is ready to receive and process orders. Optional integrations remain available below.', openOrders: 'Open orders', optionalLater: 'Optional integrations do not block your work.',
+    completeTitle: 'Core setup is complete', completeDescription: 'Sales AITO is ready to receive and process orders. Optional integrations remain available below.', openOrders: 'Open orders',
     steps: {
       catalogue: { title: 'Add your product catalogue', description: 'Connect a Google Sheet or upload a file so AI can recognize products.' },
-      channel: { title: 'Connect a customer channel', description: 'Connect Instagram, Facebook, or TikTok to receive conversations and create orders.' },
+      channel: { title: 'Connect a customer channel', description: 'Choose an available social network to receive messages and create orders.' },
       orders: { title: 'Review order rules', description: 'Choose when AI creates an order and when a manager must confirm it.' },
       delivery: { title: 'Connect delivery', description: 'Configure a carrier and sender details to create shipping labels.' },
       suppliers: { title: 'Add a supplier chat', description: 'Choose the Telegram chat that receives supplier orders.' },
@@ -148,7 +148,9 @@ export const enMessages = {
     customerMessageTitle: 'Notify customer about the TTN', preparingCustomerMessage: 'Preparing message…', customerMessagePrepareFailed: 'Could not prepare the message. Please try again.', customerMessageSent: 'Message has already been sent', customerMessageQueued: 'Message has already been queued', customerMessageSending: 'Message is being sent to the customer', customerMessageSendFailed: 'Could not send the message through Instagram. The TTN is saved — copy the text and send it manually.', customerMessageNotSent: 'Message was not sent', textCopied: 'Text copied', textCopyFailed: 'Could not copy the text', copyText: 'Copy text', instagramDeliveryFailed: 'Instagram did not deliver the message. Copy the saved text and send it to the customer manually.', automaticSuggestionDisabled: 'Automatic suggestions are disabled in Settings. Send the message if needed.', customerMessage: 'Message to customer', sendingCustomerMessage: 'Sending…', notDelivered: 'Not delivered', sentToCustomer: 'Sent', sendToCustomer: 'Send to customer', searchingLocations: 'Searching…', locationsFailed: 'Could not load options. Please try again.', locationsEmpty: 'No results found',
   },
   team: {
-    title: 'Team', description: 'Invite managers and manage their access.', inviteTitle: 'Invite a manager', managerEmail: 'Manager email', inviting: 'Sending…', invite: 'Invite', invitationActivity: 'Sending invitation', invitationSent: 'Invitation sent', invitationFailed: 'Could not send invitation', accessActivity: 'Updating team access', accessUpdated: 'Access updated', accessFailed: 'Could not update access', users: 'Users', owner: 'Owner', manager: 'Manager', active: 'Active', blocked: 'Blocked', blockConfirm: 'Block {email}?', block: 'Block', pending: 'Pending invitations', noInvitations: 'There are no active invitations.', validUntil: 'Valid until {date}', revoke: 'Revoke',
+    expiryHint: 'The email link expires in 7 days.', blockTitle: 'Block this manager?', revokeTitle: 'Revoke invitation?',
+    revokeConfirm: 'The invitation link for {email} will stop working.',
+    title: 'Team', description: 'Invite managers and manage their access.', inviteTitle: 'Invite a manager', managerEmail: 'Manager email', inviting: 'Sending…', invite: 'Invite', invitationActivity: 'Sending invitation', invitationSent: 'Invitation sent', invitationFailed: 'Could not send invitation', accessActivity: 'Updating team access', accessUpdated: 'Access updated', accessFailed: 'Could not update access', users: 'Users', owner: 'Owner', manager: 'Manager', active: 'Active', blocked: 'Blocked', blockConfirm: 'The manager {email} will lose access to this workspace.', block: 'Block', pending: 'Pending invitations', noInvitations: 'There are no active invitations.', validUntil: 'Valid until {date}', revoke: 'Revoke',
   },
   settings: {
     replyStyleTitle: 'AI reply style', replyStyleDescription: 'A draft is prepared automatically after 10 seconds of quiet and is never sent without your action.', replyEnable: 'Enable AI reply drafts', replyCompany: 'Company name in replies', replyCompanyRequired: 'Enter a company name to enable drafts.', replyCompanyLong: 'Use at most 120 characters.', replyTone: 'Tone', replyToneFriendly: 'Friendly', replyToneNeutral: 'Neutral', replyToneFormal: 'Formal', replyAddress: 'How to address customers', replyAddressFormal: 'Formal you', replyAddressInformal: 'Informal you', replyGuidance: 'Additional guidance', replyGuidanceHint: 'Up to 500 characters. Do not enter personal data or secrets.', replyGuidanceLong: 'Use at most 500 characters.', replySaved: 'Reply style saved.', replySaveFailed: 'Could not save reply style.',

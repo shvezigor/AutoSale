@@ -22,6 +22,16 @@ Compared the c252c26 web image with the production build of this change on loopb
 
 At 320, 390, 768, 1024 and 1440 CSS px, verified document width on the home, login, dashboard, orders, catalogue, conversations and settings. A hidden chart tooltip stretched the first candidate by 3 px on the smallest screen. Anchor tooltips inward and show a subset of dates with both endpoints. Checked the focused first and last days for 7, 30 and 90 days at all five widths. Keyboard and route checks included English navigation, sidebar persistence, both queue links, period changes, order detail and search return, mobile drawer, list errors and recovery, login validation and motion controls. Checked a long product name, an empty chart and no queue. Local screenshots are under the ignored artifacts/design-refresh folder in the main checkout (before390dashboard.png, after390dashboard.png, after1440dashboard.png, after1440uk.png, chart30.png). No external artwork or gallery dependency. A real signed-in tenant, physical devices, screen reader and browser zoom were outside this fixture check.
 
+## Team and onboarding
+
+Use the workspace title strip above a light action area. Team shows the member count and an invitation form with a seven-day expiry hint. Keep each email readable at narrow widths by wrapping it above the role, access status and action. Confirm blocking and revocation in the shared dialog with the affected address. Use the existing pending and feedback controls.
+
+In onboarding the lime segments show required readiness. Pair them with the translated count. Mark the next required step with both a visual cue and programmatic state. A check and text identify completed steps. Keep the primary action above the two lists when they stack. See the [guided setup contract](../superpowers/specs/2026-10-02-guided-onboarding-design.md).
+
+### Verification on 21 December 2026
+
+Checked the production build against a local API fixture in Chromium and WebKit. The checks covered invalid addresses, retry after an interrupted invitation, cancelling and confirming a block, revoking an invitation, refreshed state after reload, a failed order settings request and setup at zero, one and three completed steps. Checked the jump to social settings and orders, keyboard focus return, all seven links and document width from 320 through 1920 CSS pixels. Mobile viewports were simulated. No live invitations, access changes or physical phone tests. Screenshots are under the main checkout's ignored artifacts/design-refresh directory (nt-final390team.png, nt-final390onboarding.png and their 1440px counterparts).
+
 ## Orders and product catalogue
 
 The dark title strip and lime badge identify the section and the total returned by the current server query, including filters. Keep browse actions on the light toolbar. The native table and sortable column headings serve wide windows. At 1200 CSS pixels and below, use the existing card alternative with visible labels and a separate sort control. Only one representation is visible at a time. Both retain the same server query, page numbers, translated text and access rules. The table wrapper is a named, keyboard-scrollable region when more space is required.

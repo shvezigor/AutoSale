@@ -35,60 +35,62 @@ export default async function OnboardingPage() {
   const required = requiredSteps(t, snapshot);
   const optional = optionalSteps(t, snapshot);
   const completedRequired = required.filter((step) => step.ready).length;
+  const progress = t('onboarding.progress', { completed: completedRequired, total: required.length });
   const next = required.find((step) => !step.ready) ?? null;
-  const complete = completedRequired === required.length;
 
   return <main className="onboarding-page">
     <header className="onboarding-header">
-      <div>
-        <h1>{t('onboarding.title')}</h1>
-        <p>{t('onboarding.description')}</p>
-      </div>
-      <div className="onboarding-progress" aria-label={t('onboarding.progressLabel')} aria-valuemax={required.length} aria-valuemin={0} aria-valuenow={completedRequired} role="progressbar">
-        <strong>{t('onboarding.progress', { completed: completedRequired, total: required.length })}</strong>
+      <h1>{t('onboarding.title')}</h1>
+      <div className="onboarding-progress" aria-label={t('onboarding.progressLabel')} aria-valuemax={required.length} aria-valuemin={0} aria-valuenow={completedRequired} aria-valuetext={progress} role="progressbar">
+        <strong>{progress}</strong>
         <span className="onboarding-progress-segments" aria-hidden="true">
           {required.map((step) => <i className={step.ready ? 'is-ready' : ''} key={step.id} />)}
         </span>
       </div>
     </header>
 
-    <div className="onboarding-layout">
-      <div className="onboarding-checklist">
-        <StepGroup heading={t('onboarding.requiredTitle')} steps={required} t={t} />
-        <StepGroup heading={t('onboarding.optionalTitle')} intro={t('onboarding.optionalDescription')} steps={optional} t={t} />
+    <aside className="onboarding-next" aria-labelledby="onboarding-next-title">
+      <div>
+        <span className="onboarding-next-state">{next ? t('onboarding.next') : t('onboarding.ready')}</span>
+        <h2 id="onboarding-next-title">{next?.title ?? t('onboarding.completeTitle')}</h2>
+        <p>{next ? t('onboarding.resumeHint') : t('onboarding.completeDescription')}</p>
       </div>
+      <Link className="primary-button" href={next?.href ?? '/orders'} prefetch={false} aria-describedby="onboarding-next-title">
+        {next ? t('onboarding.continue') : t('onboarding.openOrders')}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </svg>
+      </Link>
+    </aside>
 
-      <aside className="onboarding-next" aria-labelledby="onboarding-next-title">
-        <span className={`onboarding-next-state ${complete ? 'is-complete' : ''}`}>{complete ? t('onboarding.ready') : t('onboarding.next')}</span>
-        <h2 id="onboarding-next-title">{complete ? t('onboarding.completeTitle') : next!.title}</h2>
-        <p>{complete ? t('onboarding.completeDescription') : next!.description}</p>
-        <Link className="primary-button" href={complete ? '/orders' : next!.href}>
-          {complete ? t('onboarding.openOrders') : t('onboarding.continue')}
-        </Link>
-        <small>{complete ? t('onboarding.optionalLater') : t('onboarding.resumeHint')}</small>
-      </aside>
+    <div className="onboarding-checklist">
+      <StepGroup heading={t('onboarding.requiredTitle')} steps={required} nextId={next?.id} t={t} />
+      <StepGroup heading={t('onboarding.optionalTitle')} steps={optional} t={t} />
     </div>
   </main>;
 }
 
-function StepGroup({ heading, intro, steps, t }: { heading: string; intro?: string; steps: OnboardingStep[]; t: Translator }) {
+function StepGroup({ heading, nextId, steps, t }: { heading: string; nextId?: string | undefined; steps: OnboardingStep[]; t: Translator }) {
   return <section className="onboarding-group" aria-labelledby={`onboarding-${steps[0]!.required ? 'required' : 'optional'}-title`}>
     <div className="onboarding-group-heading">
       <h2 id={`onboarding-${steps[0]!.required ? 'required' : 'optional'}-title`}>{heading}</h2>
-      {intro && <p>{intro}</p>}
     </div>
     <ol className="onboarding-steps">
-      {steps.map((step, index) => <li className={`onboarding-step ${step.ready ? 'is-ready' : ''}`} data-testid={`onboarding-step-${step.id}`} key={step.id}>
-        <span className="onboarding-step-number" aria-hidden="true">{index + 1}</span>
+      {steps.map((step, index) => <li className={`onboarding-step ${step.ready ? 'is-ready' : ''}`} data-testid={`onboarding-step-${step.id}`} aria-current={step.id === nextId ? 'step' : undefined} key={step.id}>
+        <span className="onboarding-step-number" aria-hidden="true">
+          {step.ready ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <path d="m4 12 5 5L20 6" />
+          </svg> : index + 1}
+        </span>
         <div className="onboarding-step-copy">
-          <h3>{step.title}</h3>
+          <h3 id={`step-${step.id}`}>{step.title}</h3>
           <p>{step.description}</p>
         </div>
         <div className="onboarding-step-action">
           <span className={`onboarding-step-status ${step.ready ? 'is-ready' : step.required ? 'is-required' : 'is-optional'}`}>
             {step.ready ? t('onboarding.ready') : step.required ? t('onboarding.needsSetup') : t('onboarding.optional')}
           </span>
-          <Link className="text-button" href={step.href}>{step.ready ? t('onboarding.review') : t('onboarding.configure')}</Link>
+          <Link className="text-button" href={step.href} prefetch={false} aria-describedby={`step-${step.id}`}>{step.ready ? t('onboarding.review') : t('onboarding.configure')}</Link>
         </div>
       </li>)}
     </ol>

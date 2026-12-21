@@ -34,7 +34,8 @@ Optional steps use `Optional` while incomplete and `Ready` when configured. They
 
 ## Interface contract
 
-- Desktop uses a compact checklist with a contextual next-action panel.
+- The header shows required progress. A single action just below it opens the first unfinished required step or Orders after completion. The current item uses `aria-current="step"`.
+- The required and optional groups sit side by side above 1200 CSS pixels. Each settings link identifies its step through `aria-describedby`. Prefetch is disabled for these destinations so opening the checklist does not request every settings tab.
 - Mobile uses a single-column layout with the next action before the checklist.
 - Every step is a real link and remains keyboard accessible.
 - The progress indicator has accessible `progressbar` semantics and numeric values.

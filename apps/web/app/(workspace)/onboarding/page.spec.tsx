@@ -37,7 +37,7 @@ describe('OnboardingPage', () => {
     render(await OnboardingPage());
 
     expect(screen.getByRole('heading', { name: 'Запустіть Sales AITO' })).toBeInTheDocument();
-    expect(screen.getByText('2 із 3 обов’язкових кроків готові')).toBeInTheDocument();
+    expect(screen.getByText('Виконано 2 із 3 обов’язкових кроків')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Продовжити налаштування' })).toHaveAttribute('href', '/settings?tab=social');
 
     const catalogue = screen.getByTestId('onboarding-step-catalogue');
@@ -45,6 +45,8 @@ describe('OnboardingPage', () => {
     expect(within(catalogue).getByRole('link', { name: 'Переглянути' })).toHaveAttribute('href', '/settings?tab=data&action=pick-catalogue');
 
     const channel = screen.getByTestId('onboarding-step-channel');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Виконано 2 із 3 обов’язкових кроків');
+    expect(channel).toHaveAttribute('aria-current', 'step');
     expect(within(channel).getByText('Потрібно налаштувати')).toBeInTheDocument();
     expect(within(channel).getByRole('link', { name: 'Налаштувати' })).toHaveAttribute('href', '/settings?tab=social');
 
@@ -58,8 +60,9 @@ describe('OnboardingPage', () => {
 
     render(await OnboardingPage());
 
-    expect(screen.getByText('3 із 3 обов’язкових кроків готові')).toBeInTheDocument();
+    expect(screen.getByText('Виконано 3 із 3 обов’язкових кроків')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Перейти до замовлень' })).toHaveAttribute('href', '/orders');
+    expect(document.querySelector('[aria-current="step"]')).toBeNull();
     expect(screen.getAllByText('Необов’язково')).toHaveLength(4);
     expect(within(screen.getByTestId('onboarding-step-delivery')).getByRole('link', { name: 'Налаштувати' })).toHaveAttribute('href', '/settings?tab=delivery');
     expect(within(screen.getByTestId('onboarding-step-notifications')).getByRole('link', { name: 'Налаштувати' })).toHaveAttribute('href', '/settings?tab=notifications');
@@ -71,14 +74,14 @@ describe('OnboardingPage', () => {
 
     render(await OnboardingPage());
 
-    expect(screen.getByText('3 із 3 обов’язкових кроків готові')).toBeInTheDocument();
+    expect(screen.getByText('Виконано 3 із 3 обов’язкових кроків')).toBeInTheDocument();
     expect(within(screen.getByTestId('onboarding-step-channel')).getByText('Готово')).toBeVisible();
   });
 
   it('accepts an inbound-only TikTok account as the required sales channel', async () => {
     mockOnboardingResponses({ catalogueReady: true, instagramReady: false, tiktokReady: true });
     render(await OnboardingPage());
-    expect(screen.getByText('3 із 3 обов’язкових кроків готові')).toBeInTheDocument();
+    expect(screen.getByText('Виконано 3 із 3 обов’язкових кроків')).toBeInTheDocument();
   });
 
   it('renders the full checklist in English', async () => {
