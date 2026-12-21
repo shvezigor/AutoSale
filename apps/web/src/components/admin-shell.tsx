@@ -20,7 +20,7 @@ const items = [
   { href: '/admin', key: 'overview' as const, Icon: OverviewIcon },
   { href: '/admin/tenants', key: 'clients' as const, Icon: ClientsIcon },
   { href: '/admin/leads', key: 'leads' as const, Icon: LeadsIcon },
-  { href: '/admin/conversions', key: 'conversions' as const, Icon: OperationsIcon },
+  { href: '/admin/conversions', key: 'conversions' as const, Icon: FunnelIcon },
   { href: '/admin/integrations', key: 'integrations' as const, Icon: IntegrationsIcon },
   { href: '/admin/operations', key: 'operations' as const, Icon: OperationsIcon },
 ];
@@ -42,6 +42,14 @@ export function AdminShell({ session, children }: { session: AdminShellSession; 
   useModalFocus(mobileOpen, drawer, closeMobile);
   useEffect(() => closeMobile(), [pathname, closeMobile]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const desktop = window.matchMedia?.('(min-width: 1025px)');
+    if (!desktop) return;
+    desktop.addEventListener('change', closeMobile);
+    return () => desktop.removeEventListener('change', closeMobile);
+  }, [mobileOpen, closeMobile]);
+
   async function logout() {
     setLoggingOut(true);
     try {
@@ -57,7 +65,7 @@ export function AdminShell({ session, children }: { session: AdminShellSession; 
     <div className="admin-workspace" inert={mobileOpen}>
       <header className="admin-app-header">
         <div className="admin-header-leading">
-          <button ref={menuTrigger} className="icon-button admin-mobile-menu" type="button" aria-label={text.shell.openMenu} onClick={() => setMobileOpen(true)}><MenuIcon /></button>
+          <button ref={menuTrigger} className="icon-button admin-mobile-menu" type="button" aria-label={text.shell.openMenu} aria-expanded={mobileOpen} aria-haspopup="dialog" onClick={() => setMobileOpen(true)}><MenuIcon /></button>
           <div><span>{text.shell.context}</span><strong>{session.name}</strong></div>
         </div>
         <div className="admin-header-actions"><LocaleSwitcher /><span className="admin-user-email">{session.email}</span><LoadingButton className="secondary-button" pending={loggingOut} pendingLabel={text.shell.loggingOut} type="button" onClick={() => void logout()}>{text.shell.logout}</LoadingButton></div>
@@ -87,4 +95,5 @@ function OverviewIcon(props: SVGProps<SVGSVGElement>) { return <svg aria-hidden=
 function ClientsIcon(props: SVGProps<SVGSVGElement>) { return <svg aria-hidden="true" viewBox="0 0 24 24" {...props}><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5M18 20a6 6 0 0 0-2.5-5" /></svg>; }
 function LeadsIcon(props: SVGProps<SVGSVGElement>) { return <svg aria-hidden="true" viewBox="0 0 24 24" {...props}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>; }
 function IntegrationsIcon(props: SVGProps<SVGSVGElement>) { return <svg aria-hidden="true" viewBox="0 0 24 24" {...props}><path d="M8 12h8M6.5 8.5l-2-2a2.1 2.1 0 0 1 3-3l2 2M17.5 8.5l2-2a2.1 2.1 0 0 0-3-3l-2 2M6.5 15.5l-2 2a2.1 2.1 0 0 0 3 3l2-2M17.5 15.5l2 2a2.1 2.1 0 0 1-3 3l-2-2" /></svg>; }
+function FunnelIcon(props: SVGProps<SVGSVGElement>) { return <svg aria-hidden="true" viewBox="0 0 24 24" {...props}><path d="M3 5h18M6 10h12M9 15h6M11 20h2" /></svg>; }
 function OperationsIcon(props: SVGProps<SVGSVGElement>) { return <svg aria-hidden="true" viewBox="0 0 24 24" {...props}><path d="M4 18V9M10 18V4M16 18v-6M22 18H2" /><circle cx="4" cy="7" r="1.5" /><circle cx="10" cy="2" r="1.5" /><circle cx="16" cy="10" r="1.5" /></svg>; }

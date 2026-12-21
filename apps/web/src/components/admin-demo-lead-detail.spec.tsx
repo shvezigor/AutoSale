@@ -23,6 +23,7 @@ describe('AdminDemoLeadDetail', () => {
     render(<AdminDemoLeadDetail lead={lead} />);
     expect(screen.getByRole('heading', { name: 'Fictional Shop' })).toBeInTheDocument();
     expect(screen.getByText('olena@example.test')).toBeInTheDocument();
+    expect(screen.getByText('До 50')).toBeInTheDocument();
     expect(screen.getByText('Fictional note')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'До демозаявок' })).toHaveAttribute('href', '/admin/leads');
   });

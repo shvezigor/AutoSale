@@ -16,15 +16,16 @@ describe('AdminDashboard privacy', () => {
         status: 'DEGRADED', database: 'HEALTHY', updatedAt: '2026-10-02T12:00:00.000Z',
         demoLeadNotifications: { due: 0, exhausted: 0 },
         queues: [
-          { queue: 'instagram', status: 'ATTENTION', waiting: 3, active: 0, delayed: 0, failed: 1, completed: 8, workerCount: 0, oldestPendingAt: '2026-10-02T11:00:00.000Z', available: true },
           { queue: 'catalogue', status: 'HEALTHY', waiting: 0, active: 1, delayed: 0, failed: 0, completed: 4, workerCount: 1, oldestPendingAt: null, available: true },
+          { queue: 'instagram', status: 'ATTENTION', waiting: 3, active: 0, delayed: 0, failed: 1, completed: 8, workerCount: 0, oldestPendingAt: '2026-10-02T11:00:00.000Z', available: true },
         ],
       }}
     />);
 
     expect(screen.getByRole('heading', { name: 'Огляд платформи' })).toBeInTheDocument();
     expect(screen.getByText('3', { selector: 'strong' })).toBeInTheDocument();
-    expect(screen.getByText('Instagram')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Instagram');
+    expect(screen.getAllByRole('listitem')[1]).toHaveTextContent('Каталог');
     expect(screen.getByText('Потребує уваги')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Переглянути клієнтів' })).toHaveAttribute('href', '/admin/tenants');
     expect(screen.getByRole('link', { name: 'Відкрити моніторинг' })).toHaveAttribute('href', '/admin/operations');

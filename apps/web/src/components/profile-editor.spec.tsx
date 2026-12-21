@@ -124,6 +124,7 @@ describe('ProfileEditor', () => {
     const input = screen.getByLabelText('Оберіть фото профілю');
     fireEvent.change(input, { target: { files: [new File(['x'], 'avatar.gif', { type: 'image/gif' })] } });
     expect(screen.getByRole('alert')).toHaveAttribute('id', 'profile-avatar-error');
+    expect(screen.getByRole('button', { name: 'Змінити фото профілю' })).toHaveAttribute('aria-describedby', 'profile-avatar-error');
     expect(screen.getByRole('alert')).toHaveTextContent('JPEG, PNG або WebP');
     fireEvent.change(input, { target: { files: [new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.png', { type: 'image/png' })] } });
     expect(screen.getByRole('alert')).toHaveTextContent('не більше 5 МБ');

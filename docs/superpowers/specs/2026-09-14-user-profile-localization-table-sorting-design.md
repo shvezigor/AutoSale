@@ -9,6 +9,10 @@ Sales AITO previously mixed company settings with a minimal header identity, had
 
 The primary actor is any authenticated user. Tenant owners additionally see their company role and retain access to team management. Managers receive the same personal-profile capabilities without gaining tenant-owner permissions.
 
+## Personal settings layout, 21 December 2026
+
+The identity strip shows the last saved name with the avatar trigger and file requirements. The trigger describes validation failures to keyboard and assistive technology users. Photo changes remain independent of the contact form. The editable name and phone appear together on wide screens and stack on phones. Security retains the password form for eligible users and the Google sign-in explanation otherwise. Account facts remain read-only, with language and sign-out available to both roles.
+
 ## Current facts
 
 - `User` currently stores email, name, an optional password hash, status, and platform role.

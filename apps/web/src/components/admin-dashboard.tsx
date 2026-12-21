@@ -10,31 +10,54 @@ export function AdminDashboard({ overview, operations }: { overview: AdminPlatfo
   const { locale, formatDate, formatNumber } = useI18n();
   const text = getAdminCopy(locale);
   const metrics = [
-    { label: text.dashboard.metrics.clients, value: overview.metrics.tenantCount, tone: 'accent' },
-    { label: text.dashboard.metrics.active, value: overview.metrics.activeTenantCount, tone: 'success' },
-    { label: text.dashboard.metrics.blocked, value: overview.metrics.blockedTenantCount, tone: 'danger' },
-    { label: text.dashboard.metrics.users, value: overview.metrics.userCount, tone: 'neutral' },
-    { label: text.dashboard.metrics.orders, value: overview.metrics.orderCount, tone: 'neutral' },
-    { label: text.dashboard.metrics.newClients, value: overview.metrics.newTenantCount30Days, tone: 'accent' },
+    { label: text.dashboard.metrics.clients, value: overview.metrics.tenantCount },
+    { label: text.dashboard.metrics.active, value: overview.metrics.activeTenantCount },
+    { label: text.dashboard.metrics.blocked, value: overview.metrics.blockedTenantCount },
+    { label: text.dashboard.metrics.users, value: overview.metrics.userCount },
+    { label: text.dashboard.metrics.orders, value: overview.metrics.orderCount },
+    { label: text.dashboard.metrics.newClients, value: overview.metrics.newTenantCount30Days },
   ];
-  const attentionQueues = operations.queues.filter((queue) => queue.status === 'ATTENTION');
-
+  const attentionQueues = operations.queues.filter((queue) => !queue.available || queue.status === 'ATTENTION');
+  const otherQueues = operations.queues.filter((queue) => queue.available && queue.status !== 'ATTENTION');
+  const needsAttention = overview.status !== 'HEALTHY' || operations.status !== 'HEALTHY' || attentionQueues.length > 0;
+  const labels = text.operations;
   return <div className="admin-page">
     <header className="admin-page-heading">
-      <div><span className="admin-eyebrow">{text.dashboard.eyebrow}</span><h1>{text.dashboard.title}</h1><p>{text.dashboard.description}</p></div>
-      <div className="admin-page-state"><span className={`admin-status-pill status-${overview.status.toLowerCase()}`}>{overview.status === 'HEALTHY' ? text.dashboard.healthy : text.dashboard.degraded}</span><small>{text.dashboard.updated.replace('{date}', formatDate(overview.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }))}</small></div>
+      <div><h1>{text.dashboard.title}</h1></div>
+      <div className="admin-page-state">
+        <span className={needsAttention ? 'admin-status-pill status-degraded' : 'admin-status-pill'}>{needsAttention ? text.dashboard.degraded : text.dashboard.healthy}</span>
+        <small>{text.dashboard.updated.replace('{date}', formatDate(overview.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }))}</small>
+      </div>
     </header>
-
-    <section className="admin-metric-grid" aria-label={text.dashboard.title}>{metrics.map((metric) => <article className={`admin-metric-card tone-${metric.tone}`} key={metric.label}><span>{metric.label}</span><strong>{formatNumber(metric.value)}</strong></article>)}</section>
-
-    <section className="admin-dashboard-panels">
-      <article className="admin-panel admin-clients-cta"><div className="admin-panel-icon" aria-hidden="true">↗</div><div><h2>{text.dashboard.metrics.clients}</h2><p>{locale === 'uk' ? 'Організації, доступ і безпечні агрегати використання.' : 'Organizations, access and safe usage aggregates.'}</p></div><Link className="secondary-button" href="/admin/tenants">{text.dashboard.clientsAction}</Link></article>
-      <article className="admin-panel admin-operations-summary">
-        <header><div><h2>{text.dashboard.operationsTitle}</h2><p>{text.dashboard.operationsDescription}</p></div><Link className="text-button" href="/admin/operations">{text.dashboard.operationsAction}</Link></header>
-        {attentionQueues.length === 0
-          ? <p className="admin-healthy-empty"><span aria-hidden="true">✓</span>{text.dashboard.allQueuesHealthy}</p>
-          : <ul>{attentionQueues.map((queue) => <li key={queue.queue}><div><strong>{text.queues[queue.queue]}</strong><span>{text.dashboard.attention}</span></div><div className="admin-queue-facts"><span>{text.dashboard.waiting.replace('{count}', formatNumber(queue.waiting + queue.delayed))}</span><span>{text.dashboard.failed.replace('{count}', formatNumber(queue.failed))}</span><span>{text.dashboard.workers.replace('{count}', formatNumber(queue.workerCount))}</span></div></li>)}</ul>}
-      </article>
+    <section className="admin-overview-metrics" aria-label={text.dashboard.title}>
+      {metrics.map((metric) => <div key={metric.label}><span>{metric.label}</span><strong>{formatNumber(metric.value)}</strong></div>)}
     </section>
+
+    <section className="admin-panel admin-processes">
+      <header>
+        <div>
+          <h2>{text.dashboard.operationsTitle}</h2>
+          {operations.queues.length === 0
+            ? <p>{labels.unavailable}</p>
+            : <p>{attentionQueues.length ? text.dashboard.operationsDescription : text.dashboard.allQueuesHealthy}</p>}
+        </div>
+        <Link className="primary-button" href="/admin/operations">{text.dashboard.operationsAction}</Link>
+      </header>
+      <ul>
+        {[...attentionQueues, ...otherQueues].map((queue) => {
+          const alert = !queue.available || queue.status === 'ATTENTION';
+          return <li key={queue.queue} className={alert ? 'needs-attention' : ''}>
+            <strong>{text.queues[queue.queue]}</strong>
+            <span className={`admin-access-status status-${alert ? 'attention' : queue.status.toLowerCase()}`}>
+              {!queue.available ? labels.unavailable : alert ? text.dashboard.attention : queue.status === 'IDLE' ? labels.idle : labels.healthy}
+            </span>
+            <span>{text.dashboard.waiting.replace('{count}', queue.available ? formatNumber(queue.waiting + queue.delayed) : '—')}</span>
+            <span>{text.dashboard.failed.replace('{count}', queue.available ? formatNumber(queue.failed) : '—')}</span>
+            <span>{text.dashboard.workers.replace('{count}', queue.available ? formatNumber(queue.workerCount) : '—')}</span>
+          </li>;
+        })}
+      </ul>
+    </section>
+    <Link className="secondary-button admin-clients-link" href="/admin/tenants">{text.dashboard.clientsAction}</Link>
   </div>;
 }

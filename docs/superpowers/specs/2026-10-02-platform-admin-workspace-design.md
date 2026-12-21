@@ -15,6 +15,12 @@ Replace the current platform-admin card list with a dedicated, responsive admini
 
 In this capability, a **client** means a Sales AITO tenant organization. It never means that tenant's Instagram customer. Success means a platform administrator can identify a degraded queue and open the affected organization's safe summary within two navigation actions without gaining access to tenant business content.
 
+## Responsive review, 21 December 2026
+
+The overview places the six platform counts together, followed by a list of background queues. Unavailable queues and those requiring attention precede other queues. Missing queue data uses an unavailable label and dashes for its counters. Monitoring retains the individual queue counts, including separate waiting and delayed values. The status takes both overview and operations data into account.
+
+A drawer replaces the navigation rail through 1024 CSS pixels. It closes when returning to the permanent navigation. Through 900 CSS pixels the organization table offers a sort field and a direction button. They share state with the column headings. Detail links keep native keyboard handling, while focused rows still support Enter and Space. No permissions, data fetches or confirmation requirements change.
+
 ## Scope
 
 ### Included

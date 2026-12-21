@@ -16,6 +16,16 @@ const nextStatus: Record<AdminDemoLeadStatus, AdminDemoLeadStatus> = {
   NEW: 'CONTACTED', CONTACTED: 'QUALIFIED', QUALIFIED: 'CLOSED', CLOSED: 'CONTACTED',
 };
 
+function monthlyOrders(value: string, locale: 'uk' | 'en') {
+  switch (value) {
+    case 'UNDER_50': return locale === 'uk' ? 'До 50' : 'Under 50';
+    case '50_TO_300': return '50–300';
+    case '301_TO_1500': return locale === 'uk' ? '301–1 500' : '301–1,500';
+    case 'OVER_1500': return locale === 'uk' ? 'Понад 1 500' : 'Over 1,500';
+    default: return '—';
+  }
+}
+
 export function AdminDemoLeadDetail({ lead }: { lead: AdminDemoLeadDetail }) {
   const router = useRouter();
   const { locale, formatDate } = useI18n();
@@ -88,8 +98,8 @@ export function AdminDemoLeadDetail({ lead }: { lead: AdminDemoLeadDetail }) {
   return <div className="admin-page admin-tenant-detail">
     <Link className="text-button admin-back-link" href="/admin/leads" aria-label={text.back}>← {text.back}</Link>
     <header className="admin-page-heading"><div><span className="admin-eyebrow">{text.detailEyebrow}</span><h1>{lead.company}</h1><p>{lead.id.slice(0, 8).toUpperCase()}</p></div><span className="admin-access-status">{text.statuses[lead.status]}</span></header>
-    <section className="admin-detail-summary" aria-label={lead.company}>
-      <div><span>{text.name}</span><strong>{lead.name}</strong></div><div><span>{text.email}</span><strong>{lead.email ?? '—'}</strong></div><div><span>{text.phone}</span><strong>{lead.phone ?? '—'}</strong></div><div><span>{text.volume}</span><strong>{lead.orderVolume}</strong></div><div><span>{text.columns.notification}</span><strong>{text.notifications[lead.notificationStatus]}</strong></div><div><span>{text.columns.created}</span><strong>{formatDate(lead.createdAt, { dateStyle: 'long', timeStyle: 'short' })}</strong></div>
+    <section className="admin-detail-summary admin-lead-summary" aria-label={lead.company}>
+      <div><span>{text.name}</span><strong>{lead.name}</strong></div><div><span>{text.email}</span><strong>{lead.email ?? '—'}</strong></div><div><span>{text.phone}</span><strong>{lead.phone ?? '—'}</strong></div><div><span>{text.volume}</span><strong>{monthlyOrders(lead.orderVolume, locale)}</strong></div><div><span>{text.columns.notification}</span><strong>{text.notifications[lead.notificationStatus]}</strong></div><div><span>{text.columns.created}</span><strong>{formatDate(lead.createdAt, { dateStyle: 'long', timeStyle: 'short' })}</strong></div>
     </section>
     <section className="admin-detail-grid admin-lead-detail-grid">
       <article className="admin-panel admin-access-panel"><h2>{text.actionTitle}</h2><p>{text.actionDescription}</p><LoadingButton className="primary-button" type="button" pending={pending} pendingLabel={text.saving} onClick={() => void advance()}>{actionLabel}</LoadingButton>{error && <p className="admin-form-error" role="alert">{error}</p>}</article>

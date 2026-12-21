@@ -13,6 +13,18 @@ const tenants = [
 ];
 
 describe('AdminTenantsTable', () => {
+  it('keeps compact sorting and the table headings in sync', () => {
+    render(<AdminTenantsTable tenants={tenants} />);
+    const sort = screen.getByLabelText('Сортування');
+    fireEvent.change(sort, { target: { value: 'name' } });
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta Studio');
+    fireEvent.click(screen.getByRole('button', { name: 'Сортувати за зростанням' }));
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha Store');
+    expect(screen.getByRole('button', { name: 'Сортувати за назвою' }).closest('th')).toHaveAttribute('aria-sort', 'ascending');
+    fireEvent.click(screen.getByRole('button', { name: 'Сортувати за замовленнями' }));
+    expect(sort).toHaveValue('orders');
+  });
+
   it('searches and filters privacy-safe client rows', () => {
     render(<AdminTenantsTable tenants={tenants} />);
     expect(screen.getAllByRole('row')).toHaveLength(3);
