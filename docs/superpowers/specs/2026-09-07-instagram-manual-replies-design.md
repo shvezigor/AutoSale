@@ -31,6 +31,14 @@ The editor has explicit localized Collapse/Expand controls with synchronized `ar
 
 Provider eligibility, copy-only Facebook and post-24-hour AI rules, stale-draft checks, field validation, delivery status and explicit manager confirmation are unchanged. An expired AI draft can remain editable/copyable even when transport is disabled; starting a separate manual reply still uses the existing capability checks.
 
+### Compact conversation view, 21 December 2026
+
+At widths up to 920 CSS px, the selected thread fills the available viewport. Back returns to the filtered inbox and its workspace navigation. The order dialog and triage actions stay in the thread header. Dynamic viewport height and a visual viewport adjustment accommodate on-screen keyboards at normal scale. Resizing follows the latest message only for readers already near the bottom.
+
+Group adjacent messages from the same sender and direction within five minutes on the same Kyiv calendar day. Display an incoming avatar at the end of each group. Retain each timestamp in the DOM and on the bubble title, showing the group time and any per-message delivery states below the bubbles. Channel links keep their localized accessible label and destination.
+
+The reply field opens at one line and grows up to the CSS limit, then scrolls. Copy-only actions remain labeled and reachable below independently scrolling draft content. The manager still explicitly chooses send or copy. The mobile collapsed bar shows the action and reply type, with a text preview at larger widths.
+
 Verification and remaining live gates: [inbox redesign acceptance](../../acceptance/inbox-redesign-2026-12-02.md).
 
 ## Architecture

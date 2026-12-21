@@ -171,6 +171,10 @@ This uses ordinary HTML `hidden`, buttons and synchronized ARIA disclosure state
 
 The owner's 2 December typography refinement scopes a compact relative-unit scale to conversation names, headers, messages, the editor and its existing shared action skins; no global root font size is reduced. Row/bubble/editor spacing is reduced with it. The reply action skin uses medium weight rather than the heavier global emphasis. Mobile textareas keep 1rem to avoid iOS auto-zoom; manual zoom and text reflow remain supported. Guidance reviewed: [Modern Web Guidance typography](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/visual-design/typography.md). This does not introduce new variants or smaller triage/collapse targets.
 
+### Compact conversation controls, 21 December 2026
+
+Within the inbox, the expanded editor uses a chevron on the existing text-button and a paper plane on the primary LoadingButton. Keep localized accessible names and titles, a visible focus ring, a pending spinner and 44px targets. The collapsed editor shows the Expand label. The copy-only button retains its visible text. The input starts at one row with a 1rem font. Scope the mobile header replacement to an open conversation and restore navigation on return to the list. See the [browser evidence](../acceptance/inbox-redesign-2026-12-02.md#compact-conversation-check-21-december-2026).
+
 ## Public home portrait
 
 Only the public homepage uses Golos Text 800 for its heading and a portrait behind its sticky header. Keep the Space Grotesk wordmark and Manrope body. Scope the top offset, photo contrast and responsive crop to the home. The hero skins the shared primary and secondary links as a lime pill and a text action with an outlined mobile treatment. Keep the circular pause/play control on the shared icon-button, hide it for reduced motion and leave the notification visible. Phosphor icons use per-icon imports. Verify home button skins with button-style-contract.spec.ts and the responsive and keyboard tests in marketing-site.spec.ts.
