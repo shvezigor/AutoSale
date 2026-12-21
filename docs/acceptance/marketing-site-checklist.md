@@ -2,7 +2,7 @@
 
 ## 2026-12-21 pricing and registration
 
-Local production build, web typecheck, 601 web unit tests and 16 targeted browser tests passed. The browser matrix covers both public languages, home and pricing, and all three plans through reload. The mobile test checks field error recovery and account request fields with a simulated successful response. It creates no account and sends no email.
+Local production build, web typecheck, 601 web unit tests and 17 targeted browser tests passed. The no-script test covers Enter before hydration and verifies that the address retains the plan and locale. The browser matrix covers both public languages, home and pricing, and all three plans through reload. The mobile test checks field error recovery and account request fields with a simulated successful response. It creates no account and sends no email.
 
 ## 2026-11-04 sign-in visual bridge
 

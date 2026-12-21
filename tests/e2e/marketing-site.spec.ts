@@ -217,3 +217,18 @@ test('keeps the English plan through errors and sends only account fields on mob
   expect(submittedKeys).toEqual(['email', 'name', 'password', 'tenantName']);
   await expect(page.locator('.registration-offer')).toHaveCount(0);
 });
+
+test('keeps the registration URL intact before scripts load', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  try {
+    await page.goto('/register?plan=growth&lang=en');
+    const form = page.locator('.auth-form');
+    await expect(form).toHaveAttribute('method', 'post');
+    await expect(form.getByRole('button', { name: 'Create account' })).toBeDisabled();
+    await form.locator('input[name="name"]').press('Enter');
+    await expect(page).toHaveURL(/register\?plan=growth&lang=en$/);
+    await expect(page.locator('.registration-offer__plan')).toContainText('Growth');
+  } finally {
+    await page.close();
+  }
+});

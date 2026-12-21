@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { type FormEvent, type InputHTMLAttributes, type ReactNode, useState } from 'react';
+import { type FormEvent, type InputHTMLAttributes, type ReactNode, useEffect, useState } from 'react';
 import { useI18n } from '../i18n/i18n-provider';
 import type { Translator } from '../i18n/translator';
 import { pricingPlans, trialOffer, trialStart } from '../marketing/content/pricing';
@@ -49,6 +49,8 @@ export function LoginForm({ submit, googleReturnPath }: { submit: (input: { emai
 
 export function RegisterForm({ submit, planId }: { planId?: string | undefined; submit: (input: { name: string; tenantName: string; email: string; password: string }) => Promise<SubmitResult> }) {
   const { t, locale } = useI18n();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const plan = pricingPlans.find((candidate) => candidate.id === planId);
   const [state, setState] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [previewUrl, setPreviewUrl] = useState<string | undefined>();
@@ -76,13 +78,13 @@ export function RegisterForm({ submit, planId }: { planId?: string | undefined; 
       <p>{trialStart[locale]}</p>
     </div>
     <GoogleSignInButton />
-    <form className="auth-form" noValidate onSubmit={(event) => void onSubmit(event)}>
+    <form className="auth-form" method="post" noValidate onSubmit={(event) => void onSubmit(event)}>
       <Field label={t('authentication.name')} name="name" autoComplete="name" maxLength={120} error={fieldErrors.name} onClear={() => setFieldErrors((current) => clearFieldError(current, 'name'))} />
       <Field label={t('authentication.organization')} name="tenantName" autoComplete="organization" maxLength={160} error={fieldErrors.tenantName} onClear={() => setFieldErrors((current) => clearFieldError(current, 'tenantName'))} />
       <Field label={t('authentication.email')} name="email" type="email" autoComplete="email" error={fieldErrors.email} onClear={() => setFieldErrors((current) => clearFieldError(current, 'email'))} />
       <Field label={t('authentication.password')} name="password" type="password" autoComplete="new-password" minLength={12} hint={t('authentication.passwordHint')} error={fieldErrors.password} onClear={() => setFieldErrors((current) => clearFieldError(current, 'password'))} />
       {state === 'error' && <p className="auth-error" role="alert">{t('authentication.registerError')}</p>}
-      <button className="primary-button" disabled={state === 'submitting'} type="submit">{state === 'submitting' ? t('authentication.creating') : t('authentication.register')}</button>
+      <LoadingButton disabled={!ready} pending={state === 'submitting'} pendingLabel={t('authentication.creating')} type="submit">{t('authentication.register')}</LoadingButton>
     </form>
     <p className="auth-switch">{t('authentication.hasAccount')} <Link href="/login">{t('authentication.login')}</Link></p>
   </AuthFrame>;
