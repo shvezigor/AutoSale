@@ -1,5 +1,11 @@
 # Marketing site acceptance record
 
+## 2026-12-21 shop-owner homepage, local only
+
+Compared the public Ukrainian homepage at the pricing release with the new local production build at 375 × 812, 390 × 844, 768 × 1024, 1366 × 768 and 1920 × 1080 CSS px. The new hero displays both actions without horizontal overflow. Automated coverage checks both locales and also includes 320, 1024 and 1440 widths. Web build, typecheck, 601 web tests and 17 scoped end-to-end tests passed. See [visual evidence and QA record](../../design-qa.md).
+
+Checked menu open and Escape, keyboard focus, localized navigation, login page, demo and registration field errors, plan retention after reload, motion controls and reduced motion. Successful registration and demo submissions used simulated API responses. The preview serves the web build alone. No real credentials, Google sign-in, email delivery, production data or physical handset testing. No production deployment.
+
 ## 2026-12-21 pricing and registration
 
 Local production build, web typecheck, 601 web unit tests and 17 targeted browser tests passed. The no-script test covers Enter before hydration and verifies that the address retains the plan and locale. The browser matrix covers both public languages, home and pricing, and all three plans through reload. The mobile test checks field error recovery and account request fields with a simulated successful response. It creates no account and sends no email.

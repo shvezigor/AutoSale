@@ -171,6 +171,10 @@ This uses ordinary HTML `hidden`, buttons and synchronized ARIA disclosure state
 
 The owner's 2 December typography refinement scopes a compact relative-unit scale to conversation names, headers, messages, the editor and its existing shared action skins; no global root font size is reduced. Row/bubble/editor spacing is reduced with it. The reply action skin uses medium weight rather than the heavier global emphasis. Mobile textareas keep 1rem to avoid iOS auto-zoom; manual zoom and text reflow remain supported. Guidance reviewed: [Modern Web Guidance typography](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/visual-design/typography.md). This does not introduce new variants or smaller triage/collapse targets.
 
+## Public home portrait
+
+Only the public homepage uses Golos Text 800 for its heading and a portrait behind its sticky header. Keep the Space Grotesk wordmark and Manrope body. Scope the top offset, photo contrast and responsive crop to the home. The hero skins the shared primary and secondary links as a lime pill and a text action with an outlined mobile treatment. Keep the circular pause/play control on the shared icon-button, hide it for reduced motion and leave the notification visible. Phosphor icons use per-icon imports. Verify home button skins with button-style-contract.spec.ts and the responsive and keyboard tests in marketing-site.spec.ts.
+
 ## Public pricing and registration
 
 Use the shared primary and secondary button variants with the existing marketing skin on pricing cards. Keep the featured action lime and the secondary outline legible on white. Use the light focus token (#5143C5) on light marketing sections and auth cards, lime on dark marketing sections and #7B8296 for resting demo and auth input borders. Leave space between a focused FAQ summary and its expanded answer. The registration offer uses a wrapping soft green row for the optional plan and a localized change link. Keep trial terms above the first input. See the button style contract tests.

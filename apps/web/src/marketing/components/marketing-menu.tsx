@@ -1,5 +1,6 @@
 'use client';
 
+import { ListIcon } from '@phosphor-icons/react/dist/ssr/List';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 export function MarketingMenu({ label, children }: { label: string; children: ReactNode }) {
@@ -30,7 +31,7 @@ export function MarketingMenu({ label, children }: { label: string; children: Re
 
   return (
     <details className="marketing-menu" ref={menu}>
-      <summary>{label}</summary>
+      <summary>{label}<ListIcon aria-hidden="true" size={24} /></summary>
       <nav className="marketing-menu__panel" aria-label={label} onClick={(event) => {
         if (event.target instanceof Element && event.target.closest('a') && menu.current) {
           menu.current.open = false;

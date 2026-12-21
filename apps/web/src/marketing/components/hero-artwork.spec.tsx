@@ -9,9 +9,9 @@ describe('animated hero artwork', () => {
   it('keeps the generated artwork as a static fallback without browser APIs', () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     const { container } = render(<HeroArtwork locale="uk" />);
-    expect(screen.getByText('Хочу два зелені термогорнятка')).toBeInTheDocument();
-    expect(screen.getByText('Зелене термогорнятко × 2')).toBeInTheDocument();
-    expect(container.querySelector('img')).toHaveAttribute('src', '/images/sales-aito-conversation-sculpture.png');
+    expect(screen.getByRole('group', { name: 'Приклад замовлення з Instagram' })).toHaveTextContent('Замовлення №1482');
+    expect(screen.getByText('На перевірці')).toBeInTheDocument();
+    expect(container.querySelector('img')).toHaveAttribute('src', '/images/sales-aito-owner.webp');
     expect(container.querySelector('.hero-art')).toHaveAttribute('data-playing', 'false');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });

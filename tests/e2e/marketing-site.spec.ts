@@ -8,10 +8,10 @@ test.describe('Sales AITO marketing site', () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://sales-aito.com/uk');
     await expect(page.locator('link[hreflang="en"]')).toHaveAttribute('href', 'https://sales-aito.com/en');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Продажі з діалогів');
-    const heroImage = page.locator('.marketing-hero__visual img');
+    const heroImage = page.locator('.hero-art__portrait');
     await expect(heroImage).toHaveJSProperty('complete', true);
-    await expect(heroImage).toHaveAttribute('src', /sales-aito-conversation-sculpture/);
-    await expect(heroImage).toHaveCSS('object-fit', 'contain');
+    await expect(heroImage).toHaveAttribute('src', /sales-aito-owner/);
+    await expect(heroImage).toHaveCSS('object-fit', 'cover');
     await expect.poll(() => heroImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   });
 
@@ -26,13 +26,13 @@ test.describe('Sales AITO marketing site', () => {
   test('animates the new hero artwork with persistent pause and a static reduced-motion view', async ({ page }) => {
     await page.goto('/uk');
     const art = page.locator('.hero-art');
-    const packet = page.locator('.hero-art__packet').first();
+    const activity = page.locator('.hero-art__activity');
     await expect(art).toHaveAttribute('data-playing', 'true');
-    await expect(packet).toHaveCSS('animation-play-state', 'running');
-    const first = await packet.evaluate(element => getComputedStyle(element).transform);
-    await expect.poll(() => packet.evaluate(element => getComputedStyle(element).transform)).not.toBe(first);
+    await expect(activity).toHaveCSS('animation-play-state', 'running');
+    const first = await activity.evaluate(element => getComputedStyle(element).transform);
+    await expect.poll(() => activity.evaluate(element => getComputedStyle(element).transform)).not.toBe(first);
     await page.getByRole('button', { name: 'Зупинити анімацію' }).click();
-    await expect(packet).toHaveCSS('animation-play-state', 'paused');
+    await expect(activity).toHaveCSS('animation-play-state', 'paused');
     await page.getByRole('figure').scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute('data-playing', 'false');
     await art.scrollIntoViewIfNeeded();
@@ -41,7 +41,7 @@ test.describe('Sales AITO marketing site', () => {
     await page.keyboard.press('Enter');
     await expect(art).toHaveAttribute('data-playing', 'true');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(packet).toHaveCSS('animation-name', 'none');
+    await expect(activity).toHaveCSS('animation-name', 'none');
     await expect(page.locator('.hero-art__control')).toBeHidden();
     await expect(page.locator('.hero-art__order')).toHaveCSS('opacity', '1');
   });
@@ -63,11 +63,23 @@ test.describe('Sales AITO marketing site', () => {
   test('has no horizontal overflow across key viewports', async ({ page }) => {
     for (const locale of ['uk', 'en']) {
       await page.goto(`/${locale}`);
-      for (const viewport of [{ width: 320, height: 812 }, { width: 768, height: 1024 }, { width: 1024, height: 900 }, { width: 1440, height: 900 }]) {
+      for (const [width, height] of [
+        [320, 812], [375, 812], [390, 844], [768, 1024],
+        [1024, 900], [1366, 768], [1440, 900], [1920, 1080],
+      ] as const) {
+        const viewport = { width, height };
         await page.setViewportSize(viewport);
         const dimensions = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
         expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        const title = page.getByRole('heading', { level: 1 });
+        await expect(title).toBeVisible();
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        const lines = await title.evaluate(el => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+        expect(lines, `${locale} at ${width}px`).toBe(3);
+        const hero = page.locator('.marketing-hero');
+        await expect(hero.getByRole('link').first()).toHaveAttribute('href', `/register?lang=${locale}`);
+        await expect(hero.getByRole('link').last()).toHaveAttribute('href', `/${locale}/demo`);
+        await expect(hero.getByRole('link').last()).toBeInViewport({ ratio: 1 });
       }
     }
   });

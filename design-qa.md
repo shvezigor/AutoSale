@@ -1,3 +1,26 @@
+# Sales AITO public home · 21 December 2026
+
+final result: passed
+
+## Visual evidence
+
+- Source under the local Codex home is generated_images/01a29a11-ae9e-7453-bfd7-7f42e8423d13/exec-4094bcf9-61ab-48b8-802c-9e3a8f971923.png. The 1858 × 846 board contains a 1468 × 846 desktop view and a 379 × 846 phone view with an 11 px gutter.
+- Screenshots under the same home are in visualizations/2026/12/21/01a29a11-ae9e-7453-bfd7-7f42e8423d13/redesign/. The browser displayed the start of /uk on the local standalone server, menu closed, reduced motion active, anonymous state. The production baseline uses the prior public /uk.
+- At 1468 × 846 and 379 × 846 CSS px the in-app browser exported 1453 × 837 and 364 × 813 JPEGs respectively, including scrollbar scaling. No density override was applied. The comparison fits each capture proportionally into the corresponding panel at about 1.01× and 1.04×. See final-1468.jpg, final-379.jpg and final-check.png with reference above and implementation below.
+- Each compare-W.jpg puts before-W.jpg on the left of after-W.jpg. For CSS widths 375, 390, 768, 1366 and 1920 the source and resulting screenshots within each pair are 360 × 780, 375 × 812, 753 × 1004, 1351 × 760 and 1905 × 1072 respectively.
+
+## Comparison history
+
+1. In draft-check.png the heavy, tightly tracked headline broke to four lines on mobile (P2). The opaque header cut off the portrait, the mobile crop was too wide and the caption touched the button (P2). Reduced the weight to 800, relaxed tracking and adjusted the responsive type scale, top overlay, mobile crop and caption specificity.
+2. In v2-check.png the three lines and spacing match the selected layout. Refined the Ukrainian conjunction wrap, compact notification padding, desktop letter spacing and tablet sizing.
+3. The final full-view comparison and focused native-size checks of the logo, caption, notification, portrait and actions show no remaining P0–P2 issues. The generated portrait and tumbler differ slightly from the concept. The reduced-motion view omits the pause button by design. Automated normal-motion tests cover pause, play and off-screen behavior.
+
+## Acceptance
+
+Both languages passed responsive tests. The in-app browser showed no warnings, errors or framework overlays during home, menu, demo, login, pricing and registration checks. See the marketing acceptance record for backend and physical device coverage limits.
+
+---
+
 # Inbox redesign visual QA — 2 December 2026
 
 ## Findings and iterations

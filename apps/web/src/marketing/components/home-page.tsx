@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from '@phosphor-icons/react/dist/ssr/ArrowRight';
 import Link from 'next/link';
 
 import { integrations } from '../content/integrations';
@@ -11,12 +12,12 @@ import { HeroArtwork } from './hero-artwork';
 
 const homeCopy = {
   uk: {
-    eyebrow: 'AI-оператор для social commerce',
-    titleLead: 'Продажі з діалогів.',
+    cardNote: 'Без картки',
+    titleLead: ['Продажі', 'з діалогів.'],
     titleAccent: 'Без ручної рутини.',
     proof: ['Instagram', 'AI-розпізнавання', 'Контроль менеджера', 'Google Sheets'],
     workflowEyebrow: 'Менше копіювання. Більше продажів.',
-    lead: 'Sales AITO розпізнає замовлення, перевіряє дані й веде покупця до оформлення.',
+    lead: 'Sales AITO розпізнає замовлення в Instagram і\u00a0готує їх до перевірки менеджером.',
     proofTitle: 'Від повідомлення до готового замовлення',
     proofText: 'Система вже поєднує Instagram, AI-розпізнавання, каталог товарів і Google Sheets у контрольований процес.',
     steps: [
@@ -47,12 +48,12 @@ const homeCopy = {
     finalText: 'Підключіть робочий процес і перевірте Sales AITO на реальних зверненнях протягом 30 днів.',
   },
   en: {
-    eyebrow: 'AI operator for social commerce',
-    titleLead: 'Turn conversations into orders.',
+    cardNote: 'No card required',
+    titleLead: ['Turn conversations', 'into orders.'],
     titleAccent: 'Skip the manual work.',
     proof: ['Instagram', 'AI recognition', 'Manager control', 'Google Sheets'],
     workflowEyebrow: 'Less copying. More selling.',
-    lead: 'Sales AITO recognises orders, validates details and guides each buyer towards completion.',
+    lead: 'Sales AITO turns Instagram messages into orders ready for manager review.',
     proofTitle: 'From first message to a ready order',
     proofText: 'The system already connects Instagram, AI recognition, your catalogue and Google Sheets in one controlled process.',
     steps: [
@@ -94,7 +95,7 @@ function WorkflowIcon({ step }: { step: number }) {
   return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[step]} /></svg>;
 }
 
-export function HomePage({ locale }: { locale: Locale }) {
+export function HomePage({ locale, headlineFont }: { locale: Locale; headlineFont?: string }) {
   const copy = homeCopy[locale];
   const site = siteCopy[locale];
   const highlightedIntegrations = integrations.slice(0, 6);
@@ -102,18 +103,17 @@ export function HomePage({ locale }: { locale: Locale }) {
   return (
     <main id="main-content" className="marketing-home">
       <section className="marketing-hero">
+        <HeroArtwork locale={locale} />
         <div className="marketing-shell marketing-hero__grid">
           <div className="marketing-hero__copy">
-            <p className="marketing-eyebrow">{copy.eyebrow}</p>
-            <h1>{copy.titleLead} <span>{copy.titleAccent}</span></h1>
+            <h1 className={headlineFont}>{copy.titleLead[0]} <span>{copy.titleLead[1]}</span> <span>{copy.titleAccent}</span></h1>
             <p className="marketing-hero__lead">{copy.lead}</p>
             <div className="marketing-actions">
-              <Link className="primary-button marketing-button" href={registrationPath(locale)}>{site.startFree}<span aria-hidden="true">↗</span></Link>
+              <Link className="primary-button marketing-button" href={registrationPath(locale)}>{site.startFree}<ArrowRightIcon aria-hidden="true" weight="bold" /></Link>
               <Link className="secondary-button marketing-button marketing-button--secondary" href={localizedPath(locale, '/demo')}>{site.bookDemo}</Link>
             </div>
-            <p className="marketing-hero__trial">{trialOffer[locale]}</p>
+            <p className="marketing-hero__trial">{copy.cardNote}</p>
           </div>
-          <HeroArtwork locale={locale} />
         </div>
       </section>
 
