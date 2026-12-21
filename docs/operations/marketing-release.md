@@ -1,5 +1,13 @@
 # Sales AITO marketing release
 
+## 2026-12-21 public pricing and registration
+
+On the existing Windows Docker/Cloudflare host, only the web container was rebuilt from master. The initial release d66c5fb at 20:07 UTC was followed by 70bddbed2e9098e91f8f9b4e6809cec625d86115 at 20:12:58 UTC to prevent native form navigation before hydration. Final image sha256:0c8192f36a9fab8c330ab525b87f83c13b8fec36e884bed4226160b1f569c77d. To roll back, retag autosale-web:rollback-before-pricing-20261221 as autosale-web:latest and recreate only web with --no-deps --no-build. No migration, API, worker, storage or routing changes.
+
+Local backup 20261221T200206Z passed all four SHA-256 checks. PostgreSQL archive listing returned 813 lines and MinIO listed 639 entries. No off-host copy or restore was tested. Web, API, worker, PostgreSQL, Redis and MinIO were healthy. Public /health/live, /login, /uk, /en/pricing and localized registration returned HTTP 200. See the [browser acceptance record](../acceptance/marketing-site-checklist.md).
+
+Automatic deployment was disabled. GitHub Actions could not start Verify due to an account billing issue. Local scoped checks and Docker build passed. The unchanged production dependency tree still has audit findings, including five high and one critical. Resolve these separately.
+
 ## 2026-11-04 scoped sign-in visual release
 
 `master` commit `10968cb4e5892fdf837a05bf30877196c479695d` was built and manually deployed on the current Windows Docker/Cloudflare host as **web only**. The previous web image remains tagged `autosale-web:rollback-before-login-20261104`; rollback retags it as `autosale-web:latest` and recreates only `web` with `--no-deps --no-build`. The new image is `sha256:3fdf8be4faf013644bbfededa9544baaec2d2eb818c2d4ac66859b44e9d424ec`. API, worker, proxy, PostgreSQL, Redis and MinIO were not recreated or migrated.
