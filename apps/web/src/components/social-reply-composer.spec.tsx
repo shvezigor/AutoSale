@@ -85,6 +85,7 @@ describe('SocialReplyComposer', () => {
     'preserves text and validation through keyboard collapse/expand in %s', async (locale, collapse, expand, label) => {
       renderComposer(conversation, false, locale);
       const editor = screen.getByRole('textbox', { name: label });
+      expect(editor).toHaveAttribute('rows', '1');
       fireEvent.change(editor, { target: { value: 'Fictional unsent answer' } });
       const toggle = screen.getByRole('button', { name: collapse });
       toggle.focus();

@@ -2,7 +2,7 @@
 
 import type { ConversationDetailResponse, ConversationMessage } from '../../../../packages/contracts/src/conversations';
 import Link from 'next/link';
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useId, useRef, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useId, useRef, useState } from 'react';
 
 import { ConversationReplyApiError, createConversationReplyDraft, refreshConversation, retryConversationMessage, sendConversationMessage } from '../api/conversation-replies';
 import { useI18n } from '../i18n/i18n-provider';
@@ -312,12 +312,63 @@ export function SocialReplyComposer({
     };
   }, [conversation.id, t, toast]);
 
-  useEffect(() => {
-    if (!keepThreadAtBottom.current) return;
+  useLayoutEffect(() => {
     const thread = threadRef.current;
-    if (thread) thread.scrollTop = thread.scrollHeight;
-  }, [collapsed, conversation.messages.length]);
+    if (!thread) return;
+    const followLatest = () => {
+      if (keepThreadAtBottom.current) thread.scrollTop = thread.scrollHeight;
+    };
+    followLatest();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(followLatest);
+    observer.observe(thread);
+    if (thread.firstElementChild) observer.observe(thread.firstElementChild);
+    return () => observer.disconnect();
+  }, [conversation.messages.length, collapsed]);
 
+  useLayoutEffect(() => {
+    const field = textareaRef.current;
+    if (!field || collapsed) return;
+    fitReply(field);
+  }, [text, collapsed, copyOnly, draftCopyOnly]);
+
+  useLayoutEffect(() => {
+    const field = textareaRef.current;
+    if (!field || typeof ResizeObserver === 'undefined') return;
+    let width = field.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width === field.clientWidth) return;
+      width = field.clientWidth;
+      if (width > 0) fitReply(field);
+    });
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    // iOS can pan the visual viewport without resizing the layout viewport.
+    const viewport = window.visualViewport;
+    const inbox = threadRef.current?.closest<HTMLElement>('.app-shell-content');
+    if (!viewport || !inbox) return;
+    const sync = () => {
+      if (viewport.scale !== 1) return;
+      inbox.style.setProperty('--chat-height', viewport.height + 'px');
+      inbox.style.setProperty('--chat-top', viewport.offsetTop + 'px');
+      const thread = threadRef.current;
+      if (thread && keepThreadAtBottom.current) thread.scrollTop = thread.scrollHeight;
+    };
+    sync();
+    viewport.addEventListener('resize', sync);
+    viewport.addEventListener('scroll', sync);
+    return () => {
+      viewport.removeEventListener('resize', sync);
+      viewport.removeEventListener('scroll', sync);
+      inbox.style.removeProperty('--chat-height');
+      inbox.style.removeProperty('--chat-top');
+    };
+  }, []);
+
+  const copying = copyOnly || draftCopyOnly;
   const disabledReason = !copyOnly && !conversation.replyCapability.enabled
     ? replyDisabledText(conversation.channel, conversation.replyCapability.reason, t)
     : null;
@@ -339,22 +390,25 @@ export function SocialReplyComposer({
       <div className="reply-area" data-collapsed={collapsed}>
         <div className="reply-editor">
           <div className="reply-editor-heading">
-            <span className="reply-editor-title">{appliedDraft ? t('conversations.replyDraftTitle') : t('conversations.reply')}</span>
+            {collapsed && <span className="reply-editor-title">{appliedDraft ? t('conversations.replyDraftTitle') : t('conversations.reply')}</span>}
             {collapsed && <span className="reply-editor-preview">{text || t('conversations.placeholder')}</span>}
             <button className="text-button reply-editor-toggle" type="button" aria-expanded={!collapsed}
+              title={t(collapsed ? 'conversations.expandEditor' : 'conversations.collapseEditor')}
               aria-controls={editorId} ref={collapseButtonRef} onClick={toggleEditor}>
-              {t(collapsed ? 'conversations.expandEditor' : 'conversations.collapseEditor')}
+              <span className={collapsed ? undefined : 'sr-only'}>{t(collapsed ? 'conversations.expandEditor' : 'conversations.collapseEditor')}</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
           </div>
-          <div className="reply-editor-content" id={editorId} hidden={collapsed}>
-            {copyOnly && <p className="reply-guidance" role="status">{t('conversations.facebookReadOnly')}</p>}
-            {disabledReason ? (
-              <div className="reply-guidance" role="status">
-                <span>{disabledReason}</span>
-                {canManageSettings ? <Link prefetch={false} href="/settings?tab=social">{t('conversations.configureChannel', { channel })}</Link> : null}
-              </div>
-            ) : null}
-            <form className="social-reply-composer" ref={formRef} onSubmit={(event) => void submit(event)}>
+          <form className="social-reply-composer reply-editor-content" data-copy={copying} id={editorId} hidden={collapsed}
+            ref={formRef} onSubmit={(event) => void submit(event)}>
+            <div className="reply-body">
+              {copyOnly && <p className="reply-guidance" role="status">{t('conversations.facebookReadOnly')}</p>}
+              {disabledReason ? (
+                <div className="reply-guidance" role="status">
+                  <span>{disabledReason}</span>
+                  {canManageSettings ? <Link prefetch={false} href="/settings?tab=social">{t('conversations.configureChannel', { channel })}</Link> : null}
+                </div>
+              ) : null}
               {draftsEnabled && <div className="reply-draft-inline" aria-label={t('conversations.replyDraftTitle')}>
                 {draftBusy && <p role="status">{t('conversations.replyDraftWorking')}</p>}
                 {draftError && <p role="alert">{draftError}</p>}
@@ -408,26 +462,44 @@ export function SocialReplyComposer({
                   onKeyDown={handleKeyDown}
                   placeholder={t('conversations.placeholder')}
                   ref={textareaRef}
-                  rows={2}
+                  rows={1}
                   value={text}
                 />
               </FormField>
               {draftCopyOnly && <p className="reply-guidance" role="status">{t('conversations.replyDraftManualWindow')}</p>}
-              <div className="reply-composer-actions">
-                <small className={draftCopyOnly ? 'sr-only' : undefined} id="social-reply-hint">{text.length >= 900 ? `${text.length}/${MAX_MESSAGE_LENGTH}` : t('conversations.newLineHint')}</small>
-                {draftCopyOnly && <button className="text-button reply-start-manual" onClick={startManualReply} type="button">
-                  {t('conversations.replyDraftStartManual')}
-                </button>}
-                <LoadingButton disabled={(!conversation.replyCapability.enabled && !copyOnly && !draftCopyOnly) || submitting} pending={submitting} pendingLabel={t('conversations.sending')} type="submit">
-                  {copyOnly || draftCopyOnly ? t('conversations.replyDraftCopy') : t('conversations.send')}
-                </LoadingButton>
-              </div>
-            </form>
-          </div>
+            </div>
+            <div className="reply-composer-actions">
+              <small className={text.length < 900 ? 'sr-only' : 'reply-counter'} id="social-reply-hint">{text.length >= 900 ? `${text.length}/${MAX_MESSAGE_LENGTH}` : t('conversations.newLineHint')}</small>
+              {draftCopyOnly && <button className="text-button reply-start-manual" onClick={startManualReply} type="button">
+                {t('conversations.replyDraftStartManual')}
+              </button>}
+              <LoadingButton
+                className={copying ? 'primary-button' : 'primary-button reply-send'}
+                disabled={(!conversation.replyCapability.enabled && !copying) || submitting}
+                pending={submitting}
+                pendingLabel={t('conversations.sending')}
+                title={copying ? t('conversations.replyDraftCopy') : t('conversations.send')}
+                type="submit"
+              >
+                {copying ? t('conversations.replyDraftCopy') : <>
+                  <span className="sr-only">{t('conversations.send')}</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7 18-4-8-8-4 19-6ZM10 13 21 3" /></svg>
+                </>}
+              </LoadingButton>
+            </div>
+          </form>
         </div>
       </div>
     </>
   );
+}
+
+// Measure wrapped lines, including pasted text and drafts, up to the CSS limit.
+function fitReply(field: HTMLTextAreaElement) {
+  const scrollTop = field.scrollTop;
+  field.style.height = 'auto';
+  field.style.height = field.scrollHeight + 'px';
+  field.scrollTop = scrollTop;
 }
 
 type ReplyDraftSource = NonNullable<ConversationDetailResponse['replyDrafts']>[number]['sources'][number];

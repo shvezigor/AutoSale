@@ -21,6 +21,11 @@ const fixtureSummary: ConversationListResponse['items'][number] = {
 afterEach(cleanup);
 
 describe('ConversationList', () => {
+  it('keeps a flag intact in the avatar when no profile photo is available', () => {
+    render(<ConversationList conversations={[{ ...fixtureSummary, participantName: '🇺🇦', participantAvatarUrl: null }]} />);
+    expect(screen.getByText('🇺🇦', { selector: '.avatar' })).toBeVisible();
+  });
+
   it('links each named customer to the conversation detail', () => {
     render(<ConversationList conversations={[fixtureSummary]} />);
 

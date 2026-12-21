@@ -78,6 +78,25 @@ describe('MessageThread', () => {
     view.unmount();
   });
 
+  it('joins only adjacent messages by the same sender within five minutes on the same Kyiv day', () => {
+    const incoming = { ...detail.messages[0]!, attachments: [] };
+    const messages = [
+      { ...incoming, id: 'a', sourceTimestamp: '2026-11-30T21:54:00Z' },
+      { ...incoming, id: 'b', sourceTimestamp: '2026-11-30T21:59:00Z' },
+      { ...incoming, id: 'c', sourceTimestamp: '2026-11-30T22:00:00Z' },
+      { ...incoming, id: 'd', sourceTimestamp: '2026-11-30T22:06:00Z' },
+      { ...incoming, id: 'e', sourceTimestamp: '2026-11-30T22:07:00Z', senderId: 'another-user' },
+      { ...incoming, id: 'f', sourceTimestamp: '2026-11-30T22:08:00Z', senderId: 'another-user', direction: 'OUTBOUND' as const },
+    ];
+    const { container, unmount } = render(<MessageThread conversation={{ ...detail, messages }} />);
+    const rows = [...container.querySelectorAll('.message-row')];
+    expect(rows.map(row => row.getAttribute('data-joined'))).toEqual(['false', 'true', 'false', 'false', 'false', 'false']);
+    expect(rows[0]).toHaveAttribute('data-continues', 'true');
+    expect(container.querySelectorAll('.message-row time')).toHaveLength(messages.length);
+    expect(container.querySelectorAll('.message-row .avatar')).toHaveLength(4);
+    unmount();
+  });
+
   it('renders direction labels, localized times, text, media, and failure state', () => {
     render(<MessageThread conversation={detail} />);
 

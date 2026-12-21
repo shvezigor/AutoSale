@@ -26,16 +26,18 @@ describe('conversation viewport contract', () => {
     expect(css).toMatch(/\.message-bubble\s*\{[^}]*position:\s*relative/s);
   });
 
-  it('fits the mobile conversation panel below the current workspace header', () => {
+  it('uses the full viewport for a selected mobile thread only', () => {
     const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
 
-    expect(css).toContain('.conversation-panel { position: fixed; inset: 72px 0 0; z-index: 2; height: auto;');
+    expect(css).toContain('.authenticated-workspace:has(.conversation-panel) > .app-header { display: none; }');
+    expect(css).toContain('height: min(100dvh, var(--chat-height, 100dvh));');
+    expect(css).not.toContain('.conversation-panel { position: fixed;');
   });
 
   it('lets the reply editor grow vertically without forcing document scrolling', () => {
     const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
 
-    expect(css).toMatch(/\.social-reply-composer textarea\s*\{[^}]*min-height:\s*64px[^}]*max-height:\s*min\(50dvh,\s*420px\)[^}]*resize:\s*vertical/s);
-    expect(css).toMatch(/\.reply-area\s*\{[^}]*max-height:\s*min\(60dvh,\s*520px\)[^}]*overflow-y:\s*auto/s);
+    expect(css).toMatch(/\.social-reply-composer textarea\s*\{[^}]*min-height:\s*44px[^}]*max-height:\s*min\(22dvh,\s*156px\)[^}]*resize:\s*none/s);
+    expect(css).toMatch(/\.reply-area\s*\{[^}]*max-height:\s*min\(45dvh,\s*400px\)[^}]*overflow-y:\s*auto/s);
   });
 });

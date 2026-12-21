@@ -2,6 +2,7 @@
 
 import type { ConversationDetailResponse } from '../../../../packages/contracts/src/conversations';
 import { Fragment, memo } from 'react';
+import { initials } from './conversation-initials';
 import { useI18n } from '../i18n/i18n-provider';
 
 export const MessageThread = memo(function MessageThread({
@@ -21,21 +22,35 @@ export const MessageThread = memo(function MessageThread({
       : t('conversations.channelInstagram');
   const dateKey = (value: string) => formatDate(value, { year: 'numeric', month: '2-digit', day: '2-digit' });
   const today = dateKey(new Date().toISOString());
-  let previousDay: string | undefined;
+  const days = conversation.messages.map(message => dateKey(message.sourceTimestamp));
+  const joinsPrevious = conversation.messages.map((message, index) => {
+    const previous = conversation.messages[index - 1];
+    if (!previous || days[index] !== days[index - 1] || previous.direction !== message.direction
+      || previous.senderId !== message.senderId) return false;
+    const gap = Date.parse(message.sourceTimestamp) - Date.parse(previous.sourceTimestamp);
+    return gap >= 0 && gap <= 5 * 60_000;
+  });
+  const avatar = initials(conversation.participantName || conversation.participantUsername || channel);
   return (
     <ol className="message-thread" aria-label={t('conversations.messageHistory')}>
-      {conversation.messages.map((message) => {
-        const day = dateKey(message.sourceTimestamp);
-        const startsDay = previousDay !== day;
-        previousDay = day;
+      {conversation.messages.map((message, index) => {
+        const day = days[index];
+        const startsDay = day !== days[index - 1];
+        const continues = joinsPrevious[index + 1];
+        const time = formatDate(message.sourceTimestamp, { hour: '2-digit', minute: '2-digit' });
         return <Fragment key={message.id}>
           {startsDay && <li className="day-label"><time dateTime={message.sourceTimestamp}>
             {day === today
               ? t('conversations.today')
               : formatDate(message.sourceTimestamp, { day: 'numeric', month: 'long', year: 'numeric' })}
           </time></li>}
-        <li className="message-row" data-direction={message.direction} key={message.id}>
-          <article className="message-bubble">
+        <li className="message-row" data-direction={message.direction} data-joined={joinsPrevious[index]} data-continues={Boolean(continues)}>
+          {message.direction === 'INBOUND' && !continues && (
+            conversation.participantAvatarUrl
+              ? <img className="avatar" src={conversation.participantAvatarUrl} alt="" loading="lazy" />
+              : <span className="avatar" aria-hidden="true">{avatar}</span>
+          )}
+          <article className="message-bubble" title={time}>
             <span className="sr-only">{message.direction === 'INBOUND' ? t('conversations.incoming') : t('conversations.outgoing')}</span>
             {message.text ? <p>{messageText(message.text)}</p> : null}
             {message.attachments.map((attachment) => {
@@ -48,7 +63,13 @@ export const MessageThread = memo(function MessageThread({
                     rel="noreferrer"
                     target="_blank"
                   >
-                    {t('conversations.openChannelContent', { channel })}
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      {conversation.channel === 'INSTAGRAM'
+                        ? <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r=".6" /></>
+                        : <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2" />}
+                    </svg>
+                    <span>{t('conversations.openChannelContent', { channel })}</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg>
                   </a>
                 );
               }
@@ -88,14 +109,14 @@ export const MessageThread = memo(function MessageThread({
                 </div>
               );
             })}
-            <footer className="message-meta">
-              {message.delivery ? (
-                <span className={`delivery-status delivery-${message.delivery.status.toLowerCase()}`} aria-live="polite">
-                  {deliveryLabel(message.delivery.status, message.delivery.errorCode, conversation.channel, t)}
-                </span>
-              ) : null}
-              <time dateTime={message.sourceTimestamp}>{formatDate(message.sourceTimestamp, { hour: '2-digit', minute: '2-digit' })}</time>
-            </footer>
+          </article>
+          <footer className={continues && !message.delivery ? 'sr-only' : 'message-meta'}>
+            {message.delivery ? (
+              <span className={`delivery-status delivery-${message.delivery.status.toLowerCase()}`} aria-live="polite">
+                {deliveryLabel(message.delivery.status, message.delivery.errorCode, conversation.channel, t)}
+              </span>
+            ) : null}
+            <time dateTime={message.sourceTimestamp}>{time}</time>
             {message.delivery?.status === 'FAILED' && message.delivery.retryAllowed && onRetry ? (
               <button
                 className="message-retry text-button"
@@ -106,7 +127,7 @@ export const MessageThread = memo(function MessageThread({
                 {retryingMessageId === message.id ? t('conversations.retrying') : t('conversations.retrySending')}
               </button>
             ) : null}
-          </article>
+          </footer>
         </li>
         </Fragment>;
       })}

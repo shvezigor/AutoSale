@@ -34,6 +34,15 @@ test('manager opens an Instagram conversation with a photo', async ({ page }) =>
   await page.getByRole('link', { name: /Вкладення з Instagram/i }).click();
   await expect(page.getByText('Хочу чорну модель 38 розміру')).toBeVisible();
   await expect(page.getByRole('img', { name: /вкладення з Instagram/i })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 664 });
+  await expect(page.locator('.app-header')).toBeHidden();
+  const history = page.locator('.thread-scroll');
+  await expect.poll(() => history.evaluate(el => el.clientHeight)).toBeGreaterThan(330);
+  await expect(page.locator('.reply-editor-toggle')).toBeInViewport();
+  await page.locator('.inbox-back').click();
+  await expect(page.locator('.app-header')).toBeVisible();
+  await expect(page.locator('.inbox-sidebar')).toBeVisible();
 });
 
 test('replayed Meta webhook creates one normalized message', async ({ page }) => {

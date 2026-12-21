@@ -1,6 +1,7 @@
 'use client';
 
 import type { ConversationListResponse } from '../../../../packages/contracts/src/conversations';
+import { initials } from './conversation-initials';
 import Link from 'next/link';
 import { ConversationStatusMenu } from './conversation-status-menu';
 import { useI18n } from '../i18n/i18n-provider';
@@ -61,13 +62,4 @@ export function ConversationList({ conversations, selectedId, status }: Conversa
       })}
     </nav>
   );
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
 }
