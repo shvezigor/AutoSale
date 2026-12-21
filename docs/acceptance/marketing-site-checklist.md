@@ -1,6 +1,12 @@
 # Marketing site acceptance record
 
-## 2026-12-21 shop-owner homepage, local only
+## 2026-12-21 shop-owner homepage on sales-aito.com
+
+Public release 2f7c21e passed anonymous in-app browser checks on the Ukrainian homepage at 375 × 812, 390 × 844, 768 × 1024, 1366 × 768 and 1920 × 1080 CSS px. The portrait and thumbnail loaded at every size. Both hero actions fit in the viewport with no horizontal overflow. Checked menu open and Escape focus return on mobile, the trial link, demo page, sign-in page, language switch and English Growth selection retained after reload. Browser logs showed no errors or warnings. Screenshot pairs compared against the local build had mean absolute RGB differences below 0.1 on a 0–255 scale. Seven captures accompany the release report in the local redesign/production-2f7c21e directory.
+
+These were desktop and responsive viewport checks. No physical device, authenticated session, Google sign-in, provider callback or real form submission was exercised. See the [release record](../operations/marketing-release.md) for the transient 502 during replacement.
+
+## 2026-12-21 shop-owner homepage, local check before publication
 
 Compared the public Ukrainian homepage at the pricing release with the new local production build at 375 × 812, 390 × 844, 768 × 1024, 1366 × 768 and 1920 × 1080 CSS px. The new hero displays both actions without horizontal overflow. Automated coverage checks both locales and also includes 320, 1024 and 1440 widths. Web build, typecheck, 601 web tests and 17 scoped end-to-end tests passed. See [visual evidence and QA record](../../design-qa.md).
 

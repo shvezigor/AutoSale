@@ -1,5 +1,13 @@
 # Sales AITO marketing release
 
+## 2026-12-21 portrait homepage
+
+The approved master commit 2f7c21e6d14033cc40414321a3485753cd0413bb went live on the existing Windows Docker and Cloudflare host. Only web was rebuilt and recreated. The new web container started at 21:16:57 UTC with image sha256:2858a5a4f814f3b2467bca56e052cf0ab5f5fa7d71e82887893c300fa93c667a. The former container took over a minute to be replaced. A public /uk check returned 502 during that interval while /health/live stayed at 200. After replacement, web was healthy with no restarts. Monitor the public page alongside API health during future releases. For rollback retag autosale-web:rollback-before-portrait-20261221 as autosale-web:latest and recreate only web with --no-deps --no-build.
+
+Local backup 20261221T211254Z passed all four checksums, pg_restore listing (813 lines) and MinIO archive listing (639 entries). No off-host restore test. No migrations, environment edits, provider changes or other service replacements. API, worker, Redis, database and storage remained healthy. Automatic deployment was disabled. GitHub verification remained blocked by the billing issue. The full production dependency audit reported five high and one critical finding outside the web dependency paths.
+
+After release the root redirected to /uk and anonymous /dashboard to login. Public /health/live, /uk, /en, both pricing pages, /login, localized registration, demo, robots, sitemap and public imagery returned HTTP 200. The new WebP files matched the committed SHA-256 hashes. Both localized homepages had one H1, canonical and language links. See [browser acceptance](../acceptance/marketing-site-checklist.md).
+
 ## 2026-12-21 public pricing and registration
 
 On the existing Windows Docker/Cloudflare host, only the web container was rebuilt from master. The initial release d66c5fb at 20:07 UTC was followed by 70bddbed2e9098e91f8f9b4e6809cec625d86115 at 20:12:58 UTC to prevent native form navigation before hydration. Final image sha256:0c8192f36a9fab8c330ab525b87f83c13b8fec36e884bed4226160b1f569c77d. To roll back, retag autosale-web:rollback-before-pricing-20261221 as autosale-web:latest and recreate only web with --no-deps --no-build. No migration, API, worker, storage or routing changes.
