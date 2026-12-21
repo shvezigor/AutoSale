@@ -57,12 +57,12 @@ describe('AdminIntegrations', () => {
     mutatingFetch.mockReturnValue(new Promise<Response>((resolve) => { resolveRequest = resolve; }));
     renderControls();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Вимкнути' }));
+    const action = screen.getByRole('button', { name: 'Вимкнути' });
+    fireEvent.click(action);
     expect(screen.getByRole('dialog')).toHaveTextContent('Нові повідомлення та відповіді зупиняться');
     expect(screen.getByRole('dialog')).toHaveTextContent('Наявні дані залишаться');
     fireEvent.click(screen.getByRole('button', { name: 'Так, вимкнути' }));
-    const action = await screen.findByRole('button', { name: 'Вимкнути' });
-    expect(action).toBeDisabled();
+    await waitFor(() => expect(action).toBeDisabled());
     fireEvent.click(action);
 
     await waitFor(() => expect(mutatingFetch).toHaveBeenCalledTimes(1));
