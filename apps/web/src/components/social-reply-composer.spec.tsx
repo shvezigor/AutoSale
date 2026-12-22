@@ -62,6 +62,43 @@ function renderComposer(initialConversation = conversation, canManageSettings = 
 }
 
 describe('SocialReplyComposer', () => {
+  it('follows delayed media before resize delivery and respects scrolling up', () => {
+    let resizeThread: () => void = () => { throw new Error('Missing thread observer'); };
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private resize: () => void) {}
+      observe(node: Element) {
+        if (node.classList.contains('thread-scroll')) resizeThread = this.resize;
+      }
+      disconnect() {}
+    });
+    const { container } = renderComposer();
+    const thread = container.querySelector<HTMLElement>('.thread-scroll')!;
+    let height = 1200;
+    let top = 0;
+    Object.defineProperties(thread, {
+      scrollHeight: { get: () => height },
+      clientHeight: { value: 400 },
+      scrollTop: { get: () => top, set: (v: number) => { top = Math.min(v, height - 400); } },
+    });
+    resizeThread();
+    expect(top).toBe(800);
+    // Media grows between setting scrollTop and receiving its queued scroll event.
+    height += 570;
+    fireEvent.scroll(thread);
+    resizeThread();
+    expect(top).toBe(1370);
+    thread.scrollTop = 900;
+    fireEvent.scroll(thread);
+    height += 300;
+    resizeThread();
+    expect(top).toBe(900);
+    thread.scrollTop = height;
+    fireEvent.scroll(thread);
+    height += 100;
+    resizeThread();
+    expect(top).toBe(1770);
+  });
+
   it('refreshes on return without clearing unsent text and ignores events after unmount', async () => {
     const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     try {

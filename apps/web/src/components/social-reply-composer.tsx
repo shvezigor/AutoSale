@@ -56,6 +56,13 @@ export function SocialReplyComposer({
   const threadRef = useRef<HTMLDivElement>(null);
   const refreshInFlight = useRef(false);
   const keepThreadAtBottom = useRef(true);
+  const lastBottom = useRef(0);
+  const followLatest = useCallback(() => {
+    const thread = threadRef.current;
+    if (!thread || !keepThreadAtBottom.current) return;
+    thread.scrollTop = thread.scrollHeight;
+    lastBottom.current = thread.scrollTop;
+  }, []);
   const pendingSubmission = useRef<PendingSubmission | null>(null);
   const pendingDraftRequest = useRef<string | null>(null);
   const editorTouched = useRef(false);
@@ -315,16 +322,13 @@ export function SocialReplyComposer({
   useLayoutEffect(() => {
     const thread = threadRef.current;
     if (!thread) return;
-    const followLatest = () => {
-      if (keepThreadAtBottom.current) thread.scrollTop = thread.scrollHeight;
-    };
     followLatest();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(followLatest);
     observer.observe(thread);
     if (thread.firstElementChild) observer.observe(thread.firstElementChild);
     return () => observer.disconnect();
-  }, [conversation.messages.length, collapsed]);
+  }, [conversation.messages.length, collapsed, followLatest]);
 
   useLayoutEffect(() => {
     const field = textareaRef.current;
@@ -354,8 +358,7 @@ export function SocialReplyComposer({
       if (viewport.scale !== 1) return;
       inbox.style.setProperty('--chat-height', viewport.height + 'px');
       inbox.style.setProperty('--chat-top', viewport.offsetTop + 'px');
-      const thread = threadRef.current;
-      if (thread && keepThreadAtBottom.current) thread.scrollTop = thread.scrollHeight;
+      followLatest();
     };
     sync();
     viewport.addEventListener('resize', sync);
@@ -366,7 +369,7 @@ export function SocialReplyComposer({
       inbox.style.removeProperty('--chat-height');
       inbox.style.removeProperty('--chat-top');
     };
-  }, []);
+  }, [followLatest]);
 
   const copying = copyOnly || draftCopyOnly;
   const disabledReason = !copyOnly && !conversation.replyCapability.enabled
@@ -380,7 +383,14 @@ export function SocialReplyComposer({
         className="thread-scroll"
         onScroll={(event) => {
           const thread = event.currentTarget;
-          keepThreadAtBottom.current = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 96;
+          // Late media can increase the gap before ResizeObserver runs, without a scroll up.
+          const bottom = thread.scrollHeight - thread.clientHeight;
+          if (bottom - thread.scrollTop < 96) {
+            keepThreadAtBottom.current = true;
+            lastBottom.current = bottom;
+          } else if (thread.scrollTop < lastBottom.current - 1) {
+            keepThreadAtBottom.current = false;
+          }
         }}
         ref={threadRef}
         role="region"
