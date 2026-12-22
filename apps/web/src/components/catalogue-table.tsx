@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { useActivity } from './activity-provider';
@@ -22,6 +22,10 @@ type CatalogueTableProps = { session: CatalogueSession; products: EditableProduc
 export function CatalogueTable({ session, products, page, pageSize, total, search = '', sort = 'name', direction = 'asc' }: CatalogueTableProps) {
   const router = useRouter();
   const searchInput = useRef<HTMLInputElement>(null);
+  const records = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (records.current) records.current.scrollTop = 0;
+  }, [page, pageSize, search, sort, direction]);
   const [editing, setEditing] = useState<EditableProduct | 'new' | null>(null);
   const isOwner = session.membershipRole === 'OWNER';
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
@@ -122,7 +126,7 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
     {editing !== null && editing !== 'new' && isOwner && <ProductEditor onClose={closeEditor} product={editing} />}
     <MobileSortControl ascendingLabel={t('catalogue.ascending')} descendingLabel={t('catalogue.descending')} direction={direction} label={t('catalogue.sortBy')} onDirectionChange={() => changeSort(sort)} onSortChange={changeSort} options={[{ value: 'sku', label: t('catalogue.sku') }, { value: 'name', label: t('catalogue.name') }, { value: 'price', label: t('catalogue.price') }, { value: 'stock', label: t('catalogue.stock') }, { value: 'status', label: t('catalogue.status') }]} value={sort} />
     {products.length === 0 ? <p className="catalogue-empty" role="status">{search ? t('catalogue.noResults') : t('catalogue.empty')}</p> : <>
-      <div className="catalogue-table-wrap" role="region" aria-label={t('catalogue.tableCaption')} tabIndex={0}><table className="catalogue-table"><caption className="sr-only">{t('catalogue.tableCaption')}</caption><thead><tr><th className="table-row-index" scope="col">{t('catalogue.number')}</th><SortableHeader active={sort === 'sku'} direction={direction} label={t('catalogue.sku')} onClick={() => changeSort('sku')} /><SortableHeader active={sort === 'name'} direction={direction} label={t('catalogue.name')} onClick={() => changeSort('name')} /><SortableHeader active={sort === 'price'} direction={direction} label={t('catalogue.price')} onClick={() => changeSort('price')} /><SortableHeader active={sort === 'stock'} direction={direction} label={t('catalogue.stock')} onClick={() => changeSort('stock')} /><SortableHeader active={sort === 'status'} direction={direction} label={t('catalogue.status')} onClick={() => changeSort('status')} />{isOwner && <th scope="col"><span className="sr-only">{t('catalogue.actions')}</span></th>}</tr></thead><tbody>{products.map((product, index) => <CatalogueRow isOwner={isOwner} key={product.id ?? product.sku} onEdit={trigger => openEditor(product, trigger)} product={product} rowNumber={rowNumber(page, pageSize, index)} />)}</tbody></table></div>
+      <div ref={records} className="catalogue-table-wrap" role="region" aria-label={t('catalogue.tableCaption')} tabIndex={0}><table className="catalogue-table"><caption className="sr-only">{t('catalogue.tableCaption')}</caption><thead><tr><th className="table-row-index" scope="col">{t('catalogue.number')}</th><SortableHeader active={sort === 'sku'} direction={direction} label={t('catalogue.sku')} onClick={() => changeSort('sku')} /><SortableHeader active={sort === 'name'} direction={direction} label={t('catalogue.name')} onClick={() => changeSort('name')} /><SortableHeader active={sort === 'price'} direction={direction} label={t('catalogue.price')} onClick={() => changeSort('price')} /><SortableHeader active={sort === 'stock'} direction={direction} label={t('catalogue.stock')} onClick={() => changeSort('stock')} /><SortableHeader active={sort === 'status'} direction={direction} label={t('catalogue.status')} onClick={() => changeSort('status')} />{isOwner && <th scope="col"><span className="sr-only">{t('catalogue.actions')}</span></th>}</tr></thead><tbody>{products.map((product, index) => <CatalogueRow isOwner={isOwner} key={product.id ?? product.sku} onEdit={trigger => openEditor(product, trigger)} product={product} rowNumber={rowNumber(page, pageSize, index)} />)}</tbody></table></div>
       <div className="catalogue-cards">{products.map((product, index) => <CatalogueCard isOwner={isOwner} key={product.id ?? product.sku} onEdit={trigger => openEditor(product, trigger)} product={product} rowNumber={rowNumber(page, pageSize, index)} />)}</div>
     </>}
     {total > 0 && <TablePagination ariaLabel={t('catalogue.pages')} onPageChange={changePage} onPageSizeChange={changePageSize} page={page} pageSize={pageSize} total={total} />}

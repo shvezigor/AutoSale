@@ -42,3 +42,41 @@ test('keeps order search and filters together on a mobile viewport', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   if (process.env.MOBILE_SCREENSHOT_PATH) await page.screenshot({ path: process.env.MOBILE_SCREENSHOT_PATH, fullPage: false });
 });
+
+for (const name of ['orders', 'catalogue', 'admin']) {
+  test(`keeps ${name} headings aligned while only records scroll`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const styles = await readFile('apps/web/app/globals.css', 'utf8');
+    const rows = Array.from({ length: 40 }, (_, i) => `<tr><td>Item ${i}</td><td>Demo</td></tr>`).join('');
+    const table = name === 'admin' ? 'admin-data-table' : `${name}-table`;
+    await page.setContent(`
+      <style>${styles}</style>
+      <header class="app-header"></header>
+      <main class="${name}-layout ${name}-layout-content">
+        <section class="${name}-content">
+          <header class="${name}-header">Demo</header>
+          <div class="${name}-toolbar"></div>
+          <div class="${name}-table-wrap" role="region" aria-label="Demo" tabindex="0">
+            <table class="${table}">
+              <thead><tr><th scope="col">Item</th><th scope="col">Name</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+          <nav class="table-pagination">1 / 2</nav>
+        </section>
+      </main>
+    `);
+    const region = page.getByRole('region');
+    const y = (selector: string) => page.locator(selector).first().evaluate(el => el.getBoundingClientRect().top);
+    const header = await y('th');
+    const row = await y('td');
+    const pager = await y('.table-pagination');
+    await region.focus();
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => y('td')).toBeLessThan(row);
+    await region.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect.poll(() => y('th')).toBe(header);
+    expect(await y('.table-pagination')).toBe(pager);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+}

@@ -7,7 +7,7 @@ import type { ShipmentStatus } from '../../../../packages/contracts/src/delivery
 import type { OrderPaymentStatus } from '../../../../packages/contracts/src/payments';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, MouseEvent, useRef, useState } from 'react';
+import { FormEvent, MouseEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import { ListSearchSubmit } from './list-search-submit';
 import { TablePagination } from './table-pagination';
@@ -22,6 +22,10 @@ export function OrdersTable({ orders, page, pageSize, total, search = '', status
   const { t } = useI18n();
   const router = useRouter();
   const searchInput = useRef<HTMLInputElement>(null);
+  const records = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (records.current) records.current.scrollTop = 0;
+  }, [page, pageSize, search, status, procurementStatus, shipmentStatus, paymentStatus, sort, direction]);
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | ''>(status ?? '');
   const [selectedProcurement, setSelectedProcurement] = useState<ProcurementSummary | ''>(procurementStatus ?? '');
   const [selectedShipment, setSelectedShipment] = useState<ShipmentStatus | ''>(shipmentStatus ?? '');
@@ -76,7 +80,7 @@ export function OrdersTable({ orders, page, pageSize, total, search = '', status
     </div>
     <MobileSortControl ascendingLabel={t('orders.ascending')} descendingLabel={t('orders.descending')} direction={direction} label={t('orders.sortBy')} onDirectionChange={() => changeSort(sort)} onSortChange={changeSort} options={[{ value: 'product', label: t('orders.product') }, { value: 'customer', label: t('orders.customer') }, { value: 'status', label: t('orders.status') }, { value: 'procurement', label: t('orders.procurement') }, { value: 'confidence', label: t('orders.confidence') }, { value: 'date', label: t('orders.date') }]} value={sort} />
     {orders.length === 0 ? <p className="orders-empty" role="status">{search || status || procurementStatus || shipmentStatus || paymentStatus ? t('orders.noResults') : t('orders.empty')}</p> : <>
-      <div className="orders-table-wrap" role="region" aria-label={t('orders.table')} tabIndex={0}><table aria-label={t('orders.table')} className="orders-table"><thead><tr><th className="table-row-index" scope="col">{t('orders.number')}</th><th scope="col">{t('orders.orderNumber')}</th><SortableHeader active={sort === 'product'} direction={direction} label={t('orders.product')} onClick={() => changeSort('product')} /><SortableHeader active={sort === 'customer'} direction={direction} label={t('orders.customer')} onClick={() => changeSort('customer')} /><th scope="col">{t('orders.delivery')}<span className="sr-only"> / {t('orders.shipment')}</span></th><SortableHeader active={sort === 'status'} direction={direction} label={t('orders.status')} onClick={() => changeSort('status')} /><th scope="col">{t('orders.payment')}</th><SortableHeader active={sort === 'procurement'} direction={direction} label={t('orders.procurement')} onClick={() => changeSort('procurement')} /><SortableHeader active={sort === 'confidence'} direction={direction} label={t('orders.confidence')} onClick={() => changeSort('confidence')} /><SortableHeader active={sort === 'date'} direction={direction} label={t('orders.date')} onClick={() => changeSort('date')} /></tr></thead><tbody>{orders.map((order, index) => <OrderRow href={orderDetailUrl(order.id, returnTo)} key={order.id} order={order} onOpen={(href) => router.push(href)} rowNumber={rowNumber(page, pageSize, index)} />)}</tbody></table></div>
+      <div ref={records} className="orders-table-wrap" role="region" aria-label={t('orders.table')} tabIndex={0}><table aria-label={t('orders.table')} className="orders-table"><thead><tr><th className="table-row-index" scope="col">{t('orders.number')}</th><th scope="col">{t('orders.orderNumber')}</th><SortableHeader active={sort === 'product'} direction={direction} label={t('orders.product')} onClick={() => changeSort('product')} /><SortableHeader active={sort === 'customer'} direction={direction} label={t('orders.customer')} onClick={() => changeSort('customer')} /><th scope="col">{t('orders.delivery')}<span className="sr-only"> / {t('orders.shipment')}</span></th><SortableHeader active={sort === 'status'} direction={direction} label={t('orders.status')} onClick={() => changeSort('status')} /><th scope="col">{t('orders.payment')}</th><SortableHeader active={sort === 'procurement'} direction={direction} label={t('orders.procurement')} onClick={() => changeSort('procurement')} /><SortableHeader active={sort === 'confidence'} direction={direction} label={t('orders.confidence')} onClick={() => changeSort('confidence')} /><SortableHeader active={sort === 'date'} direction={direction} label={t('orders.date')} onClick={() => changeSort('date')} /></tr></thead><tbody>{orders.map((order, index) => <OrderRow href={orderDetailUrl(order.id, returnTo)} key={order.id} order={order} onOpen={(href) => router.push(href)} rowNumber={rowNumber(page, pageSize, index)} />)}</tbody></table></div>
       <div className="orders-cards">{orders.map((order, index) => <OrderCard href={orderDetailUrl(order.id, returnTo)} key={order.id} order={order} rowNumber={rowNumber(page, pageSize, index)} />)}</div>
     </>}
     {total > 0 && <TablePagination ariaLabel={t('orders.pages')} onPageChange={(nextPage) => navigate(nextPage)} onPageSizeChange={(nextPageSize) => navigate(1, nextPageSize)} page={page} pageSize={pageSize} total={total} />}

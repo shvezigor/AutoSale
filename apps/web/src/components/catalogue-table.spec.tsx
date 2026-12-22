@@ -37,6 +37,21 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 afterEach(() => { cleanup(); replace.mockReset(); mutatingFetch.mockReset(); });
 
 describe('CatalogueTable', () => {
+  it('returns to the first record after sorting while keeping the current column in view', () => {
+    const table = (sort: 'name' | 'price') => (
+      <ToastProvider><ActivityProvider><ConfirmProvider>
+        <CatalogueTable session={{ membershipRole: 'OWNER' }} products={[product]} page={1} pageSize={25} total={1} sort={sort} />
+      </ConfirmProvider></ActivityProvider></ToastProvider>
+    );
+    const { rerender } = rtlRender(table('name'));
+    const region = screen.getByRole('region');
+    region.scrollTop = 400;
+    region.scrollLeft = 40;
+    rerender(table('price'));
+    expect(region.scrollTop).toBe(0);
+    expect(region.scrollLeft).toBe(40);
+  });
+
   it('orders catalogue columns as number, SKU, name, price, stock and status and keeps numbering across pages', () => {
     render(<CatalogueTable session={{ membershipRole: 'OWNER' }} products={[product]} page={2} pageSize={25} total={26} />);
 

@@ -34,10 +34,16 @@ describe('conversation viewport contract', () => {
     expect(css).not.toContain('.conversation-panel { position: fixed;');
   });
 
+  it('uses the available conversation width for the messages and editor', () => {
+    const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
+    expect(css).toMatch(/\.message-thread\s*\{[^}]*width:\s*100%;/);
+    expect(css).toMatch(/\.reply-editor\s*\{[^}]*width:\s*100%;/);
+  });
+
   it('lets the reply editor grow vertically without forcing document scrolling', () => {
     const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
 
-    expect(css).toMatch(/\.social-reply-composer textarea\s*\{[^}]*min-height:\s*44px[^}]*max-height:\s*min\(22dvh,\s*156px\)[^}]*resize:\s*none/s);
+    expect(css).toMatch(/\.social-reply-composer textarea\s*\{[^}]*min-height:\s*44px[^}]*max-height:\s*min\(22dvh,\s*116px\)[^}]*resize:\s*none/s);
     expect(css).toMatch(/\.reply-area\s*\{[^}]*max-height:\s*min\(45dvh,\s*400px\)[^}]*overflow-y:\s*auto/s);
   });
 });

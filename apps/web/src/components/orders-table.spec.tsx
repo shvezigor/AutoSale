@@ -42,6 +42,14 @@ const order: ManagerOrder = {
 afterEach(() => { cleanup(); push.mockReset(); replace.mockReset(); });
 
 describe('OrdersTable', () => {
+  it('starts at the first record when the results page changes', () => {
+    const { rerender } = render(<OrdersTable orders={[order]} page={1} pageSize={25} total={50} />);
+    const region = screen.getByRole('region');
+    region.scrollTop = 400;
+    rerender(<OrdersTable orders={[order]} page={2} pageSize={25} total={50} />);
+    expect(region.scrollTop).toBe(0);
+  });
+
   it('projects only displayed fields and retains unnamed product text as a fallback', () => {
     const item = order.items[0]!;
     const row = toOrderListItem({
