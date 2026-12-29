@@ -49,6 +49,19 @@ describe('CatalogueSourceSettings', () => {
     expect(fileInput).toHaveAttribute('tabindex', '-1');
   });
 
+  it.each([
+    ['uk', 'Завантажити шаблон Excel (.xlsx)', 'Sales-AITO-catalogue.xlsx', 'Обов’язкова лише назва товару.'],
+    ['en', 'Download Excel template (.xlsx)', 'Sales-AITO-catalogue-en.xlsx', 'Only the product name is required.'],
+  ] as const)('offers the %s workbook before connecting Google and keeps the example outside the file', (locale, name, file, help) => {
+    render(<CatalogueSourceSettings role="OWNER" sources={[]} configurations={[]} googleConnected={false} />, locale);
+    const link = screen.getByRole('link', { name });
+    expect(link).toHaveAttribute('href', '/templates/' + file);
+    expect(link).toHaveAttribute('download', file);
+    expect(screen.getByText(text => text.includes(help))).toBeVisible();
+    expect(screen.getByText(/L01/)).toBeVisible();
+    expect(mutatingFetch).not.toHaveBeenCalled();
+  });
+
   it('uses the shared primary control style for catalogue import', () => {
     render(<CatalogueSourceSettings role="OWNER" sources={[source]} configurations={[configuration]} />);
 
@@ -242,6 +255,7 @@ describe('CatalogueSourceSettings', () => {
     render(<CatalogueSourceSettings role="MANAGER" sources={[source]} configurations={[configuration]} />);
     expect(screen.getByText('Активне')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Excel/ })).not.toBeInTheDocument();
     expect(screen.queryByText('sheet-id')).not.toBeInTheDocument();
   });
 });

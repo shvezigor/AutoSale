@@ -240,6 +240,9 @@ export const ukMessages = {
     targets: { ignore: 'Ігнорувати', sku: 'Артикул', name: 'Назва товару', description: 'Опис', price: 'Ціна', currency: 'Валюта', stockQuantity: 'Залишок', category: 'Категорія', brand: 'Бренд', aliases: 'Аліаси', color: 'Колір', size: 'Розмір', imageUrls: 'Зображення', active: 'Активний', attributes: 'Атрибути' },
   },
   catalogueSource: {
+    downloadTemplate: 'Завантажити шаблон Excel (.xlsx)',
+    templateHelp: 'Залиште заголовки в першому рядку. З другого рядка додавайте по одному товару. Обов’язкова лише назва товару.',
+    templateExample: 'Наприклад, назва — Лампа, артикул — L01, ціна — 450, валюта — UAH, залишок — 12.',
     fileLimit: 'CSV або XLSX до 5 МБ. В Excel використайте перший аркуш і розмістіть фото в рядку товару. У Google Таблицях використайте посилання на фото.',
     fileChecking: 'Перевіряємо товари й фото',
     viewProducts: 'Відкрити каталог',

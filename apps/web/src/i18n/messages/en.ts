@@ -209,6 +209,9 @@ export const enMessages = {
     targets: { ignore: 'Ignore', sku: 'SKU', name: 'Product name', description: 'Description', price: 'Price', currency: 'Currency', stockQuantity: 'Stock', category: 'Category', brand: 'Brand', aliases: 'Aliases', color: 'Color', size: 'Size', imageUrls: 'Images', active: 'Active', attributes: 'Attributes' },
   },
   catalogueSource: {
+    downloadTemplate: 'Download Excel template (.xlsx)',
+    templateHelp: 'Keep the headings in row 1. Starting in row 2, enter one product per row. Only the product name is required.',
+    templateExample: 'For example, product name — Lamp, SKU — L01, price — 450, currency — UAH, stock — 12.',
     fileLimit: 'CSV or XLSX up to 5 MB. In Excel, use the first sheet and place each photo on its product row. In Google Sheets, use photo links.',
     fileChecking: 'Checking products and photos',
     viewProducts: 'Open catalogue',

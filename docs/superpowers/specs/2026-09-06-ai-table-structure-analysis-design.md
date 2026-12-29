@@ -93,6 +93,8 @@ Automatic import is allowed only when:
 - every AI-classified ambiguous row has confidence at least 0.90;
 - deterministic validation finds no coordinate or schema inconsistency.
 
+The product source panel in Settings provides a direct download of an empty Excel workbook in the current interface language. The two static files under `apps/web/public/templates/` contain only column headers on the first sheet. Keep row 1 intact and enter one product per row starting at row 2. Only the name is required. The example belongs in the interface so it cannot be imported as a product. Downloading never starts a sync or requires a Google connection.
+
 When a workbook has multiple Google sheets, the owner chooses the product sheet explicitly. An existing source can reload the list without disconnecting. A single sheet remains preselected.
 
 Settings opens a native dialog when an upload or synchronization enters review. A pending review can be reopened from the same source. The catalogue review URL uses the same editor. Each product field has a column selector. Only the name is required. Saved proposals take precedence over unambiguous local header suggestions. Blank columns without data are hidden. Ambiguous titles retain their sheet coordinates. Prose and translation headers can trigger a warning with an example of the expected format. This is guidance, so owners can still map an unusual valid sheet.

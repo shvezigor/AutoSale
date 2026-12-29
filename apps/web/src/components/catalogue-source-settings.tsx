@@ -42,7 +42,7 @@ export function CatalogueSourceSettings({
   embedded?: boolean;
   onConfigurationChange?: (configuration: CatalogueSourceConfiguration | null) => void;
 }) {
-  const { t, formatDate, formatNumber } = useI18n();
+  const { t, locale, formatNumber } = useI18n();
   const [current, setCurrent] = useState(configurations[0] ?? null);
   const [displayName, setDisplayName] = useState(current?.displayName ?? t('catalogueSource.defaultName'));
   const [spreadsheet, setSpreadsheet] = useState(current?.spreadsheetId ?? '');
@@ -233,11 +233,22 @@ export function CatalogueSourceSettings({
     if (result) select(null);
   }
 
+  const template = locale === 'en' ? 'Sales-AITO-catalogue-en.xlsx' : 'Sales-AITO-catalogue.xlsx';
   const reviewing = !fileRun && current && current.spreadsheetId === spreadsheet && current.sheetName === sheetName && isReview(current);
   return <section className={`catalogue-source-settings data-task-card ${embedded ? 'is-embedded' : ''}`} {...(embedded ? { 'aria-label': t('catalogueSource.title') } : { 'aria-labelledby': 'catalogue-source-title' })}>
     {!embedded && <div className="catalogue-source-heading"><div><h2 id="catalogue-source-title">{t('catalogueSource.title')}</h2><p>{t('catalogueSource.description')}</p></div>{current && <span className={`catalogue-status ${current.status === 'ACTIVE' ? 'is-active' : ''}`}>{statusLabel(t, current.status)}</span>}</div>}
     {!googleConnected && <p className="settings-step-notice">{t('catalogueSource.googleAccess')}</p>}
     <div className="data-source-actions"><GooglePickerButton label={t('catalogueSource.chooseGoogle')} connected={googleConnected} intent="catalogue" autoOpen={autoOpenPicker} disabled={pending || Boolean(tracking)} onSelected={(selection) => void selectSpreadsheet(selection)} /><span>{t('catalogueSource.or')}</span><button className="secondary-button settings-control settings-control-secondary" disabled={pending || Boolean(tracking)} type="button" onClick={() => fileInput.current?.click()}>{t('catalogueSource.uploadFile')}</button><input ref={fileInput} aria-hidden="true" tabIndex={-1} className="sr-only" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void uploadFile(event.target.files?.[0])} /></div>
+    <div className="catalogue-template">
+      <a href={`/templates/${template}`} download={template}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+        </svg>
+        {t('catalogueSource.downloadTemplate')}
+      </a>
+      <p>{t('catalogueSource.templateHelp')}</p>
+      <p>{t('catalogueSource.templateExample')}</p>
+    </div>
     {spreadsheet && !fileRun && <div className="data-selection-summary"><span>{t('catalogueSource.productSource')}</span><strong><span>{displayName}</span>{sheetName && tabs.length < 2 ? ' · ' + sheetName : ''}</strong>
       {tabs.length < 2 && googleConnected && <button type="button" className="secondary-button" disabled={pending || Boolean(tracking)} onClick={() => void selectSpreadsheet({ fileId: spreadsheet, name: displayName })}>{t('review.switchTab')}</button>}</div>}
     {!fileRun && tabs.length > 1 && <label className="data-tab-choice"><span>{t('catalogueSource.productTab')}</span><select aria-label={t('catalogueSource.googleTab')} value={sheetName} disabled={Boolean(tracking) || pending} onChange={(event) => {setSheetName(event.target.value); setMessage(null);}}><option value="" disabled>{t('review.pickSheet')}</option>{tabs.map((tab) => <option key={tab.sheetId} value={tab.title}>{tab.title}</option>)}</select></label>}
