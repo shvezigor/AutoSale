@@ -35,6 +35,12 @@ export const adminTenantSummarySchema = z.object({
   ownerEmail: normalizedEmailSchema.nullable(),
   userCount: z.number().int().nonnegative(),
   orderCount: z.number().int().nonnegative(),
+  lastActivityAt: z.string().datetime().nullable().optional(),
+  lastLoginAt: z.string().datetime().nullable().optional(),
+  lastSeenAt: z.string().datetime().nullable().optional(),
+  lastProfileAt: z.string().datetime().nullable().optional(),
+  lastConnectionAt: z.string().datetime().nullable().optional(),
+  lastCatalogueAt: z.string().datetime().nullable().optional(),
   createdAt: z.string().datetime(),
 }).strict();
 

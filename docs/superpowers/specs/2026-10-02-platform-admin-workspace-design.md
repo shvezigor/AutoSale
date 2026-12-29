@@ -203,3 +203,9 @@ Use shared `primary-button`, `secondary-button`, `danger-button`, `text-button` 
 ## Open questions
 
 None block this vertical slice. Historical charts, alert delivery, queue mutations and external incident tooling remain separate future capabilities.
+
+### Client activity (29 December 2026)
+
+- Deploy the additive platform_tenant_activity migration before the API. Its restricted function groups by tenant, grants only the API runtime access and returns timestamp aggregates from existing data. It adds no tracking events. Session records with a null tenant never count. Past sessions still count until removed by retention.
+- Last sign-in means most recent tenant session creation. Workspace request means its latest recorded session use, including background requests, with a 15-minute write throttle. Neither indicates live presence. Last activity is the maximum of those times, successful user profile changes and service connections, and user-attributed catalogue source creation. A source does not imply a successful import. Exclude failures, automated cleanup, and sync updates. Do not expose event bodies, member identities or session identifiers.
+- Client detail displays the latest timestamp per category, not a full history. Missing timestamps remain unknown. The list initially sorts by descending activity, unknown last. Both pages display Kyiv time and revalidate each minute while visible and on return. Verify desktop and compact sorting, details and denied anonymous access.

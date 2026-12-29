@@ -6,7 +6,8 @@ describe('AdminService privacy contract', () => {
   it('returns operational aggregates without customer data', async () => {
     const queryRaw = vi.fn()
       .mockResolvedValueOnce([{
-        tenant_id: 'tenant-1', tenant_name: 'Store', tenant_status: 'ACTIVE',
+        last_login_at: new Date('2026-10-02T13:00:00Z'), last_seen_at: new Date('2026-10-02T13:16:00Z'),
+        last_activity_at: new Date('2026-10-02T13:16:00Z'), tenant_id: 'tenant-1', tenant_name: 'Store', tenant_status: 'ACTIVE',
         owner_email: 'owner@example.com', user_count: 2n, created_at: new Date('2026-08-27T00:00:00Z'),
       }])
       .mockResolvedValueOnce([{ tenantId: 'tenant-1', orderCount: 4n }]);
@@ -15,7 +16,8 @@ describe('AdminService privacy contract', () => {
     const result = await service.listTenants();
     const serialized = JSON.stringify(result);
 
-    expect(result).toEqual([{ tenantId: 'tenant-1', tenantName: 'Store', status: 'ACTIVE', ownerEmail: 'owner@example.com', userCount: 2, orderCount: 4, createdAt: '2026-08-27T00:00:00.000Z' }]);
+    expect(result).toEqual([{ tenantId: 'tenant-1', tenantName: 'Store', status: 'ACTIVE', ownerEmail: 'owner@example.com', userCount: 2, orderCount: 4, lastLoginAt: '2026-10-02T13:00:00.000Z', lastSeenAt: '2026-10-02T13:16:00.000Z',
+      lastActivityAt: '2026-10-02T13:16:00.000Z', lastProfileAt: null, lastConnectionAt: null, lastCatalogueAt: null, createdAt: '2026-08-27T00:00:00.000Z' }]);
     expect(queryRaw).toHaveBeenCalledTimes(2);
     for (const forbidden of ['phone', 'address', 'message', 'extraction', 'storageKey']) expect(serialized).not.toContain(forbidden);
   });

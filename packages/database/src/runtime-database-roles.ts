@@ -355,6 +355,10 @@ export async function configureRuntimeDatabaseRoles(
           GRANT EXECUTE ON FUNCTION public.platform_tenant_directory() TO autosale_api;
           REVOKE ALL ON FUNCTION public.platform_tenant_directory() FROM autosale_worker;
         END IF;
+        IF to_regprocedure('public.platform_tenant_activity()') IS NOT NULL THEN
+          GRANT EXECUTE ON FUNCTION public.platform_tenant_activity() TO autosale_api;
+          REVOKE ALL ON FUNCTION public.platform_tenant_activity() FROM autosale_worker;
+        END IF;
       END
       $functions$;
     `);

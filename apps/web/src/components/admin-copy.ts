@@ -2,6 +2,11 @@ import type { AppLocale } from '../i18n/locales';
 
 const copy = {
   uk: {
+    activity: {
+      title: 'Активність команди', login: 'Останній вхід', session: 'Останній запит із кабінету',
+      profile: 'Оновлення профілю', connection: 'Підключення сервісу', catalogue: 'Додавання джерела каталогу',
+      empty: 'Немає даних', hint: 'Час за Києвом. Запити з кабінету фіксуються раз на 15 хвилин, зокрема й з фонових вкладок.',
+    },
     navigation: { overview: 'Огляд', clients: 'Клієнти', leads: 'Демозаявки', conversions: 'Конверсії', integrations: 'Інтеграції', operations: 'Операції', label: 'Навігація адміністратора' },
     shell: { context: 'Адміністрування платформи', openMenu: 'Відкрити меню', closeMenu: 'Закрити меню', logout: 'Вийти', loggingOut: 'Виходимо…' },
     dashboard: {
@@ -13,7 +18,7 @@ const copy = {
     queues: { instagram: 'Instagram', catalogue: 'Каталог', delivery: 'Доставка', telegram: 'Telegram', 'tenant-lifecycle': 'Життєвий цикл даних', 'ai-replies': 'AI-чернетки', 'demo-leads': 'Демозаявки' },
     clients: {
       eyebrow: 'Клієнти Sales AITO', title: 'Організації', description: 'Загальна неконфіденційна інформація, доступ і агрегати використання.', searchPlaceholder: 'Назва або email власника', statusLabel: 'Статус', allStatuses: 'Усі статуси', active: 'Активна', blocked: 'Заблокована', empty: 'Нічого не знайдено',
-      columns: { number: '№', organization: 'Організація', owner: 'Власник', users: 'Користувачі', orders: 'Замовлення', status: 'Статус', created: 'Створено', action: 'Дія' }, view: 'Переглянути', sortName: 'Сортувати за назвою', sortUsers: 'Сортувати за користувачами', sortOrders: 'Сортувати за замовленнями', sortDate: 'Сортувати за датою', total: 'Усього: {count}',
+      columns: { number: '№', organization: 'Організація', owner: 'Власник', users: 'Користувачі', orders: 'Замовлення', status: 'Статус', created: 'Створено', activity: 'Остання активність', action: 'Дія' }, view: 'Переглянути', sortName: 'Сортувати за назвою', sortUsers: 'Сортувати за користувачами', sortOrders: 'Сортувати за замовленнями', sortDate: 'Сортувати за датою', sortActivity: 'Сортувати за останньою активністю', total: 'Усього: {count}',
     },
     leads: {
       eyebrow: 'Запити на демо', title: 'Демозаявки', description: 'Опрацьовуйте запити окремо від організацій клієнтів.', statusLabel: 'Статус', allStatuses: 'Усі статуси', empty: 'Заявок із цим статусом немає.', loadMore: 'Показати ще', loading: 'Завантажуємо…', loadFailed: 'Не вдалося завантажити ще заявки.', view: 'Переглянути',
@@ -40,6 +45,11 @@ const copy = {
     },
   },
   en: {
+    activity: {
+      title: 'Team activity', login: 'Last sign-in', session: 'Last workspace request',
+      profile: 'Profile updated', connection: 'Service connected', catalogue: 'Catalogue source added',
+      empty: 'No data', hint: 'Kyiv time. Workspace requests include background tabs and are recorded at 15-minute intervals.',
+    },
     navigation: { overview: 'Overview', clients: 'Clients', leads: 'Demo requests', conversions: 'Conversions', integrations: 'Integrations', operations: 'Operations', label: 'Administrator navigation' },
     shell: { context: 'Platform administration', openMenu: 'Open menu', closeMenu: 'Close menu', logout: 'Log out', loggingOut: 'Logging out…' },
     dashboard: {
@@ -51,7 +61,7 @@ const copy = {
     queues: { instagram: 'Instagram', catalogue: 'Catalogue', delivery: 'Delivery', telegram: 'Telegram', 'tenant-lifecycle': 'Data lifecycle', 'ai-replies': 'AI drafts', 'demo-leads': 'Demo requests' },
     clients: {
       eyebrow: 'Sales AITO clients', title: 'Organizations', description: 'General non-confidential information, access and usage aggregates.', searchPlaceholder: 'Name or owner email', statusLabel: 'Status', allStatuses: 'All statuses', active: 'Active', blocked: 'Blocked', empty: 'Nothing found',
-      columns: { number: '#', organization: 'Organization', owner: 'Owner', users: 'Users', orders: 'Orders', status: 'Status', created: 'Created', action: 'Action' }, view: 'View', sortName: 'Sort by name', sortUsers: 'Sort by users', sortOrders: 'Sort by orders', sortDate: 'Sort by date', total: 'Total: {count}',
+      columns: { number: '#', organization: 'Organization', owner: 'Owner', users: 'Users', orders: 'Orders', status: 'Status', created: 'Created', activity: 'Last activity', action: 'Action' }, view: 'View', sortName: 'Sort by name', sortUsers: 'Sort by users', sortOrders: 'Sort by orders', sortDate: 'Sort by date', sortActivity: 'Sort by last activity', total: 'Total: {count}',
     },
     leads: {
       eyebrow: 'Demo requests', title: 'Demo requests', description: 'Process inquiries separately from customer organizations.', statusLabel: 'Status', allStatuses: 'All statuses', empty: 'No requests with this status.', loadMore: 'Load more', loading: 'Loading…', loadFailed: 'Could not load more requests.', view: 'View',

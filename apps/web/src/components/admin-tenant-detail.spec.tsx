@@ -23,6 +23,15 @@ describe('AdminTenantDetail', () => {
     expect(screen.getByRole('link', { name: 'До списку клієнтів' })).toHaveAttribute('href', '/admin/tenants');
   });
 
+  it('shows sign-in separately from a later session request and user action', () => {
+    const activity = { lastLoginAt: '2026-12-29T12:01:00Z', lastSeenAt: '2026-12-29T12:20:00Z',
+      lastCatalogueAt: '2026-12-29T12:22:00Z', lastActivityAt: '2026-12-29T12:22:00Z' };
+    render(<ConfirmProvider><AdminTenantDetail tenant={{ ...tenant, ...activity }} /></ConfirmProvider>);
+    expect(screen.getByText('Останній вхід').parentElement).toHaveTextContent('14:01');
+    expect(screen.getByText('Останній запит із кабінету').parentElement).toHaveTextContent('14:20');
+    expect(screen.getByText('Додавання джерела каталогу').parentElement).toHaveTextContent('14:22');
+  });
+
   it('confirms blocking, uses the mutation endpoint and refreshes the detail', async () => {
     mutatingFetch.mockResolvedValue(new Response(JSON.stringify({ status: 'BLOCKED', revokedSessions: 2 }), { status: 200 }));
     render(<ConfirmProvider><AdminTenantDetail tenant={tenant} /></ConfirmProvider>);

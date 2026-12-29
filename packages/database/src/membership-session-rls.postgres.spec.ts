@@ -90,6 +90,24 @@ describe('membership, invitation and session row-level security', () => {
     `).rejects.toMatchObject({ code: 'P2010' });
   });
 
+  it('summarizes only tenant visits and successful user actions for the API', async () => {
+    const at = new Date('2026-10-01T09:01:00.000Z');
+    await admin.securityAuditLog.createMany({ data: [
+      { tenantId: tenantA, userId: userA, actor: 'USER', action: 'PROFILE_UPDATED', result: 'SUCCESS', metadata: {}, createdAt: at },
+      { tenantId: tenantA, userId: userA, actor: 'SYSTEM', action: 'PROFILE_UPDATED', result: 'SUCCESS', metadata: {}, createdAt: new Date(at.getTime()+1000) },
+      { tenantId: tenantA, userId: userA, actor: 'USER', action: 'INSTAGRAM_CONNECTED', result: 'FAILURE', metadata: {}, createdAt: at },
+    ] });
+    const rows = await api.$queryRaw<Array<{ tenant_id: string; last_login_at: Date; last_seen_at: Date; last_profile_at: Date | null }>>`
+      SELECT * FROM public.platform_tenant_activity()
+    `;
+    expect(rows.find(row => row.tenant_id === tenantA)).toEqual({
+      tenant_id: tenantA, last_login_at: expect.any(Date), last_seen_at: expect.any(Date),
+      last_profile_at: at, last_connection_at: null, last_catalogue_at: null,
+    });
+    expect(rows.find(row => row.tenant_id === tenantB)?.last_profile_at).toBeNull();
+    await expect(worker.$queryRaw`SELECT * FROM public.platform_tenant_activity()`).rejects.toMatchObject({ code: 'P2010' });
+  });
+
   it('does not rewrite a fresh session but touches it after the activity interval', async () => {
     const definition = await adminPool.query<{ definition: string }>(
       "SELECT pg_get_functiondef('public.api_resolve_session(text,timestamp with time zone)'::regprocedure) AS definition",

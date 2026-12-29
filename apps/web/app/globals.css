@@ -1050,6 +1050,20 @@ button:disabled { opacity: .72; cursor: not-allowed; }
 @media (max-width: 1100px) { .admin-metric-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (max-width: 760px) { .admin-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 
+.admin-page .admin-activity { padding: 16px; margin-bottom: 16px; }
+.admin-activity h2 { margin: 0; font-size: 1rem; }
+.admin-activity p { margin: 4px 0 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.admin-activity dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 16px 0 0; }
+@media (max-width: 720px) {
+  .admin-activity dl { grid-template-columns: 1fr; gap: 12px; }
+  .admin-activity dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
+  .admin-activity dl dt { flex: 1 1 8rem; }
+  .admin-activity dl dd { margin: 0; }
+}
+.admin-activity dt { font-size: .8125rem; color: var(--muted); }
+.admin-activity dd { font-size: .9375rem; margin: 4px 0 0; font-weight: 600; }
+.admin-activity dd span { font-weight: 400; color: var(--muted); }
+.admin-activity time, .admin-data-table time { font-variant-numeric: tabular-nums; }
 .admin-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; background: #fff; box-shadow: var(--shadow-card); }
 .admin-data-table { width: 100%; table-layout: auto; }.admin-data-table th { padding: 13px 12px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .05em; text-align: left; text-transform: uppercase; white-space: nowrap; }.admin-data-table td { padding: 15px 12px; border-bottom: 1px solid var(--border); color: #3d405b; font-size: 11px; vertical-align: middle; }.admin-data-table tbody tr:last-child td { border-bottom: 0; }.admin-data-table td strong, .admin-data-table td small { display: block; }.admin-data-table td strong { color: var(--ink); font-size: 12px; }.admin-data-table td small { margin-top: 4px; color: var(--subtle); font-size: 9px; }.admin-data-table td .secondary-button { min-height: 44px; padding: 8px 11px; text-decoration: none; white-space: nowrap; }
 .admin-sort-button { display: inline-flex; align-items: center; gap: 5px; border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; font-weight: inherit; letter-spacing: inherit; text-transform: inherit; }.admin-sort-button:hover, .admin-sort-button:focus-visible { color: var(--accent); outline: none; }.admin-sort-button span { font-size: 11px; }

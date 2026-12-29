@@ -22,8 +22,11 @@ export class AdminService {
   async listTenants() {
     const [tenants, orderCounts] = await Promise.all([
       this.prisma.$queryRaw<PlatformTenantRow[]>(Prisma.sql`
-        SELECT tenant_id, tenant_name, tenant_status, owner_email, user_count, created_at
+        SELECT tenant_id, tenant_name, tenant_status, owner_email, user_count, created_at,
+               last_login_at, last_seen_at, last_profile_at, last_connection_at, last_catalogue_at,
+               greatest(last_login_at, last_seen_at, last_profile_at, last_connection_at, last_catalogue_at) AS last_activity_at
         FROM public.platform_tenant_directory()
+        LEFT JOIN public.platform_tenant_activity() USING (tenant_id)
         ORDER BY created_at DESC
       `),
       this.prisma.$queryRaw<Array<{ tenantId: string; orderCount: bigint }>>(Prisma.sql`
@@ -40,6 +43,12 @@ export class AdminService {
       userCount: Number(tenant.user_count),
       orderCount: ordersByTenant.get(tenant.tenant_id) ?? 0,
       createdAt: tenant.created_at.toISOString(),
+      lastActivityAt: tenant.last_activity_at?.toISOString() ?? null,
+      lastLoginAt: tenant.last_login_at?.toISOString() ?? null,
+      lastSeenAt: tenant.last_seen_at?.toISOString() ?? null,
+      lastProfileAt: tenant.last_profile_at?.toISOString() ?? null,
+      lastConnectionAt: tenant.last_connection_at?.toISOString() ?? null,
+      lastCatalogueAt: tenant.last_catalogue_at?.toISOString() ?? null,
     }));
   }
 
@@ -144,4 +153,10 @@ type PlatformTenantRow = {
   owner_email: string | null;
   user_count: bigint;
   created_at: Date;
+  last_activity_at: Date | null;
+  last_login_at: Date | null;
+  last_seen_at: Date | null;
+  last_profile_at: Date | null;
+  last_connection_at: Date | null;
+  last_catalogue_at: Date | null;
 };

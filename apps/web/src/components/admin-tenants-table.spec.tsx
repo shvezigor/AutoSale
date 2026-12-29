@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AdminTenantsTable } from './admin-tenants-table';
 
+const refresh = vi.fn();
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }));
 afterEach(() => { cleanup(); push.mockReset(); });
 
 const tenants = [
@@ -13,6 +14,19 @@ const tenants = [
 ];
 
 describe('AdminTenantsTable', () => {
+  it('sorts by recent activity, keeps missing data last, and revalidates on return', () => {
+    const items = [...tenants, { ...tenants[0]!, tenantId: '33333333-3333-4333-8333-333333333333', tenantName: 'No visits' }];
+    render(<AdminTenantsTable tenants={items.map((tenant, i) => ({ ...tenant, lastActivityAt:
+      ['2026-12-29T17:09:00.000Z', '2026-12-28T12:03:00.000Z'][i] ?? null }))} />);
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('19:09');
+    expect(screen.getByLabelText('Сортування')).toHaveValue('activity');
+    fireEvent.click(screen.getByRole('button', { name: 'Сортувати за останньою активністю' }));
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta Studio');
+    expect(screen.getAllByRole('row')[3]).toHaveTextContent('Немає даних');
+    fireEvent(document, new Event('visibilitychange'));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
   it('keeps compact sorting and the table headings in sync', () => {
     render(<AdminTenantsTable tenants={tenants} />);
     const sort = screen.getByLabelText('Сортування');
