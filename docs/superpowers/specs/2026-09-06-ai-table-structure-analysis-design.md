@@ -93,7 +93,11 @@ Automatic import is allowed only when:
 - every AI-classified ambiguous row has confidence at least 0.90;
 - deterministic validation finds no coordinate or schema inconsistency.
 
-Otherwise the existing review screen opens with the recognized header rows, column mapping, sample products, skipped-row counts, and explicit reasons for review.
+When a workbook has multiple Google sheets, the owner chooses the product sheet explicitly. An existing source can reload the list without disconnecting. A single sheet remains preselected.
+
+Settings opens a native dialog when an upload or synchronization enters review. A pending review can be reopened from the same source. The catalogue review URL uses the same editor. Each product field has a column selector. Only the name is required. Saved proposals take precedence over unambiguous local header suggestions. Blank columns without data are hidden. Ambiguous titles retain their sheet coordinates. Prose and translation headers can trigger a warning with an example of the expected format. This is guidance, so owners can still map an unusual valid sheet.
+
+The owner-only review-samples endpoint reads the tenant-scoped source while the run is in MAPPING_REVIEW or PREVIEW_READY. It returns one nonempty example per column, limited to 64 characters, or an empty/link marker. Samples use private no-store responses and stay outside status polling, browser storage and logs. A sample lookup failure leaves the column editor usable. Preview shows example products and totals before explicit confirmation. Returning to the editor clears consent.
 
 ## Persistence and compatibility
 

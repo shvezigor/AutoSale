@@ -63,6 +63,12 @@ export class CatalogueImportController {
     return new StreamableFile(body, { type: 'image/jpeg', disposition: 'inline' });
   }
 
+  @Get(':id/review-samples')
+  @Header('Cache-Control', 'private, no-store')
+  reviewSamples(@CurrentPrincipal() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
+    return this.imports.reviewSamples(principal.tenantId!, id);
+  }
+
   @Get(':id')
   status(@CurrentPrincipal() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     return this.imports.status(principal.tenantId!, id);

@@ -75,9 +75,35 @@ describe('CatalogueSourceSettings', () => {
     fireEvent.change(input, { target: { files: [new File(['demo'], 'products.xlsx')] } });
     await screen.findByText('Перевіряємо товари й фото');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    expect(await screen.findByRole('link', {}, { timeout: 5000 })).toHaveAttribute('href', '/catalogue?review=file-run');
+    expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toHaveAccessibleName(/products.xlsx/);
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Перевірити колонки' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(poll).toHaveBeenCalledWith('/api/catalogue/imports/file-run', expect.anything());
   }, 7000);
+
+  it('requires explicit tab selection and opens the review after Google sync', async () => {
+    const run = { id: 'google-run', status: 'MAPPING_REVIEW', headers: ['[A] Про виробництво', '[B] Новий текст UA'], mapping: null };
+    const sheet = { ...configuration, spreadsheetId: 'sheet-new', sheetName: 'Опис' };
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => ({ ok: true, json: async () => path.endsWith('/tabs')
+      ? { spreadsheetId: 'sheet-new', tabs: [{ sheetId: 1, title: 'Опис' }, { sheetId: 2, title: 'Товари' }] }
+      : path.includes('/sources/') ? { ...sheet, status: 'PAUSED', lastErrorSummary: 'ANALYSIS_REVIEW', updatedAt: 'later', latestRun: run } : run })));
+    mutatingFetch.mockResolvedValue({ ok: true, json: async () => sheet });
+    render(<CatalogueSourceSettings role="OWNER" sources={[]} configurations={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Обрати Google-таблицю' }));
+    const picker = await screen.findByRole('combobox');
+    expect(picker).toHaveValue('');
+    const load = screen.getByRole('button', { name: 'Завантажити товари' });
+    expect(load).toBeDisabled();
+    fireEvent.change(picker, { target: { value: 'Опис' } });
+    fireEvent.click(load);
+    await screen.findByRole('dialog', {}, { timeout: 5000 });
+    expect(await screen.findByText('Схоже, тут немає списку товарів')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Змінити аркуш' }));
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue(''));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }, 7500);
 
   it('starts synchronization immediately after a Google table is saved', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ spreadsheetId: 'sheet-new', tabs: [{ sheetId: 1, title: 'Товари' }] }) }));
@@ -109,7 +135,8 @@ describe('CatalogueSourceSettings', () => {
       latestRun: { id: 'run-review', status: 'MAPPING_REVIEW', createdRows: 0, updatedRows: 0, skippedRows: 0, failedRows: 0 },
     }]} />);
     expect(screen.getByText('Потрібна перевірка')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Перевірити сумнівні поля' })).toHaveAttribute('href', '/catalogue?review=run-review');
+    expect(screen.getByRole('button', { name: 'Перевірити колонки' })).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(screen.queryByRole('button', { name: 'Завантажити товари' })).not.toBeInTheDocument();
   });
 
   it('polls queued work and replaces the loading state with its completed result', async () => {
@@ -174,7 +201,8 @@ describe('CatalogueSourceSettings', () => {
       ...configuration, status: 'PAUSED', lastErrorSummary: 'ANALYSIS_REVIEW',
       latestRun: { id: 'review-id', status: 'MAPPING_REVIEW', createdRows: 0, updatedRows: 0, skippedRows: 0, failedRows: 0 },
     }]} />);
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/catalogue?review=review-id');
+    expect(screen.getByRole('button', { name: 'Перевірити колонки' })).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(screen.queryByRole('button', { name: 'Завантажити товари' })).not.toBeInTheDocument();
   });
 
   it('shows the current source error instead of a stale completed import', () => {

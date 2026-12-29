@@ -13,7 +13,7 @@ test('live supplier sheet is analysed and imported without mandatory preview', a
   await page.getByRole('button', { name: 'Завантажити товари' }).click();
   await expect(page.getByText(/Читаємо таблицю|Розпізнаємо структуру таблиці|Перевіряємо товарні рядки|Завантажуємо товари/)).toBeVisible();
   await expect(page.getByText('Готово')).toBeVisible({ timeout: 120_000 });
-  await expect(page.getByRole('link', { name: 'Перевірити сумнівні поля' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Перевірити колонки' })).toHaveCount(0);
 
   await page.goto('/catalogue');
   await page.getByPlaceholder(/Артикул, назва або alias/i).fill(expectedProduct!);

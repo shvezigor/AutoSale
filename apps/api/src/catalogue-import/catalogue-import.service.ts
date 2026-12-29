@@ -258,6 +258,23 @@ export class CatalogueImportService {
     return publicPreview(preview);
   }
 
+  // Samples are for the owner review only. Keep them out of status polling, logs and persisted mappings.
+  async reviewSamples(tenantId: string, runId: string) {
+    const run = await this.loadRun(tenantId, runId);
+    if (run.status !== 'MAPPING_REVIEW' && run.status !== 'PREVIEW_READY') {
+      throw new ConflictException('Catalogue review is unavailable');
+    }
+    const table = await this.loadTable(run.source.objectKey, run.source.type, run.snapshotObjectKey);
+    return table.headers.map(source => {
+      const row = table.rows.find(item => String(item[source] ?? '').trim());
+      const value = String(row?.[source] ?? '').trim();
+      if (!value) return { source, kind: 'empty' };
+      if (/https?:|data:|^=|^\/api\//i.test(value)) return { source, kind: 'link' };
+      const compact = value.replace(/\s+/g, ' ');
+      return { source, kind: 'text', value: compact.length > 64 ? compact.slice(0, 63) + '…' : compact };
+    });
+  }
+
   async status(tenantId: string, runId: string): Promise<CatalogueImportStatusResult> {
     const run = await withTenantTransaction(this.prisma, tenantId, (transaction) => transaction.catalogueImportRun.findFirst({
       where: { id: runId, tenantId },

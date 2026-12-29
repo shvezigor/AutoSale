@@ -2021,3 +2021,71 @@ button:disabled { opacity: .72; cursor: not-allowed; }
 .catalogue-photos a { display: inline-flex; align-items: center; min-height: 36px; color: var(--accent); white-space: normal; overflow-wrap: anywhere; }
 .catalogue-photos img { display: block; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); }
 @media (pointer: coarse) { .catalogue-photos summary, .catalogue-photos a { min-height: 44px; line-height: 34px; } }
+
+/* Owner review is shared by Settings and the resumable catalogue page. */
+.review-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 16px 48px rgb(18 28 50 / 16%);
+  overscroll-behavior: contain;
+}
+.review-dialog::backdrop { background: rgb(16 24 40 / 42%); overflow: hidden; overscroll-behavior: contain; }
+.review-dialog > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.review-dialog > header strong { overflow-wrap: anywhere; line-height: 1.4; }
+.review-dialog > header button { flex-shrink: 0; }
+.catalogue-import-wizard { padding: 24px; background: white; }
+.review-dialog .catalogue-import-wizard { border: 0; margin: 0; border-radius: 0; }
+.catalogue-import-wizard .catalogue-import-panel { min-width: 0; width: 100%; max-width: none; gap: 16px; }
+.catalogue-import-wizard .catalogue-import-panel h2 { font-size: 20px; letter-spacing: -.02em; }
+.catalogue-import-wizard :is(p, small, dt) { color: #48556e; line-height: 1.5; }
+.catalogue-import-wizard .catalogue-import-error { color: #a33434; }
+
+.review-body { display: grid; gap: 16px; min-width: 0; }
+.review-fields { display: grid; gap: 16px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.review-fields label.review-field { min-width: 0; align-content: start; gap: 8px; font-size: 13px; }
+.review-fields .review-field select { width: 100%; min-width: 0; height: 44px; padding: 8px 12px; border-radius: 8px; font: inherit; font-weight: 500; line-height: 1.4; text-overflow: ellipsis;
+  appearance: none;
+  padding-right: 32px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%2348556e' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+.review-fields small { font-size: 12px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.review-fields label { grid-template-columns: minmax(0, 1fr); }
+.review-body summary { color: #493eb7; font-size: 14px; cursor: pointer; font-weight: 600; padding: 8px 0; }
+.review-body details[open] summary { margin-bottom: 8px; }
+.review-warning { display: grid; padding: 16px; gap: 8px; font-size: 14px; background: #fff7e7; color: #77450d; border-radius: 8px; overflow-wrap: anywhere; }
+.review-warning p { color: #77450d; }
+.review-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; background: white; }
+.review-actions small { margin-right: auto; }
+.review-products { display: grid; padding: 0; margin: 0; }
+.review-products li { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 12px 0; font-size: 13px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.review-products strong { margin-right: auto; }
+.review-products:empty { display: none; }
+.data-import-result.is-review button, .data-selection-summary button { justify-self: start; margin-top: 8px; }
+@media (max-width: 600px) {
+  .review-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; }
+  .review-dialog > header { padding: 12px 16px; font-size: 13px; }
+  .catalogue-import-wizard { padding: 16px; }
+  .review-fields { grid-template-columns: minmax(0, 1fr); }
+  .review-fields .review-field select { font-size: 16px; }
+  .review-dialog .review-actions { position: sticky; bottom: 0; padding: 12px 0; margin-bottom: -12px; }
+  .catalogue-import-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

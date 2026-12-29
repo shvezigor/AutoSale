@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { useI18n } from '../i18n/i18n-provider';
@@ -8,6 +8,7 @@ import type { Translator } from '../i18n/translator';
 import { localizeApiError } from '../i18n/error-message';
 import { useActivity } from './activity-provider';
 import { GooglePickerButton, type GooglePickerSelection } from './google-picker-button';
+import { CatalogueImportWizard, type ReviewStatus } from './catalogue-import-wizard';
 import { LoadingButton } from './loading-button';
 import { useToast } from './toast-provider';
 
@@ -48,6 +49,8 @@ export function CatalogueSourceSettings({
   const [sheetName, setSheetName] = useState(current?.sheetName ?? t('catalogueSource.defaultSheet'));
   const [schedule, setSchedule] = useState<'MANUAL' | 'HOURLY' | 'DAILY'>(current?.syncSchedule ?? 'MANUAL');
   const [pending, setPending] = useState(false);
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const [fileName, setFileName] = useState('');
   const [fileRun, setFileRun] = useState<ImportRun | null>(null);
   const [tracking, setTracking] = useState<{ id: string; updatedAt?: string; started: number; file?: boolean } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -88,6 +91,7 @@ export function CatalogueSourceSettings({
           failures = 0;
           setFileRun(run);
           if (fileDone(run.status)) {
+            if (needsReview(run.status)) setReviewId(run.id);
             setTracking(null);
             return;
           }
@@ -106,11 +110,10 @@ export function CatalogueSourceSettings({
           if (review || failed || run?.status === 'COMPLETED') {
             setTracking(null);
             setMessage(null);
+            if (review && run) { setReviewId(run.id); return; }
             toast.show(failed
               ? { type: 'error', title: t('catalogueSource.loadFailedTitle'), message: t('catalogueSource.loadFailedHint') }
-              : review
-                ? { type: 'warning', title: t('catalogueSource.reviewRequired') }
-                : { type: 'success', title: t('catalogueSource.loadedTitle'), message: t('catalogueSource.loadedSummary', { created: formatNumber(run!.createdRows), updated: formatNumber(run!.updatedRows) }) });
+              : { type: 'success', title: t('catalogueSource.loadedTitle'), message: t('catalogueSource.loadedSummary', { created: formatNumber(run!.createdRows), updated: formatNumber(run!.updatedRows) }) });
             return;
           }
         }
@@ -131,6 +134,14 @@ export function CatalogueSourceSettings({
     timer = setTimeout(() => void poll(), 2000);
     return () => { controller.abort(); clearTimeout(timer); clearTimeout(deadline); };
   }, [formatNumber, t, tracking, toast]);
+
+  const finishReview = useCallback((result: ReviewStatus) => {
+    const run = { id: result.id, status: result.status, createdRows: result.createdRows ?? 0, updatedRows: result.updatedRows ?? 0,
+      skippedRows: result.skippedRows ?? 0, failedRows: result.failedRows ?? 0 };
+    setFileRun(previous => previous?.id === run.id ? run : previous);
+    setCurrent(previous => previous?.latestRun?.id === run.id ? { ...previous, latestRun: run, pendingReview: null,
+      lastErrorSummary: null, status: run.status === 'COMPLETED' ? 'ACTIVE' : previous.status } : previous);
+  }, []);
 
   if (role === 'MANAGER') return <HealthList sources={sources} />;
 
@@ -181,7 +192,7 @@ export function CatalogueSourceSettings({
       if (!response.ok || body.spreadsheetId !== selection.fileId || !body.tabs?.length) throw body;
       setSpreadsheet(body.spreadsheetId);
       setTabs(body.tabs);
-      setSheetName(body.tabs[0]!.title);
+      setSheetName(body.tabs.length === 1 ? body.tabs[0]!.title : '');
       setDisplayName(selection.name);
       setMessage(body.tabs.length === 1 ? t('catalogueSource.sheetRecognized') : t('catalogueSource.chooseProductTab'));
     } catch (reason) { const text = localizeApiError(reason, t); setError(text); toast.show({ type: 'error', title: t('catalogueSource.sheetCheckFailed'), message: text }); }
@@ -204,7 +215,9 @@ export function CatalogueSourceSettings({
       const body = await response.json() as ImportRun & { message?: string; code?: string };
       if (!response.ok) throw body;
       if (body.id) {
+        setFileName(file.name);
         setFileRun(body);
+        if (needsReview(body.status)) setReviewId(body.id);
         if (!fileDone(body.status)) setTracking({ id: body.id, file: true, started: Date.now() });
         return;
       }
@@ -220,34 +233,66 @@ export function CatalogueSourceSettings({
     if (result) select(null);
   }
 
+  const reviewing = !fileRun && current && current.spreadsheetId === spreadsheet && current.sheetName === sheetName && isReview(current);
   return <section className={`catalogue-source-settings data-task-card ${embedded ? 'is-embedded' : ''}`} {...(embedded ? { 'aria-label': t('catalogueSource.title') } : { 'aria-labelledby': 'catalogue-source-title' })}>
     {!embedded && <div className="catalogue-source-heading"><div><h2 id="catalogue-source-title">{t('catalogueSource.title')}</h2><p>{t('catalogueSource.description')}</p></div>{current && <span className={`catalogue-status ${current.status === 'ACTIVE' ? 'is-active' : ''}`}>{statusLabel(t, current.status)}</span>}</div>}
     {!googleConnected && <p className="settings-step-notice">{t('catalogueSource.googleAccess')}</p>}
     <div className="data-source-actions"><GooglePickerButton label={t('catalogueSource.chooseGoogle')} connected={googleConnected} intent="catalogue" autoOpen={autoOpenPicker} disabled={pending || Boolean(tracking)} onSelected={(selection) => void selectSpreadsheet(selection)} /><span>{t('catalogueSource.or')}</span><button className="secondary-button settings-control settings-control-secondary" disabled={pending || Boolean(tracking)} type="button" onClick={() => fileInput.current?.click()}>{t('catalogueSource.uploadFile')}</button><input ref={fileInput} aria-hidden="true" tabIndex={-1} className="sr-only" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void uploadFile(event.target.files?.[0])} /></div>
-    {spreadsheet && <div className="data-selection-summary"><span>{t('catalogueSource.productSource')}</span><strong>{displayName}</strong></div>}
-    {tabs.length > 1 && <label className="data-tab-choice"><span>{t('catalogueSource.productTab')}</span><select aria-label={t('catalogueSource.googleTab')} value={sheetName} disabled={Boolean(tracking) || pending} onChange={(event) => setSheetName(event.target.value)}>{tabs.map((tab) => <option key={tab.sheetId} value={tab.title}>{tab.title}</option>)}</select></label>}
+    {spreadsheet && !fileRun && <div className="data-selection-summary"><span>{t('catalogueSource.productSource')}</span><strong><span>{displayName}</span>{sheetName && tabs.length < 2 ? ' · ' + sheetName : ''}</strong>
+      {tabs.length < 2 && googleConnected && <button type="button" className="secondary-button" disabled={pending || Boolean(tracking)} onClick={() => void selectSpreadsheet({ fileId: spreadsheet, name: displayName })}>{t('review.switchTab')}</button>}</div>}
+    {!fileRun && tabs.length > 1 && <label className="data-tab-choice"><span>{t('catalogueSource.productTab')}</span><select aria-label={t('catalogueSource.googleTab')} value={sheetName} disabled={Boolean(tracking) || pending} onChange={(event) => {setSheetName(event.target.value); setMessage(null);}}><option value="" disabled>{t('review.pickSheet')}</option>{tabs.map((tab) => <option key={tab.sheetId} value={tab.title}>{tab.title}</option>)}</select></label>}
     <small className="catalogue-upload-help">{t('catalogueSource.fileLimit')}</small>
-    {fileRun && <div className="data-import-status-slot" aria-live="polite">{tracking?.file ? <div className="data-import-result is-working" role="status"><strong>{t('catalogueSource.fileChecking')}</strong><span>{t('catalogueSource.resultAutomatic')}</span></div> : fileDone(fileRun.status) ? <ImportRunState run={fileRun} /> : null}</div>}
-    {spreadsheet && !fileRun && <div className="data-import-status-slot">{tracking && !tracking.file ? <div className="data-import-result is-working" role="status" aria-busy="true"><strong>{sourceAnalysisStage(t, current?.latestRun?.status)}</strong><span>{t('catalogueSource.resultAutomatic')}</span></div> : current?.spreadsheetId === spreadsheet && current.sheetName === sheetName ? <SourceResult source={current} /> : null}</div>}
+    {fileRun && <div className="data-import-status-slot" aria-live="polite">{tracking?.file ? <div className="data-import-result is-working" role="status"><strong>{t('catalogueSource.fileChecking')}</strong><span>{t('catalogueSource.resultAutomatic')}</span></div> : fileDone(fileRun.status) ? <ImportRunState open={setReviewId} run={fileRun} /> : null}</div>}
+    {spreadsheet && !fileRun && <div className="data-import-status-slot">{tracking && !tracking.file ? <div className="data-import-result is-working" role="status" aria-busy="true"><strong>{sourceAnalysisStage(t, current?.latestRun?.status)}</strong><span>{t('catalogueSource.resultAutomatic')}</span></div> : current?.spreadsheetId === spreadsheet && current.sheetName === sheetName ? <SourceResult open={setReviewId} source={current} /> : null}</div>}
     <div className="catalogue-source-actions">
-      {spreadsheet && <LoadingButton className="settings-control settings-control-primary" pending={pending} pendingLabel={t('catalogueSource.loading')} disabled={Boolean(tracking) || !displayName.trim() || !sheetName.trim()} onClick={() => void save()} type="button">{t('catalogueSource.uploadProducts')}</LoadingButton>}
-      {current && <LoadingButton className="text-button settings-control settings-control-secondary" pending={pending} disabled={Boolean(tracking)} pendingLabel={t('catalogueSource.replacing')} onClick={() => void remove()} type="button">{t('catalogueSource.replaceSource')}</LoadingButton>}
+      {spreadsheet && !fileRun && !reviewing && <LoadingButton className="settings-control settings-control-primary" pending={pending} pendingLabel={t('catalogueSource.loading')} disabled={Boolean(tracking) || !displayName.trim() || !sheetName.trim()} onClick={() => void save()} type="button">{t('catalogueSource.uploadProducts')}</LoadingButton>}
+      {current && !fileRun && <LoadingButton className="text-button settings-control settings-control-secondary" pending={pending} disabled={Boolean(tracking)} pendingLabel={t('catalogueSource.replacing')} onClick={() => void remove()} type="button">{t('catalogueSource.replaceSource')}</LoadingButton>}
     </div>
+    {reviewId && <ReviewDialog key={reviewId} id={reviewId} sourceName={fileRun ? fileName : displayName + ' · ' + sheetName}
+      close={() => setReviewId(null)} onResult={finishReview}
+      switchTab={!fileRun && spreadsheet && googleConnected ? () => {
+        setReviewId(null);
+        void selectSpreadsheet({ fileId: spreadsheet, name: displayName });
+      } : undefined} />}
     {message && <p className="save-success">{message}</p>}{error && <p className="save-error" role="alert">{error}</p>}
   </section>;
 }
 
+function ReviewDialog({ id, sourceName, close, onResult, switchTab }: {
+  id: string; sourceName: string; close: () => void; onResult: (result: ReviewStatus) => void; switchTab?: (() => void) | undefined;
+}) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    if (!dialog.open) {
+      if (dialog.showModal) dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
+  }, []);
+  return <dialog ref={ref} className="review-dialog" aria-labelledby="review-dialog-title" onClose={close}>
+    <header><strong id="review-dialog-title">{t('catalogueImport.region')} · {sourceName}</strong>
+      <button type="button" className="secondary-button" onClick={() => ref.current?.close ? ref.current.close() : close()}>{t('review.close')}</button>
+    </header>
+    <CatalogueImportWizard session={{ membershipRole: 'OWNER' }} initialReview={{ id, headers: [] }} onResult={onResult} switchTab={switchTab} />
+  </dialog>;
+}
+
+function needsReview(status?: string) {
+  return status === 'MAPPING_REVIEW' || status === 'PREVIEW_READY';
+}
+
 function isReview(source: CatalogueSourceConfiguration) {
-  return (source.latestRun?.status === 'MAPPING_REVIEW' || source.latestRun?.status === 'PREVIEW_READY')
+  return needsReview(source.latestRun?.status)
     && (!source.lastErrorSummary || ['ANALYSIS_REVIEW', 'STRUCTURE_CHANGED', 'MISSING_REQUIRED_COLUMNS'].includes(source.lastErrorSummary));
 }
 
-function SourceResult({ source }: { source: CatalogueSourceConfiguration }) {
+function SourceResult({ source, open }: { open: (id: string) => void; source: CatalogueSourceConfiguration }) {
   const { t } = useI18n();
-  if (isReview(source) && source.latestRun) return <ImportRunState run={source.latestRun} />;
+  if (isReview(source) && source.latestRun) return <ImportRunState open={open} run={source.latestRun} />;
   if (source.lastErrorSummary) return <SourceErrorState code={source.lastErrorSummary} />;
   if (source.status === 'PENDING') return <div role="status" className="data-import-result is-working">{t('catalogueSource.processingActivity')}</div>;
-  return source.latestRun ? <ImportRunState run={source.latestRun} /> : null;
+  return source.latestRun ? <ImportRunState open={open} run={source.latestRun} /> : null;
 }
 
 function SourceErrorState({ code }: { code: string }) {
@@ -259,10 +304,10 @@ function SourceErrorState({ code }: { code: string }) {
   return <div className="data-import-result is-error" role="alert"><strong>{t('catalogueSource.genericSourceError')}</strong><span>{t('catalogueSource.genericSourceErrorHint')}</span></div>;
 }
 
-function ImportRunState({ run }: { run: NonNullable<CatalogueSourceConfiguration['latestRun']> }) {
+function ImportRunState({ run, open }: { open: (id: string) => void; run: NonNullable<CatalogueSourceConfiguration['latestRun']> }) {
   const { t, formatNumber } = useI18n();
   if (run.status === 'COMPLETED') return <div className="data-import-result is-ready"><strong>{t('catalogueSource.ready')}</strong><span>{t('catalogueSource.runSummary', { created: formatNumber(run.createdRows), updated: formatNumber(run.updatedRows), skipped: formatNumber(run.skippedRows) })}</span>{run.failedRows > 0 && <span>{t('catalogueSource.failedRows', { count: formatNumber(run.failedRows) })}</span>}<a href="/catalogue">{t('catalogueSource.viewProducts')}</a></div>;
-  if (run.status === 'MAPPING_REVIEW' || run.status === 'PREVIEW_READY') return <div className="data-import-result is-review"><strong>{t('catalogueSource.review')}</strong><span>{t('catalogueSource.uncertainColumns')}</span><a href={`/catalogue?review=${encodeURIComponent(run.id)}`}>{t('catalogueSource.reviewFields')}</a></div>;
+  if (run.status === 'MAPPING_REVIEW' || run.status === 'PREVIEW_READY') return <div className="data-import-result is-review"><strong>{t('catalogueSource.review')}</strong><span>{t('catalogueSource.uncertainColumns')}</span><button type="button" className="primary-button" aria-haspopup="dialog" onClick={() => open(run.id)}>{t('catalogueSource.reviewFields')}</button></div>;
   if (run.status === 'FAILED' || run.status === 'CANCELLED') return <div className="data-import-result is-error"><strong>{t('catalogueSource.runFailed')}</strong><span>{t('catalogueSource.runFailedHint')}</span></div>;
   return <div className="data-import-result is-working" aria-live="polite"><strong>{t('catalogueSource.recognizing')}</strong><span>{t('catalogueSource.recognizingSteps')}</span></div>;
 }

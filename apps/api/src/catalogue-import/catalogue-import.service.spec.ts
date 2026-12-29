@@ -392,6 +392,15 @@ describe('CatalogueImportService', () => {
     } });
     const status = await service.status(tenantId, run.id);
     expect(status.headers).toEqual(headers);
+    await expect(service.reviewSamples(otherTenantId, run.id)).rejects.toThrow('not found');
+    const samples = await service.reviewSamples(tenantId, run.id);
+    expect(samples).toEqual([
+      { source: '[a] name', kind: 'text', value: 'Luna' },
+      { source: '[b] sku', kind: 'text', value: 'LUNA-1' },
+      { source: '[c] price', kind: 'text', value: '10' },
+      { source: '[d] price', kind: 'text', value: '12' },
+      { source: '[e] photo', kind: 'link' },
+    ]);
     const preview = await service.updateMapping(tenantId, ownerUserId, run.id, { columns: [
       { source: '[A] Name', target: 'name' }, { source: '[B] SKU', target: 'sku' }, { source: '[C] Price', target: 'ignore' },
       { source: '[D] Price', target: 'price' }, { source: '[E] Photo', target: 'imageUrls' },
