@@ -45,7 +45,7 @@ export function CatalogueSourceSettings({
   const [sheetName, setSheetName] = useState(current?.sheetName ?? t('catalogueSource.defaultSheet'));
   const [schedule, setSchedule] = useState<'MANUAL' | 'HOURLY' | 'DAILY'>(current?.syncSchedule ?? 'MANUAL');
   const [pending, setPending] = useState(false);
-  const [tracking, setTracking] = useState<{ id: string; previousRun: string | undefined; updatedAt: string; started: number } | null>(null);
+  const [tracking, setTracking] = useState<{ id: string; updatedAt: string; started: number } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tabs, setTabs] = useState<Array<{ sheetId: number; title: string }>>([]);
@@ -57,42 +57,62 @@ export function CatalogueSourceSettings({
 
   useEffect(() => {
     if (!tracking) return;
-    return activity.begin(t('catalogueSource.processingActivity'));
-  }, [activity.begin, t, tracking?.id]);
-
-  useEffect(() => {
-    if (!tracking) return;
+    const { id, updatedAt, started } = tracking;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let failures = 0;
+    const deadline = setTimeout(() => {
+      controller.abort();
+      clearTimeout(timer);
+      setTracking(null);
+      setMessage(t('catalogueSource.takingLong'));
+    }, Math.max(0, started + 10 * 60_000 - Date.now()));
+
     async function poll() {
+      const request = new AbortController();
+      const cancel = () => request.abort();
+      controller.signal.addEventListener('abort', cancel, { once: true });
+      const timeout = setTimeout(cancel, 15_000);
       try {
-        const response = await fetch(`/api/catalogue/sources/${tracking!.id}`, { cache: 'no-store', signal: controller.signal });
+        const response = await fetch(`/api/catalogue/sources/${id}`, { cache: 'no-store', signal: request.signal });
         if (!response.ok) throw new Error(t('catalogueSource.pollFailed'));
         const next = await response.json() as CatalogueSourceConfiguration;
         if (controller.signal.aborted) return;
-        const changed = next.updatedAt !== tracking!.updatedAt;
-        const terminal = ['COMPLETED', 'FAILED', 'MAPPING_REVIEW', 'PREVIEW_READY'].includes(next.latestRun?.status ?? '');
-        const retryPending = next.lastErrorSummary === 'RETRYABLE' || next.lastErrorSummary === 'RATE_LIMIT';
-        if (changed && ((!retryPending && next.lastErrorSummary) || (terminal && (next.latestRun?.id !== tracking!.previousRun || next.status === 'ACTIVE')))) {
-          setCurrent(next); setTracking(null); setMessage(null);
-          toast.show(next.lastErrorSummary || next.latestRun?.status === 'FAILED'
-            ? { type: 'error', title: t('catalogueSource.loadFailedTitle'), message: t('catalogueSource.loadFailedHint') }
-            : next.latestRun?.status === 'COMPLETED'
-              ? { type: 'success', title: t('catalogueSource.loadedTitle'), message: t('catalogueSource.loadedSummary', { created: formatNumber(next.latestRun.createdRows), updated: formatNumber(next.latestRun.updatedRows) }) }
-              : { type: 'warning', title: t('catalogueSource.reviewRequired') });
-          return;
+        failures = 0;
+        // The worker keeps PENDING between retries. ERROR is the final attempt,
+        // even if the underlying cause was RETRYABLE or RATE_LIMIT.
+        if (next.updatedAt !== updatedAt && next.status !== 'PENDING') {
+          setCurrent(next);
+          const run = next.latestRun;
+          const review = isReview(next);
+          const failed = !review && (next.lastErrorSummary || run?.status === 'FAILED' || next.status === 'ERROR');
+          if (review || failed || run?.status === 'COMPLETED') {
+            setTracking(null);
+            setMessage(null);
+            toast.show(failed
+              ? { type: 'error', title: t('catalogueSource.loadFailedTitle'), message: t('catalogueSource.loadFailedHint') }
+              : review
+                ? { type: 'warning', title: t('catalogueSource.reviewRequired') }
+                : { type: 'success', title: t('catalogueSource.loadedTitle'), message: t('catalogueSource.loadedSummary', { created: formatNumber(run!.createdRows), updated: formatNumber(run!.updatedRows) }) });
+            return;
+          }
         }
-        if (changed && next.latestRun?.id !== tracking!.previousRun) setCurrent(next);
       } catch {
         if (controller.signal.aborted) return;
-      }
-      if (Date.now() - tracking!.started > 10 * 60_000) {
-        setTracking(null); setMessage(t('catalogueSource.takingLong')); return;
+        if (++failures >= 3) {
+          setTracking(null);
+          setMessage(null);
+          setError(t('catalogueSource.pollFailed'));
+          return;
+        }
+      } finally {
+        clearTimeout(timeout);
+        controller.signal.removeEventListener('abort', cancel);
       }
       timer = setTimeout(() => void poll(), 2000);
     }
     timer = setTimeout(() => void poll(), 2000);
-    return () => { controller.abort(); clearTimeout(timer); };
+    return () => { controller.abort(); clearTimeout(timer); clearTimeout(deadline); };
   }, [formatNumber, t, tracking, toast]);
 
   if (role === 'MANAGER') return <HealthList sources={sources} />;
@@ -113,8 +133,7 @@ export function CatalogueSourceSettings({
       const response = await activity.run(success, () => mutatingFetch(path, init));
       const body = await response.json().catch(() => ({})) as CatalogueSourceConfiguration & { message?: string; code?: string };
       if (!response.ok) throw body;
-      setMessage(success);
-      toast.show({ type: 'success', title: success });
+      if (init.method === 'DELETE') toast.show({ type: 'success', title: success });
       return body;
     } catch (reason) {
       const text = localizeApiError(reason, t); setError(text); toast.show({ type: 'error', title: t('catalogueSource.operationFailed'), message: text });
@@ -132,14 +151,14 @@ export function CatalogueSourceSettings({
     if (result) {
       setCurrent(result);
       const queued = await mutate(`/api/catalogue/sources/${result.id}/sync`, { method: 'POST' }, t('catalogueSource.sourceConnected'));
-      if (queued) setTracking({ id: result.id, previousRun: result.latestRun?.id, updatedAt: result.updatedAt, started: Date.now() });
+      if (queued) { setMessage(null); setTracking({ id: result.id, updatedAt: result.updatedAt, started: Date.now() }); }
     }
   }
 
   async function selectSpreadsheet(selection: GooglePickerSelection) {
     setPending(true); setMessage(null); setError(null); setTabs([]);
     try {
-      const response = await activity.run(t('catalogueSource.checkingSheet'), () => fetch(`/api/integrations/google/files/${encodeURIComponent(selection.fileId)}/tabs`, { cache: 'no-store' }));
+      const response = await activity.run(t('catalogueSource.checkingSheet'), () => fetch(`/api/integrations/google/files/${encodeURIComponent(selection.fileId)}/tabs`, { cache: 'no-store', signal: AbortSignal.timeout(30_000) }));
       const body = await response.json() as { spreadsheetId?: string; tabs?: Array<{ sheetId: number; title: string }>; message?: string; code?: string };
       if (!response.ok || body.spreadsheetId !== selection.fileId || !body.tabs?.length) throw body;
       setSpreadsheet(body.spreadsheetId);
@@ -174,20 +193,34 @@ export function CatalogueSourceSettings({
   return <section className={`catalogue-source-settings data-task-card ${embedded ? 'is-embedded' : ''}`} {...(embedded ? { 'aria-label': t('catalogueSource.title') } : { 'aria-labelledby': 'catalogue-source-title' })}>
     {!embedded && <div className="catalogue-source-heading"><div><h2 id="catalogue-source-title">{t('catalogueSource.title')}</h2><p>{t('catalogueSource.description')}</p></div>{current && <span className={`catalogue-status ${current.status === 'ACTIVE' ? 'is-active' : ''}`}>{statusLabel(t, current.status)}</span>}</div>}
     {!googleConnected && <p className="settings-step-notice">{t('catalogueSource.googleAccess')}</p>}
-    <div className="data-source-actions"><GooglePickerButton label={t('catalogueSource.chooseGoogle')} connected={googleConnected} intent="catalogue" autoOpen={autoOpenPicker} disabled={pending} onSelected={(selection) => void selectSpreadsheet(selection)} /><span>{t('catalogueSource.or')}</span><button className="secondary-button settings-control settings-control-secondary" disabled={pending} type="button" onClick={() => fileInput.current?.click()}>{t('catalogueSource.uploadFile')}</button><input ref={fileInput} aria-hidden="true" tabIndex={-1} className="sr-only" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void uploadFile(event.target.files?.[0])} /></div>
+    <div className="data-source-actions"><GooglePickerButton label={t('catalogueSource.chooseGoogle')} connected={googleConnected} intent="catalogue" autoOpen={autoOpenPicker} disabled={pending || Boolean(tracking)} onSelected={(selection) => void selectSpreadsheet(selection)} /><span>{t('catalogueSource.or')}</span><button className="secondary-button settings-control settings-control-secondary" disabled={pending || Boolean(tracking)} type="button" onClick={() => fileInput.current?.click()}>{t('catalogueSource.uploadFile')}</button><input ref={fileInput} aria-hidden="true" tabIndex={-1} className="sr-only" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void uploadFile(event.target.files?.[0])} /></div>
     {spreadsheet && <div className="data-selection-summary"><span>{t('catalogueSource.productSource')}</span><strong>{displayName}</strong></div>}
-    {tabs.length > 1 && <label className="data-tab-choice"><span>{t('catalogueSource.productTab')}</span><select aria-label={t('catalogueSource.googleTab')} value={sheetName} onChange={(event) => setSheetName(event.target.value)}>{tabs.map((tab) => <option key={tab.sheetId} value={tab.title}>{tab.title}</option>)}</select></label>}
-    {spreadsheet && <div className="data-import-status-slot">{tracking ? <div className="data-import-result is-working" role="status" aria-busy="true"><strong>{sourceAnalysisStage(t, current?.latestRun?.status)}</strong><span>{t('catalogueSource.resultAutomatic')}</span></div> : current?.spreadsheetId === spreadsheet && current?.sheetName === sheetName && current.lastErrorSummary ? <SourceErrorState code={current.lastErrorSummary} /> : current?.spreadsheetId === spreadsheet && current?.sheetName === sheetName && current.latestRun ? <ImportRunState run={current.latestRun} /> : null}</div>}
+    {tabs.length > 1 && <label className="data-tab-choice"><span>{t('catalogueSource.productTab')}</span><select aria-label={t('catalogueSource.googleTab')} value={sheetName} disabled={Boolean(tracking) || pending} onChange={(event) => setSheetName(event.target.value)}>{tabs.map((tab) => <option key={tab.sheetId} value={tab.title}>{tab.title}</option>)}</select></label>}
+    {spreadsheet && <div className="data-import-status-slot">{tracking ? <div className="data-import-result is-working" role="status" aria-busy="true"><strong>{sourceAnalysisStage(t, current?.latestRun?.status)}</strong><span>{t('catalogueSource.resultAutomatic')}</span></div> : current?.spreadsheetId === spreadsheet && current.sheetName === sheetName ? <SourceResult source={current} /> : null}</div>}
     <div className="catalogue-source-actions">
-      {spreadsheet && <LoadingButton className="settings-control settings-control-primary" pending={pending} pendingLabel={t('catalogueSource.loading')} disabled={!displayName.trim() || !sheetName.trim()} onClick={() => void save()} type="button">{t('catalogueSource.uploadProducts')}</LoadingButton>}
-      {current && <LoadingButton className="text-button settings-control settings-control-secondary" pending={pending} pendingLabel={t('catalogueSource.replacing')} onClick={() => void remove()} type="button">{t('catalogueSource.replaceSource')}</LoadingButton>}
+      {spreadsheet && <LoadingButton className="settings-control settings-control-primary" pending={pending} pendingLabel={t('catalogueSource.loading')} disabled={Boolean(tracking) || !displayName.trim() || !sheetName.trim()} onClick={() => void save()} type="button">{t('catalogueSource.uploadProducts')}</LoadingButton>}
+      {current && <LoadingButton className="text-button settings-control settings-control-secondary" pending={pending} disabled={Boolean(tracking)} pendingLabel={t('catalogueSource.replacing')} onClick={() => void remove()} type="button">{t('catalogueSource.replaceSource')}</LoadingButton>}
     </div>
     {message && <p className="save-success">{message}</p>}{error && <p className="save-error" role="alert">{error}</p>}
   </section>;
 }
 
+function isReview(source: CatalogueSourceConfiguration) {
+  return (source.latestRun?.status === 'MAPPING_REVIEW' || source.latestRun?.status === 'PREVIEW_READY')
+    && (!source.lastErrorSummary || ['ANALYSIS_REVIEW', 'STRUCTURE_CHANGED', 'MISSING_REQUIRED_COLUMNS'].includes(source.lastErrorSummary));
+}
+
+function SourceResult({ source }: { source: CatalogueSourceConfiguration }) {
+  const { t } = useI18n();
+  if (isReview(source) && source.latestRun) return <ImportRunState run={source.latestRun} />;
+  if (source.lastErrorSummary) return <SourceErrorState code={source.lastErrorSummary} />;
+  if (source.status === 'PENDING') return <div role="status" className="data-import-result is-working">{t('catalogueSource.processingActivity')}</div>;
+  return source.latestRun ? <ImportRunState run={source.latestRun} /> : null;
+}
+
 function SourceErrorState({ code }: { code: string }) {
   const { t } = useI18n();
+  if (code === 'RETRYABLE' || code === 'RATE_LIMIT') return <div className="data-import-result is-error" role="alert"><strong>{t('catalogueSource.loadFailedTitle')}</strong><span>{t('catalogueSource.retryHint')}</span></div>;
   if (code === 'TABLE_HEADER_INVALID') return <div className="data-import-result is-error" role="alert"><strong>{t('catalogueSource.emptySheetTitle')}</strong><span>{t('catalogueSource.emptySheetHint')}</span></div>;
   if (code === 'TABLE_CELL_LIMIT') return <div className="data-import-result is-error" role="alert"><strong>{t('catalogueSource.cellLimitTitle')}</strong><span>{t('catalogueSource.cellLimitHint')}</span></div>;
   if (code === 'TABLE_COLUMN_LIMIT') return <div className="data-import-result is-error" role="alert"><strong>{t('catalogueSource.columnLimitTitle')}</strong><span>{t('catalogueSource.columnLimitHint')}</span></div>;

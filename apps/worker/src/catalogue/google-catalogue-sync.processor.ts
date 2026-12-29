@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { catalogueStructurePlanSchema, type AmbiguousRowClassification, type CatalogueStructurePlan, type CatalogueTargetField, type RawCatalogueMatrix, type TableStructureProposal } from '@autosale/contracts';
 import { assertTenantAcceptingMutations, type AiUsageContext, CatalogueImportLeaseLostError, CatalogueSkuOwnershipError, importCatalogueTable, type CatalogueImportCounts, type PrismaClient, TenantLifecycleFrozenError, withTenantTransaction } from '@autosale/database';
-import { GoogleOAuthAccessError, GoogleSheetsReadError, GoogleSheetsTableValidationError, googleSheetsStructureFingerprint, type GoogleSheetsAdapter, type GoogleSheetsCell, type ObjectStorage } from '@autosale/integrations';
+import { GoogleOAuthAccessError, GoogleSheetsReadError, GoogleSheetsTableValidationError, googleSheetReviewTable, googleSheetsStructureFingerprint, type GoogleSheetsAdapter, type GoogleSheetsCell, type ObjectStorage } from '@autosale/integrations';
 import { buildCatalogueStructureProfile } from './catalogue-table-profiler.js';
 import { applyAmbiguousDecisions, normalizeCatalogueRows, type ClassifiedCatalogueRow } from './catalogue-row-classifier.js';
-import type { TableStructureSuggestion } from './openai-table-structure-analyzer.js';
+import { AmbiguousRowProviderError, AmbiguousRowResponseError } from './openai-ambiguous-row-classifier.js';
+import { TableStructureProviderError, TableStructureResponseError, type TableStructureSuggestion } from './openai-table-structure-analyzer.js';
 
 type MappingColumn = { source: string; target: CatalogueTargetField };
 type TableImporter = { importTable(input: {
@@ -93,13 +94,24 @@ export class GoogleCatalogueSyncProcessor {
       if (!sheets) throw new GoogleOAuthAccessError();
       if (this.hybrid) {
         const matrix = await sheets.readMatrix({ spreadsheetId: source.spreadsheetId, sheetName: source.sheetName, maxRows: 5_000 });
-        const prepared = await this.prepareHybridTable(input, matrix, source.createdByUserId, leaseId, assertCanDispatch);
-        table = prepared.table;
-        if (!prepared.confident) {
-          const reviewKey = `catalogue/${input.tenantId}/${input.sourceId}/google/${matrix.revision}.json`;
-          await this.storage.put({ key: reviewKey, contentType: SNAPSHOT_CONTENT_TYPE, body: Buffer.from(JSON.stringify(table)) });
-          return await this.pauseForReview(input, table, reviewKey, googleSheetsStructureFingerprint(table.headers), leaseWhere, 'STRUCTURE_CHANGED');
+        let prepared;
+        try {
+          prepared = await this.prepareHybridTable(input, matrix, source.createdByUserId, leaseId, assertCanDispatch);
+        } catch (error) {
+          if (!(error instanceof TableStructureResponseError || error instanceof TableStructureProviderError
+            || error instanceof AmbiguousRowProviderError || error instanceof AmbiguousRowResponseError)) throw error;
         }
+        if (!prepared?.confident) {
+          // Preserve the original columns (including unmapped photos) for owner review.
+          // Do not requeue an invalid analysis or import a partial classification.
+          table = googleSheetReviewTable(matrix);
+          const reviewKey = `catalogue/${input.tenantId}/${input.sourceId}/google/${matrix.revision}-review.json`;
+          await heartbeat.assertOwned();
+          await this.storage.put({ key: reviewKey, contentType: SNAPSHOT_CONTENT_TYPE, body: Buffer.from(JSON.stringify(table)) });
+          await heartbeat.assertOwned();
+          return await this.pauseForReview(input, table, reviewKey, googleSheetsStructureFingerprint(table.headers), leaseWhere, 'ANALYSIS_REVIEW');
+        }
+        table = prepared.table;
       } else {
         table = await sheets.readTable({ spreadsheetId: source.spreadsheetId, sheetName: source.sheetName, maxRows: 5_000 });
       }
@@ -169,7 +181,7 @@ export class GoogleCatalogueSyncProcessor {
       ? await withTenantTransaction(this.prisma, input.tenantId, (transaction) => transaction.product.count({ where: { tenantId: input.tenantId, sourceId: input.sourceId } })) === 0
       : false;
     if (existing?.status === 'COMPLETED' && existing.failedRows === 0 && !completedSourceWasCleared) {
-      await this.releaseLease(leaseWhere, source.syncSchedule);
+      await this.releaseLease(leaseWhere, source.syncSchedule, 'ACTIVE');
       return { status: 'NOOP' as const, revision: table.revision, runId: existing.id };
     }
     if (existing?.status === 'MAPPING_REVIEW') {
@@ -177,7 +189,7 @@ export class GoogleCatalogueSyncProcessor {
         where: { id: existing.id, tenantId: input.tenantId, status: 'MAPPING_REVIEW' },
         data: { sourceSyncVersion: syncVersion, snapshotObjectKey, sourceHeaders: table.headers, totalRows: table.rows.length },
       }));
-      await this.releaseLease(leaseWhere, source.syncSchedule);
+      await this.releaseLease(leaseWhere, source.syncSchedule, 'PAUSED');
       return { status: 'MAPPING_REVIEW' as const, revision: table.revision, runId: existing.id };
     }
     if (existing?.status === 'PREVIEW_READY') {
@@ -185,7 +197,7 @@ export class GoogleCatalogueSyncProcessor {
         where: { id: existing.id, tenantId: input.tenantId, status: 'PREVIEW_READY' },
         data: { sourceSyncVersion: syncVersion, snapshotObjectKey, sourceHeaders: table.headers, totalRows: table.rows.length },
       }));
-      await this.releaseLease(leaseWhere, source.syncSchedule);
+      await this.releaseLease(leaseWhere, source.syncSchedule, 'PAUSED');
       return { status: 'PREVIEW_READY' as const, revision: table.revision, runId: existing.id };
     }
     if (existing?.status === 'PROCESSING' && existing.startedAt && existing.startedAt.getTime() > now.getTime() - STALE_PROCESSING_MS) {
@@ -296,7 +308,10 @@ export class GoogleCatalogueSyncProcessor {
     const decisions = local.ambiguous.length ? await this.hybrid!.ambiguousRows.classify(local.ambiguous, { tenantId: input.tenantId, operationId, purpose: 'CATALOGUE_ROW_CLASSIFICATION' }, assertCanDispatch) : [];
     const normalized = applyAmbiguousDecisions(local, decisions);
     const sourceRowNumbers = normalized.products.map((row) => row.sourceRowNumber);
-    const confident = proposal.structureConfidence >= 0.9
+    const photoColumn = proposal.columns.find(column => column.target === 'imageUrls')?.index;
+    const hasUnmappedDriveLink = matrix.rows.some(row => row.cells.some((cell, index) =>
+      index !== photoColumn && typeof cell === 'string' && /^https?:\/\/drive\.google\.com\//i.test(cell.trim())));
+    const confident = !hasUnmappedDriveLink && proposal.structureConfidence >= 0.9
       && proposal.columns.filter((column) => column.target !== 'ignore').every((column) => column.confidence >= 0.9)
       && decisions.every((decision) => decision.confidence >= 0.9)
       && sourceRowNumbers.length > 0;
@@ -374,14 +389,15 @@ export class GoogleCatalogueSyncProcessor {
 
   private async pauseForReview(
     input: { tenantId: string; sourceId: string }, table: { headers: string[]; rows: unknown[][]; revision: string }, snapshotObjectKey: string,
-    fingerprint: string, leaseWhere: LeaseWhere, reason: 'STRUCTURE_CHANGED' | 'MISSING_REQUIRED_COLUMNS',
+    fingerprint: string, leaseWhere: LeaseWhere, reason: 'STRUCTURE_CHANGED' | 'MISSING_REQUIRED_COLUMNS' | 'ANALYSIS_REVIEW',
   ) {
-    const idempotencyKey = `google:${input.sourceId}:${table.revision}:review`;
+    const status = reason === 'ANALYSIS_REVIEW' ? 'MAPPING_REVIEW' : 'UPLOADED';
+    const idempotencyKey = `google:${input.sourceId}:${table.revision}:${reason === 'ANALYSIS_REVIEW' ? 'manual' : 'review'}`;
     const existing = await withTenantTransaction(this.prisma, input.tenantId, (transaction) => transaction.catalogueImportRun.findUnique({
       where: { tenantId_idempotencyKey: { tenantId: input.tenantId, idempotencyKey } }, select: { id: true, status: true },
     }));
     const run = existing ?? await withTenantTransaction(this.prisma, input.tenantId, (transaction) => transaction.catalogueImportRun.create({ data: {
-      tenantId: input.tenantId, sourceId: input.sourceId, mappingId: null, status: 'UPLOADED', idempotencyKey,
+      tenantId: input.tenantId, sourceId: input.sourceId, mappingId: null, status, idempotencyKey,
       sourceRevision: table.revision, sourceHeaders: table.headers, snapshotObjectKey, sourceSyncVersion: leaseWhere.syncVersion,
       totalRows: table.rows.length, rowErrors: [{ errors: [reason] }],
     } }));
@@ -390,7 +406,7 @@ export class GoogleCatalogueSyncProcessor {
         where: { id: existing.id, tenantId: input.tenantId, status: { in: ['UPLOADED', 'MAPPING_REVIEW'] } },
         data: {
           sourceRevision: table.revision, sourceHeaders: table.headers, snapshotObjectKey, sourceSyncVersion: leaseWhere.syncVersion,
-          totalRows: table.rows.length, rowErrors: [{ errors: [reason] }], status: 'UPLOADED', completedAt: null,
+          totalRows: table.rows.length, rowErrors: [{ errors: [reason] }], status, completedAt: null,
         },
       }));
     }
@@ -400,9 +416,10 @@ export class GoogleCatalogueSyncProcessor {
     return { status: 'MAPPING_REVIEW' as const, revision: table.revision, runId: run.id, reason };
   }
 
-  private async releaseLease(leaseWhere: LeaseWhere, schedule: string | null) {
+  private async releaseLease(leaseWhere: LeaseWhere, schedule: string | null, status?: 'ACTIVE' | 'PAUSED') {
     await withTenantTransaction(this.prisma, leaseWhere.tenantId, (transaction) => transaction.catalogueSource.updateMany({ where: leaseWhere, data: {
-      nextSyncAt: nextSyncAt(schedule), syncLeaseId: null, syncLeaseExpiresAt: null,
+      ...(status ? { status, lastErrorSummary: null } : {}),
+      nextSyncAt: status === 'PAUSED' ? null : nextSyncAt(schedule), syncLeaseId: null, syncLeaseExpiresAt: null,
     } }));
   }
 }

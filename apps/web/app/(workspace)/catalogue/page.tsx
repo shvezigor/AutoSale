@@ -38,7 +38,7 @@ export default async function CataloguePage({ searchParams }: CataloguePageProps
     const reviewResponse = await authenticatedApiFetch(`/api/catalogue/imports/${reviewId}`);
     if (reviewResponse.ok) {
       const candidate = await reviewResponse.json() as { id?: string; status?: string; headers?: unknown };
-      if (candidate.id === reviewId && candidate.status === 'MAPPING_REVIEW' && Array.isArray(candidate.headers) && candidate.headers.every((header) => typeof header === 'string')) review = { id: reviewId, headers: candidate.headers as string[] };
+      if (candidate.id === reviewId && (candidate.status === 'MAPPING_REVIEW' || candidate.status === 'PREVIEW_READY') && Array.isArray(candidate.headers) && candidate.headers.every((header) => typeof header === 'string')) review = { id: reviewId, headers: candidate.headers as string[] };
     }
   }
 

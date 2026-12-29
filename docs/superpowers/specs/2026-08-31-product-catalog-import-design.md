@@ -238,3 +238,8 @@ Implementation should proceed in vertical increments:
 5. Add saved mappings, structural fingerprints, scheduled synchronization, reports, and safe retry.
 6. Connect imported catalogue candidates to recognition evaluations and complete end-to-end acceptance.
 
+### Google product photos and import feedback (29 December 2026)
+
+The hybrid Google reader requests effective cell values and merge ranges together. It expands a single-column vertical merge only inside its bounds on otherwise populated rows. Ordinary blanks, empty spacers and horizontal headings do not inherit values. Map the photo column to imageUrls to store URL strings, including Drive sharing links. This does not copy files, test their permissions or extract embedded images.
+
+Settings shows progress inline. A final error allows a retry even if the underlying provider classified it as retryable. A request timeout, three consecutive failed status checks or the ten-minute tracking limit must leave a usable page. Stopping local tracking does not cancel a running job. Verify with a staged Google source and a disposable database, including a mapping preview, confirmation and the persisted photo URL.

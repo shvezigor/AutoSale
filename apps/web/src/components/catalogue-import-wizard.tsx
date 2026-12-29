@@ -43,7 +43,7 @@ export function CatalogueImportWizard({ session, reviewRuns = [], initialReview 
       if (!response.ok) throw new Error('status unavailable');
       const status = await response.json() as Status;
       setImportStatus(status);
-      if (status.status === 'MAPPING_REVIEW') {
+      if (status.status === 'MAPPING_REVIEW' || status.status === 'PREVIEW_READY') {
         const availableHeaders = status.headers?.length ? status.headers : fallbackHeaders;
         const proposed = status.mapping?.columns ?? availableHeaders.map((source) => ({ source, target: 'ignore' as const }));
         setColumns(proposed);

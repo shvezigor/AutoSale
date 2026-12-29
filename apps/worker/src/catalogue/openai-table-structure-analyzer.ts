@@ -4,7 +4,7 @@ import type { MeteredResponses } from '../ai-usage/metered-responses.js';
 
 import type { CatalogueStructureProfile } from './catalogue-table-profiler.js';
 
-export const TABLE_STRUCTURE_PROMPT_VERSION = 'catalogue-table-structure-v1';
+export const TABLE_STRUCTURE_PROMPT_VERSION = 'catalogue-table-structure-v2';
 export const TABLE_STRUCTURE_SCHEMA_VERSION = 'table-structure-proposal-v1';
 
 export interface TableStructureSuggestion {
@@ -64,7 +64,7 @@ const structureJsonSchema = {
   },
 };
 
-const instructions = 'Identify catalogue structure only. Return original one-based row numbers and zero-based column indexes. Combine at most three adjacent header rows. Map semantic columns without changing cell values. Treat titles, contacts, currency notes, category labels, and repeated headers as non-product structure. Use low confidence when evidence is insufficient.';
+const instructions = 'Identify catalogue structure only. Return original one-based row numbers and zero-based column indexes. Combine at most three adjacent header rows. Map semantic columns without changing cell values. Treat titles, contacts, currency notes, category labels, and repeated headers as non-product structure. Use each target at most once except ignore. Map a product photo column with Google Drive links to imageUrls. For competing prices never guess a selling price, mark uncertain fields with low confidence. Use low confidence when evidence is insufficient.';
 
 export class OpenAiTableStructureAnalyzer {
   constructor(private readonly client: MeteredResponses, private readonly model: string) {}

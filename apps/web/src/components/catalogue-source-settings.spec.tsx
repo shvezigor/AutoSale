@@ -109,14 +109,14 @@ describe('CatalogueSourceSettings', () => {
     expect(screen.getByText('Додано: 234 · оновлено: 0 · пропущено: 0')).toBeInTheDocument();
   });
 
-  it('keeps polling after a retryable Google read failure until the queued retry succeeds', async () => {
+  it('keeps polling while the worker has a scheduled retry', async () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           ...configuration,
-          status: 'ERROR',
-          lastErrorSummary: 'RETRYABLE',
+          status: 'PENDING',
+          lastErrorSummary: null,
           updatedAt: '2026-09-05T12:00:00Z',
           latestRun: null,
         }),
@@ -140,6 +140,29 @@ describe('CatalogueSourceSettings', () => {
     expect(screen.getByText('Додано: 0 · оновлено: 46 · пропущено: 0')).toBeInTheDocument();
     expect(screen.queryByText('Не вдалося завантажити товари')).not.toBeInTheDocument();
   }, 8000);
+
+  it('ends a failed sync even if Google failure is retryable and does not block navigation', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({
+      ...configuration, status: 'ERROR', lastErrorSummary: 'RETRYABLE', updatedAt: '2026-12-29T12:00:00Z', latestRun: null,
+    }) }));
+    mutatingFetch.mockResolvedValueOnce({ ok: true, json: async () => configuration }).mockResolvedValueOnce({ ok: true, json: async () => ({ queued: true }) });
+    render(<CatalogueSourceSettings role="OWNER" sources={[source]} configurations={[configuration]} />);
+    const submit = screen.getByRole('button', { name: 'Завантажити товари' });
+    fireEvent.click(submit);
+    await screen.findByText('Читаємо таблицю');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(submit).toBeDisabled();
+    await screen.findByText(/Спроби завершено/, {}, { timeout: 4000 });
+    expect(submit).toBeEnabled();
+  });
+
+  it('shows manual mapping when the paused source also has a review reason', () => {
+    render(<CatalogueSourceSettings role="OWNER" sources={[source]} configurations={[{
+      ...configuration, status: 'PAUSED', lastErrorSummary: 'ANALYSIS_REVIEW',
+      latestRun: { id: 'review-id', status: 'MAPPING_REVIEW', createdRows: 0, updatedRows: 0, skippedRows: 0, failedRows: 0 },
+    }]} />);
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/catalogue?review=review-id');
+  });
 
   it('shows the current source error instead of a stale completed import', () => {
     render(<CatalogueSourceSettings role="OWNER" sources={[{ ...source, status: 'PAUSED', lastErrorSummary: 'TABLE_COLUMN_LIMIT' }]} configurations={[{

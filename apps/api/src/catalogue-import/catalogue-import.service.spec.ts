@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import { createPrismaClient, Prisma, type PrismaClient } from '@autosale/database';
@@ -12,28 +12,6 @@ import { CatalogueImportService } from './catalogue-import.service.js';
 
 const ownerUserId = '11111111-1111-4111-8111-111111111111';
 const otherOwnerUserId = '22222222-2222-4222-8222-222222222222';
-
-const migrationNames = [
-  '20260826090000_init_webhook_events',
-  '20260826123000_conversations_messages',
-  '20260826203000_ai_order_recognition',
-  '20260826210000_product_catalog',
-  '20260826213000_order_audit',
-  '20260827070000_google_sheets_destination',
-  '20260827110000_order_exports',
-  '20260827110500_order_export_destination_fk',
-  '20260827160000_self_hosted_auth',
-  '20260827170000_tenant_access_status',
-  '20260827230000_instagram_connections',
-  '20260828_meta_instagram_oauth',
-  '20260828150000_instagram_oauth_attempt_guard',
-  '20260829120000_instagram_credential_cleanup_queue',
-  '20260831090000_catalogue_import',
-  '20260831091500_catalogue_tenant_relations',
-  '20260831100000_catalogue_source_object_key',
-  '20260901090000_catalogue_mapping_leases',
-  '20260901120000_catalogue_sync_fencing',
-];
 
 class MemoryStorage implements ObjectStorage {
   readonly objects = new Map<string, { body: Uint8Array; contentType: string }>();
@@ -71,8 +49,11 @@ describe('CatalogueImportService', () => {
     container = await new PostgreSqlContainer('postgres:17.6-alpine').start();
     const connectionString = container.getConnectionUri();
     const pool = new pg.Pool({ connectionString });
+    const migrations = resolve(process.cwd(), '../../packages/database/prisma/migrations');
+    const migrationNames = (await readdir(migrations, { withFileTypes: true }))
+      .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
     for (const migrationName of migrationNames) {
-      const sql = await readFile(resolve(process.cwd(), `../../packages/database/prisma/migrations/${migrationName}/migration.sql`), 'utf8');
+      const sql = await readFile(resolve(migrations, migrationName, 'migration.sql'), 'utf8');
       await pool.query(sql);
     }
     await pool.end();
@@ -94,7 +75,7 @@ describe('CatalogueImportService', () => {
   afterAll(async () => {
     await prisma?.$disconnect();
     await container?.stop();
-  });
+  }, 60_000);
 
   it('previews required fields, duplicate SKU row numbers, locale numbers, aliases, and partial counts without mutating products', async () => {
     await prisma.product.create({
@@ -390,6 +371,34 @@ describe('CatalogueImportService', () => {
 
     expect(await prisma.catalogueImportRun.findUniqueOrThrow({ where: { id: uploaded.id }, select: { status: true, mappingId: true } }))
       .toEqual({ status: 'UPLOADED', mappingId: null });
+  });
+
+  it('confirms a manually reviewed Google sheet with repeated price labels and Drive photos', async () => {
+    const source = await prisma.catalogueSource.create({ data: {
+      tenantId, type: 'GOOGLE_SHEETS', displayName: 'Manual', status: 'PAUSED', lastErrorSummary: 'ANALYSIS_REVIEW',
+      spreadsheetId: 'sheet-id', sheetName: 'Products', syncSchedule: 'MANUAL',
+    } });
+    const snapshotObjectKey = 'fixture/manual-review.json';
+    const photo = 'https://drive.google.com/file/d/fixture-file/view?usp=sharing';
+    const headers = ['[A] Name', '[B] SKU', '[C] Price', '[D] Price', '[E] Photo'];
+    await storage.put({
+      key: snapshotObjectKey, contentType: 'application/vnd.autosale.catalogue-table+json',
+      body: Buffer.from(JSON.stringify({ headers, rows: [['Luna', 'LUNA-1', 10, 12, photo]], sourceRowNumbers: [17] })),
+    });
+    const run = await prisma.catalogueImportRun.create({ data: {
+      tenantId, sourceId: source.id, status: 'MAPPING_REVIEW', idempotencyKey: 'google:fixture:manual',
+      sourceRevision: 'manual', sourceHeaders: headers, snapshotObjectKey, sourceSyncVersion: source.syncVersion, totalRows: 1,
+    } });
+    const status = await service.status(tenantId, run.id);
+    expect(status.headers).toEqual(headers);
+    const preview = await service.updateMapping(tenantId, ownerUserId, run.id, { columns: [
+      { source: '[A] Name', target: 'name' }, { source: '[B] SKU', target: 'sku' }, { source: '[C] Price', target: 'ignore' },
+      { source: '[D] Price', target: 'price' }, { source: '[E] Photo', target: 'imageUrls' },
+    ] });
+    expect(preview.rows[0]?.product).toMatchObject({ price: 12, imageUrls: [photo] });
+    expect(await prisma.product.count()).toBe(0);
+    await expect(service.confirm(tenantId, ownerUserId, run.id)).resolves.toMatchObject({ status: 'COMPLETED', createdRows: 1 });
+    expect(await prisma.product.findFirst({ where: { tenantId, sku: 'LUNA-1' } })).toMatchObject({ imageUrls: [photo] });
   });
 
   it('lets an owner review, preview, and confirm a server-side Google snapshot without exposing rows in status', async () => {

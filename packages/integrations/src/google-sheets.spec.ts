@@ -1,19 +1,34 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { GoogleSheetsAdapter, GoogleSheetsReadError, GoogleSheetsTableValidationError } from './google-sheets.js';
+import { GoogleSheetsAdapter, googleSheetReviewTable, GoogleSheetsReadError, GoogleSheetsTableValidationError } from './google-sheets.js';
 import { GoogleOAuthAccessError } from './google-oauth-token-provider.js';
 
 describe('GoogleSheetsAdapter', () => {
+  it('uses only vertical merges on populated rows and keeps Drive links and original row numbers', async () => {
+    const link = 'https://drive.google.com/file/d/TEST/view?usp=sharing';
+    const rowData = [['Name','SKU','Photo','Photo'],['Demo','A'],[null,'B',link],[],[null,'C'],[null,'D']]
+      .map(row => ({ values: row.map(value => value ? { effectiveValue: { stringValue: value } } : {}) }));
+    const fetchFn = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ sheets: [{ data: [{ rowData }], merges: [
+      { startRowIndex: 1, endRowIndex: 5, endColumnIndex: 1 },
+      { startRowIndex: 1, endRowIndex: 2, startColumnIndex: 1, endColumnIndex: 3 },
+    ] }] }) });
+    const matrix = await new GoogleSheetsAdapter({getAccessToken: async () => 'token'}, fetchFn)
+      .readMatrix({ spreadsheetId: 'file', sheetName: 'Demo', maxRows: 6 });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn.mock.calls[0]?.[0]).toContain('fields=sheets(merges');
+    expect(matrix.rows.map(row => row.cells)).toEqual([['Name','SKU','Photo','Photo'],['Demo','A'],['Demo','B',link],[],['Demo','C'],[null,'D']]);
+    expect(googleSheetReviewTable(matrix)).toMatchObject({ headers: ['[A] Name','[B] SKU','[C] Photo','[D] Photo'], sourceRowNumbers: [2,3,4,5,6] });
+  });
   it('reads a raw matrix without choosing headers or compacting sparse coordinates', async () => {
     const fetchFn = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => ({ values: [
+      json: async () => ({ sheets: [{ data: [{ rowData: [
         ['Прайс постачальника'],
         [],
         [null, null, 'Назва', null, 'Ціна'],
         [null, null, 'Сукня', null, 1200],
-      ] }),
+      ].map(row => ({ values: row.map(value => ({ effectiveValue: typeof value === 'number' ? { numberValue: value } : { stringValue: value } })) })) }] }] }),
     });
     const adapter = new GoogleSheetsAdapter({ getAccessToken: async () => 'token' }, fetchFn);
 

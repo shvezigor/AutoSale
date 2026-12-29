@@ -58,6 +58,21 @@ describe('catalogue import PostgreSQL lease fencing', () => {
     await container?.stop();
   });
 
+  it('stores the original Drive photo link from a manually mapped Google column', async () => {
+    const photo = 'https://drive.google.com/file/d/fixture-file/view?usp=sharing';
+    const result = await importCatalogueTable(prisma, {
+      tenantId, sourceId, ownershipPolicy: 'FENCE_CROSS_SOURCE', transformSettings: null,
+      mapping: [{ source: '[A] Name', target: 'name' }, { source: '[B] SKU', target: 'sku' },
+        { source: '[F] Photo', target: 'imageUrls' }],
+      headers: ['[A] Name', '[B] SKU', '[F] Photo'], rows: [['Luna', 'LUNA-1', photo]],
+      sourceRowNumbers: [17], lease: { id: originalLeaseId, syncVersion: 7, ttlMs: 300_000 },
+    });
+    expect(result).toMatchObject({ createdRows: 1, failedRows: 0 });
+    expect((await pool.query('SELECT sku, image_urls FROM products')).rows).toEqual([
+      { sku: 'LUNA-1', image_urls: [photo] },
+    ]);
+  });
+
   it('keeps the source heartbeat renewable while the atomic product transaction is open', async () => {
     const blocker = await pool.connect();
     await blocker.query('SELECT pg_advisory_lock($1)', [productWriteLock]);

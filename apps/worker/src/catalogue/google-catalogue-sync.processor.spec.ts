@@ -7,6 +7,7 @@ vi.mock('@autosale/database', async (importOriginal) => ({
   withTenantTransaction: async <T>(prisma: unknown, _tenantId: string, operation: (transaction: unknown) => Promise<T>) => operation(prisma),
 }));
 
+import { TableStructureResponseError } from './openai-table-structure-analyzer.js';
 import { GoogleCatalogueSyncProcessor } from './google-catalogue-sync.processor.js';
 
 type ProcessorImporter = NonNullable<ConstructorParameters<typeof GoogleCatalogueSyncProcessor>[3]>;
@@ -219,6 +220,27 @@ describe('GoogleCatalogueSyncProcessor', () => {
     expect(prisma.catalogueSource.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'PAUSED' }) }));
   });
 
+  it('opens manual review without retries or lost photo columns after invalid structure analysis', async () => {
+    const link = 'https://drive.google.com/file/d/EXAMPLE/view';
+    const matrix = { revision: 'fictional', rows: [
+      { rowNumber: 1, cells: ['Name', 'SKU', 'Price', 'Price', 'Photo'] },
+      { rowNumber: 2, cells: ['Demo', 'ABC', 45, 30, link] },
+    ] };
+    const processor = new GoogleCatalogueSyncProcessor(prisma as never, { readMatrix: vi.fn().mockResolvedValue(matrix) } as never,
+      storage, importer, undefined, notifications, {
+        structureAnalyzer: { analyze: vi.fn().mockRejectedValue(new TableStructureResponseError()) },
+        ambiguousRows: { classify: vi.fn() },
+      });
+    await expect(processor.process({ tenantId, sourceId, finalAttempt: false })).resolves.toMatchObject({ status: 'MAPPING_REVIEW' });
+    expect(prisma.catalogueImportRun.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      status: 'MAPPING_REVIEW', sourceHeaders: ['[A] Name','[B] SKU','[C] Price','[D] Price','[E] Photo'],
+    }) });
+    expect(JSON.parse(Buffer.from(vi.mocked(storage.put).mock.calls[0]![0].body).toString())).toMatchObject({
+      rows: [['Demo','ABC',45,30,link]], sourceRowNumbers: [2],
+    });
+    expect(importer.importTable).not.toHaveBeenCalled();
+  });
+
   it('resolves tenant OAuth credentials for every synchronization without putting tokens in job data', async () => {
     prisma.catalogueSource.findFirst.mockResolvedValue({
       ...source, credentialRef: 'connection-a', syncVersion: 1, syncSchedule: 'MANUAL', syncLeaseId: null, syncLeaseExpiresAt: null,
@@ -249,6 +271,9 @@ describe('GoogleCatalogueSyncProcessor', () => {
     await expect(processor.process({ tenantId, sourceId })).resolves.toMatchObject({ status: 'NOOP', revision: 'revision-1' });
     expect(importer.importTable).not.toHaveBeenCalled();
     expect(prisma.catalogueImportRun.create).not.toHaveBeenCalled();
+    expect(prisma.catalogueSource.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ status: 'ACTIVE', syncLeaseId: null }),
+    }));
   });
 
   it('reimports a completed revision after its source products were cleared', async () => {
@@ -275,6 +300,9 @@ describe('GoogleCatalogueSyncProcessor', () => {
     await expect(processor.process({ tenantId, sourceId })).resolves.toMatchObject({ status: 'PREVIEW_READY', runId: 'preview-run' });
     expect(importer.importTable).not.toHaveBeenCalled();
     expect(prisma.catalogueImportRun.create).not.toHaveBeenCalled();
+    expect(prisma.catalogueSource.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ status: 'PAUSED', syncLeaseId: null }),
+    }));
     expect(prisma.catalogueImportRun.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: 'preview-run', tenantId, status: 'PREVIEW_READY' },
       data: expect.objectContaining({ sourceSyncVersion: 2, snapshotObjectKey: expect.any(String) }),

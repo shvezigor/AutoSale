@@ -45,12 +45,12 @@ describe('CataloguePage', () => {
     expect(authenticatedApiFetch).toHaveBeenCalledWith('/api/catalogue?page=1&pageSize=50');
   });
 
-  it('opens only a requested tenant-safe mapping review for an owner', async () => {
+  it.each(['MAPPING_REVIEW', 'PREVIEW_READY'])('opens a requested tenant-safe %s review for an owner', async (status) => {
     const id = 'af09af2a-5201-4009-a273-fb54885ea038';
     getServerSession.mockResolvedValue({ name: 'Іван', email: 'owner@example.com', membershipRole: 'OWNER' });
     authenticatedApiFetch
       .mockResolvedValueOnce({ ok: true, json: async () => ({ items: [], page: 1, pageSize: 25, total: 0 }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ id, status: 'MAPPING_REVIEW', headers: ['Артикул', 'Назва'] }) });
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ id, status, headers: ['Артикул', 'Назва'] }) });
     render(await WorkspaceLayout({ children: await CataloguePage({ searchParams: Promise.resolve({ review: id }) }) }));
     expect(authenticatedApiFetch).toHaveBeenCalledWith(`/api/catalogue/imports/${id}`);
     expect(screen.getByRole('heading', { name: 'Читаємо таблицю' })).toBeInTheDocument();
