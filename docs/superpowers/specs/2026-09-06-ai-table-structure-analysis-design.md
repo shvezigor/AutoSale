@@ -170,3 +170,7 @@ The change is delivered test-first and deployed behind a worker configuration fl
 ### Google manual review (29 December 2026)
 
 When the analyzer or row classifier cannot provide a usable result, confidence is insufficient or a Drive photo column was missed, the worker pauses for explicit mapping review. Use the original matrix after merge expansion and keep sheet row numbers. Prefix headers with their column letters to disambiguate repeated or blank labels. Never apply a guessed price or discard a photo column automatically in this fallback. The owner must map the columns, preview the rows and confirm. Google read failures and source lease loss retain their separate handling.
+
+### File photo review (29 December 2026)
+
+The hybrid upload worker separates workbook pictures from the model input. It attaches them to normalized rows using original worksheet coordinates. When the selected rows omit a picture or an image link is not mapped, store a tenant-scoped raw review snapshot and require manual confirmation. Unavailable analysis also follows this path. Keep the source lease and lifecycle checks in force.

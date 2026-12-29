@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -399,6 +400,27 @@ describe('CatalogueImportService', () => {
     expect(await prisma.product.count()).toBe(0);
     await expect(service.confirm(tenantId, ownerUserId, run.id)).resolves.toMatchObject({ status: 'COMPLETED', createdRows: 1 });
     expect(await prisma.product.findFirst({ where: { tenantId, sku: 'LUNA-1' } })).toMatchObject({ imageUrls: [photo] });
+  });
+
+  it('serves linked workbook images only to their tenant after import, never other entries', async () => {
+    const book = new ExcelJS.Workbook();
+    const sheet = book.addWorksheet('Products');
+    sheet.addRow(['SKU', 'Name']);
+    sheet.addRow(['P1', 'Fixture']);
+    const image = book.addImage({ extension: 'png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' });
+    sheet.addImage(image, 'C2:C2');
+    const result = await service.upload(tenantId, ownerUserId, {
+      originalName: 'photos.xlsx', buffer: Buffer.from(await book.xlsx.writeBuffer()),
+      mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    await expect(service.photo(tenantId, result.id, 'image1.png')).rejects.toMatchObject({ status: 404 });
+    await prisma.catalogueImportRun.update({ where: { id: result.id }, data: { status: 'COMPLETED' } });
+    await expect(service.photo(tenantId, result.id, 'image1.png')).rejects.toMatchObject({ status: 404 });
+    const url = 'http://localhost:3000/api/catalogue/imports/' + result.id + '/photos/image1.png';
+    await prisma.product.create({ data: { tenantId, sku: 'P1', name: 'Fixture', aliases: [], imageUrls: [url], attributes: {} } });
+    expect((await service.photo(tenantId, result.id, 'image1.png')).readUInt16BE(0)).toBe(0xffd8);
+    await expect(service.photo(otherTenantId, result.id, 'image1.png')).rejects.toMatchObject({ status: 404 });
+    await expect(service.photo(tenantId, result.id, '../workbook.xml')).rejects.toMatchObject({ status: 404 });
   });
 
   it('lets an owner review, preview, and confirm a server-side Google snapshot without exposing rows in status', async () => {

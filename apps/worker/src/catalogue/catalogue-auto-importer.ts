@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { importCatalogueTable, type PrismaClient, withTenantTransaction } from '@autosale/database';
-import type { ObjectStorage } from '@autosale/integrations';
+import { catalogueDelimiter, type ObjectStorage } from '@autosale/integrations';
 import { parse as parseCsv } from 'csv-parse/sync';
 import ExcelJS from 'exceljs';
 
@@ -121,7 +121,7 @@ async function readTable(
     };
   }
   if (type === 'CSV_UPLOAD') {
-    const rows = parseCsv(body, { bom: true, relax_column_count: true, skip_empty_lines: true }) as unknown[][];
+    const rows = parseCsv(body, { delimiter: catalogueDelimiter(body), bom: true, relax_column_count: true, skip_empty_lines: true }) as unknown[][];
     return splitRows(rows);
   }
   const workbook = new ExcelJS.Workbook();

@@ -1,5 +1,5 @@
 import type { AuthPrincipal } from '@autosale/contracts/auth';
-import { BadRequestException, Body, Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, StreamableFile, Inject, Param, ParseUUIDPipe, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -52,6 +52,15 @@ export class CatalogueImportController {
     const parsed = mappingSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException({ statusCode: 400, code: 'VALIDATION_FAILED', issues: [{ field: 'mapping', code: 'INVALID_MAPPING' }] });
     return this.imports.updateMapping(principal.tenantId!, principal.userId, id, parsed.data);
+  }
+
+  @Get(':id/photos/:name')
+  @RequireMembership('MANAGER')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async photo(@CurrentPrincipal() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Param('name') name: string) {
+    const body = await this.imports.photo(principal.tenantId!, id, name);
+    return new StreamableFile(body, { type: 'image/jpeg', disposition: 'inline' });
   }
 
   @Get(':id')

@@ -14,16 +14,17 @@ const ActivityContext = createContext<ActivityContextValue | null>(null);
 
 export function ActivityProvider({ children }: { children: ReactNode }) {
   const t = useOptionalI18n()?.t ?? createTranslator('uk');
-  const [activeCount, setActiveCount] = useState(0);
-  const [latestLabel, setLatestLabel] = useState(t('activity.defaultLabel'));
+  const [operations, setOperations] = useState<Array<{ label: string }>>([]);
+  const activeCount = operations.length;
+  const latestLabel = operations.at(-1)?.label || t('activity.defaultLabel');
   const begin = useCallback((label: string) => {
     let finished = false;
-    setLatestLabel(label);
-    setActiveCount((value) => value + 1);
+    const entry = { label };
+    setOperations(active => [...active, entry]);
     return () => {
       if (finished) return;
       finished = true;
-      setActiveCount((value) => Math.max(0, value - 1));
+      setOperations(active => active.filter(item => item !== entry));
     };
   }, []);
   const run = useCallback(async <T,>(label: string, operation: () => Promise<T>): Promise<T> => {
@@ -40,7 +41,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
         <div className="activity-overlay-card">
           <span className="activity-spinner" role="progressbar" aria-label={latestLabel} aria-valuetext={valueText} />
           <strong>{latestLabel}</strong>
-          <span>{t('activity.wait')}</span>
+
         </div>
       </div>
     </>}

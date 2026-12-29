@@ -30,6 +30,7 @@ export class CatalogueImportModule {
           new Queue('catalogue', { connection: queueConnection(env.REDIS_URL) }),
           notifications,
           env.CATALOGUE_AI_STRUCTURE_ANALYSIS,
+          env.APP_PUBLIC_URL,
         ),
       }],
     };

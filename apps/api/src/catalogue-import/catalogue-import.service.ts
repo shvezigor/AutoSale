@@ -1,9 +1,10 @@
+import sharp from 'sharp';
 import { createHash, randomUUID } from 'node:crypto';
 import { basename, extname } from 'node:path';
 
 import { catalogueTargetFieldSchema, type CatalogueImportSummary, type CataloguePreview, type CatalogueTargetField } from '@autosale/contracts';
 import { assertTenantAcceptingMutations, buildCatalogueImportPlan, CatalogueImportLeaseLostError, importCatalogueTable, Prisma, TenantLifecycleFrozenError, type PrismaClient, withTenantTransaction } from '@autosale/database';
-import { googleSheetsStructureFingerprint, type ObjectStorage } from '@autosale/integrations';
+import { photoFileName, readCataloguePhoto, googleSheetsStructureFingerprint, type ObjectStorage } from '@autosale/integrations';
 import { BadRequestException, ConflictException, Logger, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 
 import { parseCatalogueMatrix, parseCatalogueSource, type ParsedCell, type ParsedTable } from './source-parser.js';
@@ -67,7 +68,38 @@ export class CatalogueImportService {
     private readonly mappingQueue?: CatalogueMappingQueue,
     private readonly notifications?: NotificationService,
     private readonly hybridStructureAnalysis = false,
+    private readonly publicUrl = 'http://localhost:3000',
   ) {}
+
+  async photo(tenantId: string, runId: string, name: string): Promise<Buffer> {
+    if (!photoFileName(name)) throw new NotFoundException();
+    const url = new URL('/api/catalogue/imports/' + runId + '/photos/' + name, this.publicUrl).href;
+    // A workbook may also contain logos or pictures on private sheets. Serve only product links.
+    const key = await withTenantTransaction(this.prisma, tenantId, async tx => {
+      const run = await tx.catalogueImportRun.findFirst({
+        where: { tenantId, id: runId, status: 'COMPLETED', source: { type: 'XLSX_UPLOAD' } },
+        select: { source: { select: { objectKey: true } } },
+      });
+      if (!run?.source.objectKey) return null;
+      const linked = await tx.product.findFirst({ where: { tenantId, imageUrls: { array_contains: [url] } }, select: { id: true } });
+      return linked ? run.source.objectKey : null;
+    });
+    if (!key) throw new NotFoundException();
+    try {
+      const source = await this.storage.get(key);
+      const file = await readCataloguePhoto(Buffer.from(source.body), name);
+      if (!file || file.length > MAX_CATALOGUE_UPLOAD_BYTES) throw new NotFoundException();
+      const signature = file.subarray(0, 12).toString('hex');
+      if (!/^(?:89504e470d0a1a0a|ffd8ff|47494638|52494646.{8}57454250)/.test(signature)) throw new NotFoundException();
+      const image = sharp(file, { limitInputPixels: 32_000_000 });
+      const { format } = await image.metadata();
+      if (!format || !['png', 'jpeg', 'webp', 'gif'].includes(format)) throw new NotFoundException();
+      return await image.rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+        .flatten({ background: 'white' }).jpeg({ quality: 88 }).toBuffer();
+    } catch {
+      throw new NotFoundException();
+    }
+  }
 
   async upload(tenantId: string, userId: string, file: CatalogueUploadFile): Promise<CatalogueUploadResult> {
     const fileName = basename(file.originalName);
@@ -101,7 +133,8 @@ export class CatalogueImportService {
     } catch {
       throw new BadRequestException('Invalid catalogue source');
     }
-    const idempotencyKey = `upload:${sourceRevision}`;
+    const idempotencyKey = this.hybridStructureAnalysis && extension === '.xlsx'
+      ? `upload:photos-v1:${sourceRevision}` : `upload:${sourceRevision}`;
     const existing = await this.findUploadRunByRevision(tenantId, idempotencyKey);
     if (existing) return { ...mapSummary(existing), headers, fingerprint: existing.source.headerFingerprint ?? fingerprint };
 
@@ -196,7 +229,7 @@ export class CatalogueImportService {
         data: {
           mappingId: mapping.id,
           status: 'PREVIEW_READY',
-          idempotencyKey: run.sourceRevision ? `google:${run.sourceId}:${run.sourceRevision}:mapping:${mapping.version}` : run.idempotencyKey,
+          idempotencyKey: run.source.type === 'GOOGLE_SHEETS' && run.sourceRevision ? `google:${run.sourceId}:${run.sourceRevision}:mapping:${mapping.version}` : run.idempotencyKey,
         },
       });
       if (assign.count !== 1) throw new ConflictException('Catalogue import cannot be remapped');

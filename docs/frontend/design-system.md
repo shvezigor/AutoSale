@@ -188,3 +188,9 @@ Only the public homepage uses Golos Text 800 for its heading and a portrait behi
 ## Public pricing and registration
 
 Use the shared primary and secondary button variants with the existing marketing skin on pricing cards. Keep the featured action lime and the secondary outline legible on white. Use the light focus token (#5143C5) on light marketing sections and auth cards, lime on dark marketing sections and #7B8296 for resting demo and auth input borders. Leave space between a focused FAQ summary and its expanded answer. The registration offer uses a wrapping soft green row for the optional plan and a localized change link. Keep trial terms above the first input. See the button style contract tests.
+
+## Activity feedback and catalogue photos (29 December 2026)
+
+Show short operations inline. A longer foreground operation shows a compact text status after 320 ms with an indeterminate bar, without a full-screen blur or rotating ring. Keep a stable text label for the most recent remaining operation. Use a static track and dots under reduced motion. Buttons reserve space for their pending labels. Background import status belongs inside the source panel and links to the catalogue or the review step. Never imply a completion percentage.
+
+The desktop name cell and mobile product card share a native Photos disclosure. Fetch linked workbook images only when expanded. External image links open separately without a referrer. Keep meaningful accessible link names and avoid automatic third-party image requests.

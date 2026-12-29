@@ -135,7 +135,7 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
 
 function CatalogueRow({ product, isOwner, onEdit, rowNumber }: { product: EditableProduct; isOwner: boolean; onEdit: (trigger: HTMLButtonElement) => void; rowNumber: number }) {
   const { t, formatNumber } = useI18n();
-  return <tr><td className="table-row-index">{formatNumber(rowNumber)}</td><td>{product.sku}</td><td><strong>{product.name}</strong>{product.aliases?.length ? <small>{product.aliases.join(', ')}</small> : null}</td><td><PriceLabel product={product} /></td><td>{product.stockQuantity === null || product.stockQuantity === undefined ? '—' : formatNumber(product.stockQuantity)}</td><td><Status active={product.active ?? true} /></td>{isOwner && <td><button className="text-button" onClick={event => onEdit(event.currentTarget)} type="button">{t('catalogue.edit')}</button></td>}</tr>;
+  return <tr><td className="table-row-index">{formatNumber(rowNumber)}</td><td>{product.sku}</td><td><strong>{product.name}</strong><ProductPhotos product={product} />{product.aliases?.length ? <small>{product.aliases.join(', ')}</small> : null}</td><td><PriceLabel product={product} /></td><td>{product.stockQuantity === null || product.stockQuantity === undefined ? '—' : formatNumber(product.stockQuantity)}</td><td><Status active={product.active ?? true} /></td>{isOwner && <td><button className="text-button" onClick={event => onEdit(event.currentTarget)} type="button">{t('catalogue.edit')}</button></td>}</tr>;
 }
 
 function CatalogueCard({ product, isOwner, onEdit, rowNumber }: { product: EditableProduct; isOwner: boolean; onEdit: (trigger: HTMLButtonElement) => void; rowNumber: number }) {
@@ -146,7 +146,7 @@ function CatalogueCard({ product, isOwner, onEdit, rowNumber }: { product: Edita
         <span className="catalogue-card-index">{t('catalogue.number')} {formatNumber(rowNumber)} · {t('catalogue.cardSku', { sku: product.sku })}</span>
         <Status active={product.active ?? true} />
       </div>
-      <strong>{product.name}</strong>
+      <strong>{product.name}</strong><ProductPhotos product={product} />
       <div className="catalogue-card-actions">
         <dl>
           <div><dt>{t('catalogue.price')}</dt><dd><PriceLabel product={product} /></dd></div>
@@ -163,3 +163,25 @@ function PriceLabel({ product }: { product: EditableProduct }) { const { formatN
 function rowNumber(page: number, pageSize: number, index: number) { return (Math.max(1, page) - 1) * pageSize + index + 1; }
 function naturalDirection(sort: CatalogueSort): SortDirection { return sort === 'price' || sort === 'stock' ? 'desc' : 'asc'; }
 function catalogueUrl(query: string, page: number, pageSize: number, sort: CatalogueSort, direction: SortDirection) { const params = new URLSearchParams(); if (query.trim()) params.set('search', query.trim()); if (sort !== 'name') params.set('sort', sort); if (direction !== 'asc') params.set('direction', direction); if (page > 1) params.set('page', String(page)); if (pageSize !== 25) params.set('pageSize', String(pageSize)); const serialized = params.toString(); return serialized ? `/catalogue?${serialized}` : '/catalogue'; }
+
+function ProductPhotos({ product }: { product: EditableProduct }) {
+  const { t, formatNumber } = useI18n();
+  const [open, setOpen] = useState(false);
+  const links = product.imageUrls?.flatMap(value => {
+    try {
+      const url = new URL(value);
+      return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? [url] : [];
+    } catch { return []; }
+  });
+  if (!links?.length) return null;
+  return <details className="catalogue-photos" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>{t('catalogueSource.photos')} · {formatNumber(links.length)}</summary>
+    {open && <div>{links.map((url, index) => {
+      const label = t('catalogueSource.photo', { number: formatNumber(index + 1) });
+      const embedded = url.origin === window.location.origin && /^\/api\/catalogue\/imports\/[a-f0-9-]{36}\/photos\/[a-z0-9_-]+\.(?:png|jpe?g|gif|webp)$/i.test(url.pathname);
+      return <a key={index} href={url.href} target="_blank" rel="noopener noreferrer" aria-label={label + ' · ' + product.name}>
+        {embedded ? <img src={url.href} alt={label} loading="lazy" decoding="async" width={68} height={68} /> : <>{label} · {url.hostname} ↗</>}
+      </a>;
+    })}</div>}
+  </details>;
+}

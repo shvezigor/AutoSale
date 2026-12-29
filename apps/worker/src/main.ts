@@ -118,6 +118,7 @@ async function bootstrap(): Promise<void> {
     catalogueMapper,
     new CatalogueAutoImporter(prisma, storage),
     env.CATALOGUE_AI_STRUCTURE_ANALYSIS ? catalogueHybrid : undefined,
+    env.APP_PUBLIC_URL,
   );
   const googleSheets = env.GOOGLE_SERVICE_ACCOUNT_FILE ? createGoogleSheetsAdapter(env.GOOGLE_SERVICE_ACCOUNT_FILE) : undefined;
   const googleOAuthTokens = env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET

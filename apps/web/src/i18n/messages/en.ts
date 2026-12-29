@@ -187,6 +187,12 @@ export const enMessages = {
     targets: { ignore: 'Ignore', sku: 'SKU', name: 'Name', description: 'Description', price: 'Price', currency: 'Currency', stockQuantity: 'Stock', category: 'Category', brand: 'Brand', aliases: 'Aliases', color: 'Color', size: 'Size', imageUrls: 'Images', active: 'Active', attributes: 'Attributes' },
   },
   catalogueSource: {
+    fileLimit: 'CSV or XLSX up to 5 MB. In Excel, use the first sheet and place each photo on its product row. In Google Sheets, use photo links.',
+    fileChecking: 'Checking products and photos',
+    viewProducts: 'Open catalogue',
+    previewPhotos: 'Products with photos or links — {count}',
+    failedRows: 'Rows with errors — {count}',
+    photos: 'Photos', photo: 'Photo {number}',
     retryHint: 'Automatic retries have ended. Select “Upload products” to retry the import.',
     defaultName: 'Google Sheets catalogue', defaultSheet: 'Products', processingActivity: 'Recognizing and importing products', pollFailed: 'Could not check the import status', loadFailedTitle: 'Could not import products', loadFailedHint: 'The reason is shown in the source card.', loadedTitle: 'Products imported', loadedSummary: 'Added: {created} · updated: {updated}', reviewRequired: 'Column review required', takingLong: 'Processing is taking longer than expected. The result will appear in the notification centre.', operationFailed: 'Could not complete the operation', sourceSaved: 'Source saved', sourceConnected: 'Spreadsheet connected. Recognizing and importing products.',
     checkingSheet: 'Checking product spreadsheet', sheetCheckFailed: 'Could not check the spreadsheet', sheetRecognized: 'Spreadsheet recognized. Select “Upload products”.', chooseProductTab: 'Choose the tab that contains products.', uploadingCatalogue: 'Uploading catalogue', fileUploadFailed: 'Could not upload the file', uploadComplete: 'Done — products imported.', fileAccepted: 'File accepted. Sales AITO will recognize its columns and import the products.', catalogueQueued: 'Catalogue queued for processing', sourceRemoved: 'Source removed',

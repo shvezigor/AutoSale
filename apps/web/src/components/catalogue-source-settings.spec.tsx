@@ -66,6 +66,19 @@ describe('CatalogueSourceSettings', () => {
     expect((await screen.findAllByText(/Sales AITO розпізнає колонки/)).length).toBeGreaterThan(0);
   });
 
+  it('tracks a local workbook all the way to an actionable mapping review', async () => {
+    mutatingFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'file-run', status: 'UPLOADED' }) });
+    const poll = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'file-run', status: 'MAPPING_REVIEW' }) });
+    vi.stubGlobal('fetch', poll);
+    render(<CatalogueSourceSettings role="OWNER" sources={[]} configurations={[]} />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['demo'], 'products.xlsx')] } });
+    await screen.findByText('Перевіряємо товари й фото');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', {}, { timeout: 5000 })).toHaveAttribute('href', '/catalogue?review=file-run');
+    expect(poll).toHaveBeenCalledWith('/api/catalogue/imports/file-run', expect.anything());
+  }, 7000);
+
   it('starts synchronization immediately after a Google table is saved', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ spreadsheetId: 'sheet-new', tabs: [{ sheetId: 1, title: 'Товари' }] }) }));
     mutatingFetch

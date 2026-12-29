@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { parse as parseCsv } from 'csv-parse/sync';
 import ExcelJS from 'exceljs';
-import { matrixFromRows } from '@autosale/integrations';
+import { catalogueDelimiter, catalogueFormulaLink, matrixFromRows } from '@autosale/integrations';
 import type { RawCatalogueMatrix } from '@autosale/contracts';
 
 export type ParsedCell = string | number | boolean | null;
@@ -65,6 +65,7 @@ async function readWorkbook(buffer: Buffer): Promise<unknown[][]> {
 function readCsv(buffer: Buffer, preserveCoordinates: boolean): unknown[][] {
   let rowCount = 0;
   return parseCsv(buffer, {
+    delimiter: catalogueDelimiter(buffer),
     bom: true,
     relax_column_count: preserveCoordinates,
     skip_empty_lines: !preserveCoordinates,
@@ -95,12 +96,15 @@ function validateSourceType(buffer: Buffer, mediaType: string): void {
 
 function readExcelCell(value: ExcelJS.CellValue | undefined): unknown {
   if (value && typeof value === 'object' && 'formula' in value) {
+    const url = catalogueFormulaLink(value.formula);
+    if (url) return url;
     if (value.result === undefined || value.result === null) throw new Error('Formula cells require cached values');
     return value.result;
   }
   if (value && typeof value === 'object' && 'richText' in value) {
     return value.richText.map((part) => part.text).join('');
   }
+  if (value && typeof value === 'object' && 'hyperlink' in value && /^https?:\/\//i.test(value.hyperlink)) return value.hyperlink;
   if (value && typeof value === 'object' && 'text' in value) return value.text;
   if (value instanceof Date) return value.toISOString();
   return value;

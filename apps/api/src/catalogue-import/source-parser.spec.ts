@@ -13,6 +13,23 @@ afterEach(() => {
 });
 
 describe('parseCatalogueSource', () => {
+  it('reads labelled photo links and literal IMAGE formulas from XLSX without executing formulas', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Products');
+    sheet.addRow(['Name', 'Photo']);
+    sheet.addRow(['A', { text: 'Open', hyperlink: 'https://drive.google.com/file/d/demo/view' }]);
+    sheet.addRow(['B', { formula: '_xlfn.IMAGE("https://example.invalid/b.png")' }]);
+    const matrix = await parseCatalogueMatrix(Buffer.from(await workbook.xlsx.writeBuffer()),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'fixture');
+    expect(matrix.rows[1]?.cells[1]).toBe('https://drive.google.com/file/d/demo/view');
+    expect(matrix.rows[2]?.cells[1]).toBe('https://example.invalid/b.png');
+  });
+
+  it('keeps decimal commas and image links intact in a semicolon CSV export', async () => {
+    const matrix = await parseCatalogueMatrix(Buffer.from('Name;Price;Photo\nDemo;14,50;https://example.invalid/a.jpg'), 'text/csv', 'test');
+    expect(matrix.rows[1]?.cells).toEqual(['Demo', '14,50', 'https://example.invalid/a.jpg']);
+  });
+
   it('preserves late CSV header coordinates for structure analysis', async () => {
     const parsed = await parseCatalogueMatrix(
       Buffer.from('Прайс постачальника\n\n,,Назва,,Ціна\n,,Сукня,,1200'),

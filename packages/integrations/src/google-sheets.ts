@@ -1,3 +1,4 @@
+import { catalogueFormulaLink, photoLink } from './catalogue-photos.js';
 import { createHash } from 'node:crypto';
 
 import { GoogleAuth } from 'google-auth-library';
@@ -111,7 +112,7 @@ export class GoogleSheetsAdapter {
       const range = encodeURIComponent(`${quotedSheet}!1:${input.maxRows + 1 + TABLE_OVERFLOW_SCAN_ROWS}`);
       const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(input.spreadsheetId);
       const url = grid
-        ? base + '?ranges=' + range + '&fields=sheets(merges,data(startRow,startColumn,rowData(values(effectiveValue))))'
+        ? base + '?ranges=' + range + '&fields=sheets(merges,data(startRow,startColumn,rowData(values(effectiveValue,hyperlink,userEnteredValue(formulaValue)))))'
         : base + '/values/' + range + '?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE';
       response = await this.fetchFn(url, { headers: { authorization: 'Bearer ' + token }, ...(grid ? { signal: AbortSignal.timeout(30_000) } : {}) });
     } catch (error) {
@@ -192,6 +193,7 @@ export class GoogleSheetsAdapter {
 type SheetGrid = {
   merges?: Array<{ startRowIndex?: number; endRowIndex: number; startColumnIndex?: number; endColumnIndex: number }>;
   data?: Array<{ startRow?: number; startColumn?: number; rowData?: Array<{ values?: Array<{
+    hyperlink?: string; userEnteredValue?: { formulaValue?: string };
     effectiveValue?: { stringValue?: string; numberValue?: number; boolValue?: boolean; errorValue?: { type: string } };
   }> }> }>;
 };
@@ -203,7 +205,8 @@ function readCatalogueGrid(sheets?: SheetGrid[]): GoogleSheetsCell[][] {
   const grid = sheet.data?.[0];
   if (grid?.startRow || grid?.startColumn) throw new GoogleSheetsReadError('RETRYABLE', true);
   const rows = (grid?.rowData ?? []).map(row => {
-    const values = (row.values ?? []).map(({ effectiveValue: value }) =>
+    const values = (row.values ?? []).map(({ effectiveValue: value, hyperlink, userEnteredValue }) =>
+      catalogueFormulaLink(userEnteredValue?.formulaValue) ?? (photoLink(hyperlink) || !value?.stringValue ? hyperlink : undefined) ??
       value?.stringValue ?? value?.numberValue ?? value?.boolValue ?? (value?.errorValue ? '#' + value.errorValue.type : null));
     while (values.length && values[values.length - 1] === null) values.pop();
     return values;

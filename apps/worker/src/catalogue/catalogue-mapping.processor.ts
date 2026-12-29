@@ -1,6 +1,7 @@
 import type { CatalogueMappingProposal, RawCatalogueMatrix, TableStructureProposal } from '@autosale/contracts';
 import { assertTenantAcceptingMutations, CatalogueImportLeaseLostError, type AiUsageContext, type PrismaClient, TenantLifecycleFrozenError, withTenantTransaction } from '@autosale/database';
-import { googleSheetsStructureFingerprint, matrixFromRows, type ObjectStorage } from '@autosale/integrations';
+import { appendPhotos, embeddedPhotos, missedPhotos, namedPhotoColumn } from './catalogue-photo-columns.js';
+import { catalogueDelimiter, catalogueFormulaLink, photoLink, googleSheetReviewTable, googleSheetsStructureFingerprint, matrixFromRows, type ObjectStorage } from '@autosale/integrations';
 import { parse as parseCsv } from 'csv-parse/sync';
 import { randomUUID } from 'node:crypto';
 import ExcelJS from 'exceljs';
@@ -34,6 +35,7 @@ export class CatalogueMappingProcessor {
     private readonly mapper: Mapper,
     private readonly autoImporter?: AutoImporter,
     private readonly hybrid?: HybridDependencies,
+    private readonly publicUrl = 'http://localhost:3000',
   ) {}
 
   async process(job: CatalogueMappingJob): Promise<{ status: 'COMPLETED' | 'MAPPING_REVIEW' | 'SKIPPED' | 'IGNORED_FROZEN'; proposal: CatalogueMappingSuggestion['proposal'] | null }> {
@@ -203,12 +205,35 @@ export class CatalogueMappingProcessor {
     const matrix = await rawMatrix(body, run.source.type, revision);
     if (!await heartbeat()) return { status: 'SKIPPED', proposal: null };
 
-    const structure = await this.hybrid!.structureAnalyzer.analyze({ ...buildCatalogueStructureProfile(matrix), assertCanDispatch, usageContext: { tenantId: job.tenantId, operationId: job.runId, purpose: 'CATALOGUE_STRUCTURE' } });
-    if (!await heartbeat()) return { status: 'SKIPPED', proposal: null };
-    const local = normalizeCatalogueRows({ matrix, proposal: structure.proposal });
-    const decisions = local.ambiguous.length > 0 ? await this.hybrid!.ambiguousRows.classify(local.ambiguous, { tenantId: job.tenantId, operationId: job.runId, purpose: 'CATALOGUE_ROW_CLASSIFICATION' }, assertCanDispatch) : [];
-    if (!await heartbeat()) return { status: 'SKIPPED', proposal: null };
-    const normalized = applyAmbiguousDecisions(local, decisions);
+    const photos = run.source.type === 'XLSX_UPLOAD' ? await embeddedPhotos(body, this.publicUrl, job.runId) : new Map<number, string[]>();
+    const manualReview = async () => {
+      if (!await heartbeat()) return { status: 'SKIPPED' as const, proposal: null };
+      const table = googleSheetReviewTable(matrix);
+      appendPhotos(table, photos, namedPhotoColumn(table.headers));
+      const key = 'catalogue/' + job.tenantId + '/' + run.sourceId + '/normalized/' + job.runId + '-manual.json';
+      await this.storage.put({ key, body: Buffer.from(JSON.stringify(table)), contentType: 'application/vnd.autosale.catalogue-table+json' });
+      const assigned = await withTenantTransaction(this.prisma, job.tenantId, tx => tx.catalogueImportRun.updateMany({
+        where: { id: job.runId, tenantId: job.tenantId, status: 'MAPPING', mappingLeaseId: leaseId, mappingLeaseExpiresAt: { gt: new Date() } },
+        data: { status: 'MAPPING_REVIEW', sourceHeaders: table.headers, snapshotObjectKey: key, totalRows: table.rows.length,
+          mappingId: null, mappingLeaseId: null, mappingLeaseExpiresAt: null, rowErrors: [{ errors: ['MAPPING_RESPONSE_INVALID'] }] },
+      }));
+      return { status: assigned.count === 1 ? 'MAPPING_REVIEW' as const : 'SKIPPED' as const, proposal: null };
+    };
+    let structure, decisions, normalized;
+    try {
+      structure = await this.hybrid!.structureAnalyzer.analyze({ ...buildCatalogueStructureProfile(matrix), assertCanDispatch, usageContext: { tenantId: job.tenantId, operationId: job.runId, purpose: 'CATALOGUE_STRUCTURE' } });
+      if (!await heartbeat()) return { status: 'SKIPPED', proposal: null };
+      const local = normalizeCatalogueRows({ matrix, proposal: structure.proposal });
+      decisions = local.ambiguous.length > 0 ? await this.hybrid!.ambiguousRows.classify(local.ambiguous, { tenantId: job.tenantId, operationId: job.runId, purpose: 'CATALOGUE_ROW_CLASSIFICATION' }, assertCanDispatch) : [];
+      if (!await heartbeat()) return { status: 'SKIPPED', proposal: null };
+      normalized = applyAmbiguousDecisions(local, decisions);
+    } catch (error) {
+      if (error instanceof TenantLifecycleFrozenError || error instanceof CatalogueImportLeaseLostError) throw error;
+      return manualReview();
+    }
+    const selected = normalized.products.map(row => row.sourceRowNumber);
+    const imageIndex = structure.proposal.columns.find(c => c.target === 'imageUrls')?.index;
+    if (!selected.length || missedPhotos(matrix, selected, imageIndex, photos)) return manualReview();
     const columns = structure.proposal.columns.filter((column) => column.target !== 'ignore').map((column, index) => ({
       source: normalizeHeader(normalized.headers[index]!),
       target: column.target,
@@ -221,6 +246,11 @@ export class CatalogueMappingProcessor {
       rows: normalized.products.map((row) => row.cells),
       sourceRowNumbers,
     };
+    const mappedPhoto = columns.findIndex(column => column.target === 'imageUrls');
+    const photoColumn = appendPhotos(snapshot, photos, mappedPhoto);
+    if (photoColumn >= 0 && mappedPhoto < 0) {
+      columns.push({ source: normalizeHeader(snapshot.headers[photoColumn]!), target: 'imageUrls', confidence: 1 });
+    }
     const normalizedObjectKey = `catalogue/${job.tenantId}/${run.sourceId}/normalized/${job.runId}.json`;
     await this.storage.put({
       key: normalizedObjectKey,
@@ -307,7 +337,7 @@ async function rawMatrix(
   revision: string,
 ): Promise<RawCatalogueMatrix> {
   if (type === 'CSV_UPLOAD') {
-    const rows = parseCsv(body, { bom: true, relax_column_count: true, skip_empty_lines: false }) as unknown[][];
+    const rows = parseCsv(body, { delimiter: catalogueDelimiter(body), bom: true, relax_column_count: true, skip_empty_lines: false }) as unknown[][];
     return matrixFromRows(rows, revision);
   }
   if (type === 'GOOGLE_SHEETS') {
@@ -327,6 +357,15 @@ async function rawMatrix(
 function excelCell(value: unknown): string | number | boolean | null {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
   if (value instanceof Date) return value.toISOString();
+  if (value && typeof value === 'object') {
+    if ('hyperlink' in value && typeof value.hyperlink === 'string' && (photoLink(value.hyperlink) || !('text' in value) || !value.text || /^(?:фото|зображення|photo|image|link)$/i.test(String(value.text).trim()))) return value.hyperlink;
+    if ('formula' in value && typeof value.formula === 'string') {
+      const link = catalogueFormulaLink(value.formula);
+      if (link) return link;
+    }
+    if ('richText' in value && Array.isArray(value.richText)) return value.richText.map(part => part.text).join('');
+    if ('text' in value && typeof value.text === 'string') return value.text;
+  }
   if (value && typeof value === 'object' && 'result' in value) return excelCell((value as { result?: unknown }).result);
   return null;
 }
@@ -360,7 +399,7 @@ function googleSnapshotRows(body: Buffer): string[][] {
 function leaseExpiry(now: Date): Date { return new Date(now.getTime() + CATALOGUE_MAPPING_LEASE_MS); }
 
 function csvRows(body: Buffer): string[][] {
-  return parseCsv(body, { bom: true, relax_column_count: true, skip_empty_lines: true }).map((row: unknown[]) => row.map((cell) => String(cell ?? '')));
+  return parseCsv(body, { delimiter: catalogueDelimiter(body), bom: true, relax_column_count: true, skip_empty_lines: true }).map((row: unknown[]) => row.map((cell) => String(cell ?? '')));
 }
 
 async function xlsxRows(body: Uint8Array): Promise<string[][]> {

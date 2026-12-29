@@ -218,6 +218,12 @@ export const ukMessages = {
     targets: { ignore: 'Ігнорувати', sku: 'Артикул', name: 'Назва', description: 'Опис', price: 'Ціна', currency: 'Валюта', stockQuantity: 'Залишок', category: 'Категорія', brand: 'Бренд', aliases: 'Аліаси', color: 'Колір', size: 'Розмір', imageUrls: 'Зображення', active: 'Активний', attributes: 'Атрибути' },
   },
   catalogueSource: {
+    fileLimit: 'CSV або XLSX до 5 МБ. В Excel використайте перший аркуш і розмістіть фото в рядку товару. У Google Таблицях використайте посилання на фото.',
+    fileChecking: 'Перевіряємо товари й фото',
+    viewProducts: 'Відкрити каталог',
+    previewPhotos: 'Товарів із фото або посиланнями — {count}',
+    failedRows: 'Рядків із помилками — {count}',
+    photos: 'Фото', photo: 'Фото {number}',
     retryHint: 'Спроби завершено. Натисніть «Завантажити товари», щоб повторити імпорт.',
     defaultName: 'Каталог Google Sheets', defaultSheet: 'Товари', processingActivity: 'Розпізнаємо й завантажуємо товари', pollFailed: 'Не вдалося перевірити стан імпорту', loadFailedTitle: 'Не вдалося завантажити товари', loadFailedHint: 'Причину показано в картці джерела.', loadedTitle: 'Товари завантажено', loadedSummary: 'Додано: {created} · оновлено: {updated}', reviewRequired: 'Потрібна перевірка колонок', takingLong: 'Обробка триває довше очікуваного. Результат буде в центрі сповіщень.', operationFailed: 'Операцію не виконано', sourceSaved: 'Джерело збережено', sourceConnected: 'Таблицю підключено. Розпізнаємо й завантажуємо товари.',
     checkingSheet: 'Перевіряємо таблицю товарів', sheetCheckFailed: 'Не вдалося перевірити таблицю', sheetRecognized: 'Таблицю розпізнано. Натисніть «Завантажити товари».', chooseProductTab: 'Оберіть вкладку з товарами.', uploadingCatalogue: 'Завантажуємо каталог', fileUploadFailed: 'Не вдалося завантажити файл', uploadComplete: 'Готово — товари завантажено.', fileAccepted: 'Файл прийнято. Sales AITO розпізнає колонки й завантажить товари.', catalogueQueued: 'Каталог прийнято в обробку', sourceRemoved: 'Джерело видалено',

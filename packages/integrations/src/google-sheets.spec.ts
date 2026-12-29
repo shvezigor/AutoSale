@@ -4,6 +4,19 @@ import { GoogleSheetsAdapter, googleSheetReviewTable, GoogleSheetsReadError, Goo
 import { GoogleOAuthAccessError } from './google-oauth-token-provider.js';
 
 describe('GoogleSheetsAdapter', () => {
+  it('recovers a literal image formula and a named Drive link while preserving linked product labels', async () => {
+    const cells = [
+      { effectiveValue: { stringValue: 'Name' }, hyperlink: 'https://shop.invalid/products/demo' },
+      { effectiveValue: { stringValue: 'Open' }, hyperlink: 'https://drive.google.com/file/d/test/view' },
+      { userEnteredValue: { formulaValue: '=IMAGE("https://shop.invalid/x.jpg";1)' } },
+    ];
+    const fetchFn = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ sheets: [{ data: [{ rowData: [{ values: cells }] }] }] }) });
+    const matrix = await new GoogleSheetsAdapter({ getAccessToken: async () => 'test' }, fetchFn)
+      .readMatrix({ spreadsheetId: 'sheet', sheetName: 'Demo', maxRows: 50 });
+    expect(matrix.rows[0]?.cells).toEqual(['Name', 'https://drive.google.com/file/d/test/view', 'https://shop.invalid/x.jpg']);
+    expect(fetchFn.mock.calls[0]?.[0]).toContain('userEnteredValue(formulaValue)');
+  });
+
   it('uses only vertical merges on populated rows and keeps Drive links and original row numbers', async () => {
     const link = 'https://drive.google.com/file/d/TEST/view?usp=sharing';
     const rowData = [['Name','SKU','Photo','Photo'],['Demo','A'],[null,'B',link],[],[null,'C'],[null,'D']]

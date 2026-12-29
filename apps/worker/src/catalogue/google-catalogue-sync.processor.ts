@@ -1,3 +1,4 @@
+import { missedPhotos } from './catalogue-photo-columns.js';
 import { randomUUID } from 'node:crypto';
 
 import { catalogueStructurePlanSchema, type AmbiguousRowClassification, type CatalogueStructurePlan, type CatalogueTargetField, type RawCatalogueMatrix, type TableStructureProposal } from '@autosale/contracts';
@@ -309,9 +310,7 @@ export class GoogleCatalogueSyncProcessor {
     const normalized = applyAmbiguousDecisions(local, decisions);
     const sourceRowNumbers = normalized.products.map((row) => row.sourceRowNumber);
     const photoColumn = proposal.columns.find(column => column.target === 'imageUrls')?.index;
-    const hasUnmappedDriveLink = matrix.rows.some(row => row.cells.some((cell, index) =>
-      index !== photoColumn && typeof cell === 'string' && /^https?:\/\/drive\.google\.com\//i.test(cell.trim())));
-    const confident = !hasUnmappedDriveLink && proposal.structureConfidence >= 0.9
+    const confident = !missedPhotos(matrix, sourceRowNumbers, photoColumn) && proposal.structureConfidence >= 0.9
       && proposal.columns.filter((column) => column.target !== 'ignore').every((column) => column.confidence >= 0.9)
       && decisions.every((decision) => decision.confidence >= 0.9)
       && sourceRowNumbers.length > 0;

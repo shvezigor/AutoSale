@@ -127,3 +127,5 @@ export {
   type UkrposhtaTrackingErrorCode,
   type UkrposhtaTrackingEvent,
 } from './ukrposhta-tracking.js';
+
+export { catalogueDelimiter, catalogueFormulaLink, photoLink, photoFileName, readCataloguePhoto, workbookPhotos } from './catalogue-photos.js';
