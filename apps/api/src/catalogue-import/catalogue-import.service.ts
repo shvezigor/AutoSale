@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { createHash, randomUUID } from 'node:crypto';
 import { basename, extname } from 'node:path';
 
-import { catalogueTargetFieldSchema, type CatalogueImportSummary, type CataloguePreview, type CatalogueTargetField } from '@autosale/contracts';
+import { MAX_CATALOGUE_UPLOAD_BYTES, catalogueTargetFieldSchema, type CatalogueImportSummary, type CataloguePreview, type CatalogueTargetField } from '@autosale/contracts';
 import { assertTenantAcceptingMutations, buildCatalogueImportPlan, CatalogueImportLeaseLostError, importCatalogueTable, Prisma, TenantLifecycleFrozenError, type PrismaClient, withTenantTransaction } from '@autosale/database';
 import { photoFileName, readCataloguePhoto, googleSheetsStructureFingerprint, type ObjectStorage } from '@autosale/integrations';
 import { BadRequestException, ConflictException, Logger, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
@@ -10,7 +10,7 @@ import { BadRequestException, ConflictException, Logger, NotFoundException, Serv
 import { parseCatalogueMatrix, parseCatalogueSource, type ParsedCell, type ParsedTable } from './source-parser.js';
 import { NotificationService } from '../notifications/notifications.service.js';
 
-export const MAX_CATALOGUE_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_TABLE_SNAPSHOT_BYTES = 64 * 1024 * 1024;
 const REMAPPABLE_STATUSES = ['UPLOADED', 'MAPPING', 'MAPPING_REVIEW', 'PREVIEW_READY'] as const;
 const XLSX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const SOURCE_LEASE_MS = 5 * 60_000;
@@ -87,8 +87,8 @@ export class CatalogueImportService {
     if (!key) throw new NotFoundException();
     try {
       const source = await this.storage.get(key);
-      const file = await readCataloguePhoto(Buffer.from(source.body), name);
-      if (!file || file.length > MAX_CATALOGUE_UPLOAD_BYTES) throw new NotFoundException();
+      const file = await readCataloguePhoto(source.body, name);
+      if (!file || file.length > 32 * 1024 * 1024) throw new NotFoundException();
       const signature = file.subarray(0, 12).toString('hex');
       if (!/^(?:89504e470d0a1a0a|ffd8ff|47494638|52494646.{8}57454250)/.test(signature)) throw new NotFoundException();
       const image = sharp(file, { limitInputPixels: 32_000_000 });
@@ -728,7 +728,7 @@ function isHttpUrl(value: string): boolean {
 }
 
 function parseTableSnapshot(buffer: Buffer, contentType: string): ParsedTable {
-  if (contentType !== 'application/vnd.autosale.catalogue-table+json' || buffer.length > MAX_CATALOGUE_UPLOAD_BYTES * 4) {
+  if (contentType !== 'application/vnd.autosale.catalogue-table+json' || buffer.length > MAX_TABLE_SNAPSHOT_BYTES) {
     throw new Error('Invalid catalogue table snapshot');
   }
   const parsed = JSON.parse(buffer.toString('utf8')) as unknown;

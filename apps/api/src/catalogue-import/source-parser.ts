@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 
-import { parse as parseCsv } from 'csv-parse/sync';
+import { parse as parseCsv } from 'csv-parse';
+import { Readable } from 'node:stream';
+import { setImmediate } from 'node:timers/promises';
 import ExcelJS from 'exceljs';
-import { catalogueDelimiter, catalogueFormulaLink, matrixFromRows } from '@autosale/integrations';
+import { catalogueCellsWorkbook, photoFileName, catalogueDelimiter, catalogueFormulaLink, matrixFromRows } from '@autosale/integrations';
 import type { RawCatalogueMatrix } from '@autosale/contracts';
 
 export type ParsedCell = string | number | boolean | null;
@@ -19,7 +21,8 @@ const XLSX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.spreadshe
 const MAX_COLUMNS = 500;
 const MAX_ROWS = 10_000;
 const MAX_CELL_BYTES = 65_536;
-const MAX_XLSX_ENTRIES = 256;
+const MAX_XLSX_DOCUMENT_ENTRIES = 256;
+const MAX_XLSX_ENTRIES = MAX_XLSX_DOCUMENT_ENTRIES + 5_000;
 const MAX_XLSX_ENTRY_BYTES = 32 * 1024 * 1024;
 const MAX_XLSX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
 const MAX_XLSX_COMPRESSION_RATIO = 1_000;
@@ -28,7 +31,7 @@ const ENCRYPTED_OFFICE_MAGIC = Buffer.from('d0cf11e0a1b11ae1', 'hex');
 export async function parseCatalogueSource(buffer: Buffer, mediaType: string): Promise<ParsedTable> {
   validateSourceType(buffer, mediaType);
   const matrix = CSV_MEDIA_TYPES.has(mediaType)
-    ? readCsv(buffer, false)
+    ? await readCsv(buffer, false)
     : await readWorkbook(buffer);
   const headers = (matrix[0] ?? []).map((cell) => String(cell).trim().toLocaleLowerCase('en-US'));
   validateBounds(matrix, headers);
@@ -43,7 +46,7 @@ export async function parseCatalogueSource(buffer: Buffer, mediaType: string): P
 export async function parseCatalogueMatrix(buffer: Buffer, mediaType: string, revision: string): Promise<RawCatalogueMatrix> {
   validateSourceType(buffer, mediaType);
   const rows = CSV_MEDIA_TYPES.has(mediaType)
-    ? readCsv(buffer, true)
+    ? await readCsv(buffer, true)
     : await readWorkbook(buffer);
   return matrixFromRows(rows, revision);
 }
@@ -51,7 +54,7 @@ export async function parseCatalogueMatrix(buffer: Buffer, mediaType: string, re
 async function readWorkbook(buffer: Buffer): Promise<unknown[][]> {
   preflightWorkbookArchive(buffer);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer);
+  await workbook.xlsx.load(await catalogueCellsWorkbook(buffer) as unknown as ExcelJS.Buffer);
   const worksheet = workbook.worksheets[0];
   if (!worksheet) return [];
   const rows: unknown[][] = [];
@@ -62,9 +65,18 @@ async function readWorkbook(buffer: Buffer): Promise<unknown[][]> {
   return rows;
 }
 
-function readCsv(buffer: Buffer, preserveCoordinates: boolean): unknown[][] {
+// Yield between chunks so large text catalogues cannot monopolize API request handling.
+async function* csvChunks(buffer: Buffer) {
+  const stride = 256 * 1024;
+  for (let i = 0; i < buffer.length; i += stride) {
+    if (i) await setImmediate();
+    yield buffer.subarray(i, i + stride);
+  }
+}
+
+async function readCsv(buffer: Buffer, preserveCoordinates: boolean): Promise<unknown[][]> {
   let rowCount = 0;
-  return parseCsv(buffer, {
+  const parser = parseCsv({
     delimiter: catalogueDelimiter(buffer),
     bom: true,
     relax_column_count: preserveCoordinates,
@@ -82,7 +94,10 @@ function readCsv(buffer: Buffer, preserveCoordinates: boolean): unknown[][] {
       }
       return record;
     },
-  }) as unknown[][];
+  });
+  const rows: unknown[][] = [];
+  for await (const record of Readable.from(csvChunks(buffer)).pipe(parser)) rows.push(record);
+  return rows;
 }
 
 function validateSourceType(buffer: Buffer, mediaType: string): void {
@@ -121,6 +136,7 @@ function preflightWorkbookArchive(buffer: Buffer): void {
 
   let offset = directoryOffset;
   let seenEntries = 0;
+  let documentEntries = 0;
   let totalUncompressed = 0;
   const directoryEnd = directoryOffset + directorySize;
 
@@ -135,7 +151,11 @@ function preflightWorkbookArchive(buffer: Buffer): void {
 
     seenEntries += 1;
     totalUncompressed += uncompressedSize;
-    if (seenEntries > MAX_XLSX_ENTRIES) throw new Error('Catalogue workbook archive has too many entries');
+    const name = buffer.toString('utf8', offset + 46, offset + 46 + nameLength);
+    if (!name.startsWith('xl/media/') || !photoFileName(name.slice('xl/media/'.length))) documentEntries++;
+    if (seenEntries > MAX_XLSX_ENTRIES || documentEntries > MAX_XLSX_DOCUMENT_ENTRIES) {
+      throw new Error('Catalogue workbook archive has too many entries');
+    }
     if (uncompressedSize > MAX_XLSX_ENTRY_BYTES || totalUncompressed > MAX_XLSX_UNCOMPRESSED_BYTES) {
       throw new Error('Catalogue workbook archive is too large');
     }

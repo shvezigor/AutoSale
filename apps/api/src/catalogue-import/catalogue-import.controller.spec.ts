@@ -73,6 +73,13 @@ describe('CatalogueImportController', () => {
     expect(imports.uploads).toEqual([{ tenantId, userId: 'owner-user', originalName: 'products.csv', mediaType: 'text/csv', body: 'SKU,Name\nLUNA-01,Luna' }]);
   });
 
+  it('accepts an owner upload exactly at the 50 MiB boundary', async () => {
+    await request(app.getHttpServer()).post('/api/catalogue/imports/upload').set('Cookie', 'session=owner').set('x-csrf-token', 'csrf')
+      .attach('file', Buffer.alloc(50 * 1024 * 1024), { filename: 'photos.xlsx', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      .expect(201, summary);
+    expect(imports.uploads).toHaveLength(1);
+  });
+
   it('rejects mismatched extensions, unsupported media, and over-limit uploads before service execution', async () => {
     const invalidFile = await request(app.getHttpServer()).post('/api/catalogue/imports/upload').set('Cookie', 'session=owner').set('x-csrf-token', 'csrf')
       .attach('file', Buffer.from('SKU,Name\nA-1,Alpha'), { filename: 'products.xlsx', contentType: 'text/csv' }).expect(400);
@@ -80,7 +87,7 @@ describe('CatalogueImportController', () => {
     await request(app.getHttpServer()).post('/api/catalogue/imports/upload').set('Cookie', 'session=owner').set('x-csrf-token', 'csrf')
       .attach('file', Buffer.from('{}'), { filename: 'products.json', contentType: 'application/json' }).expect(400);
     await request(app.getHttpServer()).post('/api/catalogue/imports/upload').set('Cookie', 'session=owner').set('x-csrf-token', 'csrf')
-      .attach('file', Buffer.alloc(5 * 1024 * 1024 + 1), { filename: 'large.csv', contentType: 'text/csv' }).expect(413);
+      .attach('file', Buffer.alloc(50 * 1024 * 1024 + 1), { filename: 'large.csv', contentType: 'text/csv' }).expect(413);
 
     expect(imports.uploads).toEqual([]);
   });

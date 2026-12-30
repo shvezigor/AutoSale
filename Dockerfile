@@ -26,7 +26,9 @@ COPY . .
 # Refresh pnpm's injected workspace copies now that package sources are present.
 RUN pnpm install --offline --frozen-lockfile
 # Build workspace packages in dependency-safe order; a clean image has no stale dist artifacts.
-RUN pnpm -r --workspace-concurrency=1 build
+# Build on the same Docker host as the live services. Keep Next.js page workers
+# and native compiler threads bounded, independently of the host CPU count.
+RUN CIRCLE_NODE_TOTAL=3 RAYON_NUM_THREADS=2 pnpm -r --workspace-concurrency=1 build
 
 FROM build AS api-deploy
 RUN pnpm --filter @autosale/api deploy --prod /prod/api

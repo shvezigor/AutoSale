@@ -1561,6 +1561,11 @@ button:disabled { opacity: .72; cursor: not-allowed; }
   box-shadow: 0 8px 24px #14142b1a;
 }
 .catalogue-actions .danger-button { min-height: 44px; }
+/* Keep large catalogues usable when the sidebar reduces the available width. */
+.catalogue-content .table-pagination { flex-wrap: wrap; gap: 12px 20px; }
+.catalogue-content .table-pagination-summary { flex-wrap: wrap; }
+.catalogue-content .table-pagination-pages { flex-wrap: wrap; max-width: 100%; }
+
 /* Keep the title, controls and pager outside the scrolling records. */
 @media (width > 1200px) {
   :is(.orders-layout-content, .catalogue-layout-content):has(.orders-table-wrap, .catalogue-table-wrap) { min-height: 0; }
@@ -2013,6 +2018,15 @@ button:disabled { opacity: .72; cursor: not-allowed; }
   .inbox-heading { padding-bottom: 4px; }
   .conversation-header { min-height: 44px; padding-block: 0; }
 }
+
+.catalogue-upload-progress {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+.catalogue-upload-progress strong { grid-column: 1 / -1; }
+.catalogue-upload-progress progress { width: 100%; height: 12px; accent-color: var(--accent); }
+.catalogue-upload-progress span { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 .catalogue-template {
   display: grid;

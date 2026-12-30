@@ -1,7 +1,7 @@
 import type { CatalogueMappingProposal, RawCatalogueMatrix, TableStructureProposal } from '@autosale/contracts';
 import { assertTenantAcceptingMutations, CatalogueImportLeaseLostError, type AiUsageContext, type PrismaClient, TenantLifecycleFrozenError, withTenantTransaction } from '@autosale/database';
 import { appendPhotos, embeddedPhotos, missedPhotos, namedPhotoColumn } from './catalogue-photo-columns.js';
-import { catalogueDelimiter, catalogueFormulaLink, photoLink, googleSheetReviewTable, googleSheetsStructureFingerprint, matrixFromRows, type ObjectStorage } from '@autosale/integrations';
+import { catalogueCellsWorkbook, catalogueDelimiter, catalogueFormulaLink, photoLink, googleSheetReviewTable, googleSheetsStructureFingerprint, matrixFromRows, type ObjectStorage } from '@autosale/integrations';
 import { parse as parseCsv } from 'csv-parse/sync';
 import { randomUUID } from 'node:crypto';
 import ExcelJS from 'exceljs';
@@ -11,11 +11,17 @@ import { decideCatalogueImport } from './catalogue-import-decision.js';
 import { buildCatalogueStructureProfile } from './catalogue-table-profiler.js';
 import { applyAmbiguousDecisions, normalizeCatalogueRows, type ClassifiedCatalogueRow } from './catalogue-row-classifier.js';
 import type { TableStructureSuggestion } from './openai-table-structure-analyzer.js';
-import type { AmbiguousRowClassification } from '@autosale/contracts';
+import { MAX_CATALOGUE_UPLOAD_BYTES, type AmbiguousRowClassification } from '@autosale/contracts';
 
 // Google snapshots can legitimately contain several rich-text description cells.
 // Keep this bounded, but aligned with the supported 5,000-row catalogue envelope.
-const MAX_SOURCE_BYTES = 32 * 1024 * 1024;
+const MAX_GOOGLE_SNAPSHOT_BYTES = 32 * 1024 * 1024;
+
+function sourceBuffer(bytes: Uint8Array, type: string) {
+  const limit = type === 'GOOGLE_SHEETS' ? MAX_GOOGLE_SNAPSHOT_BYTES : MAX_CATALOGUE_UPLOAD_BYTES;
+  if (!bytes.byteLength || bytes.byteLength > limit) throw new Error('source size is invalid');
+  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
 export const CATALOGUE_MAPPING_LEASE_MS = 5 * 60 * 1_000;
 export const CATALOGUE_MAPPING_HEARTBEAT_MS = 60 * 1_000;
 
@@ -199,8 +205,7 @@ export class CatalogueMappingProcessor {
     assertCanDispatch: () => Promise<void>,
   ): Promise<{ status: 'COMPLETED' | 'MAPPING_REVIEW' | 'SKIPPED'; proposal: CatalogueMappingProposal | null }> {
     const object = await this.storage.get(objectKey);
-    const body = Buffer.from(object.body);
-    if (body.length === 0 || body.length > MAX_SOURCE_BYTES) throw new Error('source size is invalid');
+    const body = sourceBuffer(object.body, run.source.type);
     const revision = run.sourceRevision ?? `stored:${objectKey}`;
     const matrix = await rawMatrix(body, run.source.type, revision);
     if (!await heartbeat()) return { status: 'SKIPPED', proposal: null };
@@ -308,8 +313,7 @@ export class CatalogueMappingProcessor {
 
   private async loadSource(objectKey: string, type: 'CSV_UPLOAD' | 'XLSX_UPLOAD' | 'GOOGLE_SHEETS'): Promise<Omit<CatalogueColumnMappingInput, 'usageContext' | 'assertCanDispatch'>> {
     const object = await this.storage.get(objectKey);
-    const body = Buffer.from(object.body);
-    if (body.length === 0 || body.length > MAX_SOURCE_BYTES) throw new Error('source size is invalid');
+    const body = sourceBuffer(object.body, type);
     const rows = type === 'CSV_UPLOAD' ? csvRows(body) : type === 'XLSX_UPLOAD' ? await xlsxRows(body) : googleSnapshotRows(body);
     const headers = normalizedHeaders(rows.shift() ?? []);
     if (headers.length === 0) throw new Error('source headers are invalid');
@@ -346,7 +350,7 @@ async function rawMatrix(
     return matrixFromRows([parsed.headers, ...parsed.rows.filter(Array.isArray)], revision);
   }
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(body as unknown as ExcelJS.Buffer);
+  await workbook.xlsx.load(await catalogueCellsWorkbook(body) as unknown as ExcelJS.Buffer);
   const rows: unknown[][] = [];
   workbook.worksheets[0]?.eachRow({ includeEmpty: true }, (row) => {
     rows.push(Array.isArray(row.values) ? Array.from(row.values.slice(1), excelCell) : []);
@@ -402,9 +406,9 @@ function csvRows(body: Buffer): string[][] {
   return parseCsv(body, { delimiter: catalogueDelimiter(body), bom: true, relax_column_count: true, skip_empty_lines: true }).map((row: unknown[]) => row.map((cell) => String(cell ?? '')));
 }
 
-async function xlsxRows(body: Uint8Array): Promise<string[][]> {
+async function xlsxRows(body: Buffer): Promise<string[][]> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(Buffer.from(body) as unknown as ExcelJS.Buffer);
+  await workbook.xlsx.load(await catalogueCellsWorkbook(body) as unknown as ExcelJS.Buffer);
   const sheet = workbook.worksheets[0];
   if (!sheet) return [];
   const rows: string[][] = [];

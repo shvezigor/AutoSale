@@ -15,7 +15,18 @@ export function photoFileName(name: string): boolean {
   return /^[a-zA-Z0-9_-]{1,100}\.(?:jpe?g|png|webp|gif)$/i.test(name);
 }
 
-export async function readCataloguePhoto(body: Buffer, name: string) {
+// ExcelJS otherwise inflates and retains every photograph to read just the cells.
+// Keep the drawing relationships and filenames intact. Only the original is stored.
+export async function catalogueCellsWorkbook(body: Buffer): Promise<Buffer> {
+  if (body.length <= 5 * 1024 * 1024) return body;
+  const zip = await JSZip.loadAsync(body);
+  const media = zip.file(/^xl\/media\/[^/]+$/i);
+  if (!media.length) return body;
+  for (const image of media) zip.file(image.name, Buffer.alloc(0));
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+}
+
+export async function readCataloguePhoto(body: Uint8Array, name: string) {
   if (!photoFileName(name)) return undefined;
   const archive = await JSZip.loadAsync(body);
   return archive.file('xl/media/' + name)?.async('nodebuffer');

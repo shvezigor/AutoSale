@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const MAX_CATALOGUE_UPLOAD_BYTES = 50 * 1024 * 1024;
+
 export const catalogueTargetFieldSchema = z.enum([
   'sku', 'name', 'description', 'price', 'currency', 'stockQuantity',
   'category', 'brand', 'aliases', 'color', 'size', 'imageUrls', 'active', 'attributes', 'ignore',

@@ -13,6 +13,30 @@ afterEach(() => {
 });
 
 describe('parseCatalogueSource', () => {
+  it('allows more than 256 embedded pictures without relaxing the document part count', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Products');
+    sheet.addRow(['Name', 'Photo']);
+    const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+    for (let i = 1; i <= 260; i++) {
+      sheet.addRow(['Fixture ' + i]);
+      const image = workbook.addImage({ base64: pixel, extension: 'png' });
+      sheet.addImage(image, { tl: { col: 1, row: i }, ext: { width: 1, height: 1 } });
+    }
+    const matrix = await parseCatalogueMatrix(Buffer.from(await workbook.xlsx.writeBuffer()),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'many-pictures');
+    expect(matrix.rows).toHaveLength(261);
+    expect(matrix.rows[260]?.cells[0]).toBe('Fixture 260');
+  });
+
+  it('preserves quoted Ukrainian CSV text across streaming chunk boundaries', async () => {
+    const value = 'товар, '.repeat(4000);
+    const row = 'Fixture,"' + value + '"';
+    const matrix = await parseCatalogueMatrix(Buffer.from('Name,Description\n' + Array(12).fill(row).join('\n')), 'text/csv', 'chunks');
+    expect(matrix.rows).toHaveLength(13);
+    for (const row of matrix.rows.slice(1)) expect(row.cells[1]).toBe(value);
+  });
+
   it('reads labelled photo links and literal IMAGE formulas from XLSX without executing formulas', async () => {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Products');

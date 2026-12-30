@@ -69,6 +69,25 @@ describe('CatalogueSourceSettings', () => {
       .toHaveClass('settings-control', 'settings-control-primary');
   });
 
+  it('rejects files above 50 MiB before transfer and releases the picker on a timeout', async () => {
+    render(<CatalogueSourceSettings role="OWNER" sources={[]} configurations={[]} />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['fixture'], 'photos.xlsx');
+    const choose = (size: number) => {
+      Object.defineProperty(file, 'size', { configurable: true, value: size });
+      fireEvent.change(input, { target: { files: [file] } });
+    };
+    choose(50 * 1024 * 1024 + 1);
+    expect(screen.getByRole('alert')).toHaveTextContent('перевищує 50 МБ');
+    expect(mutatingFetch).not.toHaveBeenCalled();
+    mutatingFetch.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'));
+    choose(50 * 1024 * 1024);
+    await screen.findAllByText(/Передавання файлу перервано/);
+    expect(mutatingFetch).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Завантажити CSV або Excel' })).toBeEnabled();
+  });
+
   it('uploads a local catalogue into the existing import pipeline', async () => {
     mutatingFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ status: 'UPLOADED' }) });
     render(<CatalogueSourceSettings role="OWNER" sources={[]} configurations={[]} />);

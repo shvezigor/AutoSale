@@ -128,4 +128,4 @@ export {
   type UkrposhtaTrackingEvent,
 } from './ukrposhta-tracking.js';
 
-export { catalogueDelimiter, catalogueFormulaLink, photoLink, photoFileName, readCataloguePhoto, workbookPhotos } from './catalogue-photos.js';
+export { catalogueCellsWorkbook, catalogueDelimiter, catalogueFormulaLink, photoLink, photoFileName, readCataloguePhoto, workbookPhotos } from './catalogue-photos.js';

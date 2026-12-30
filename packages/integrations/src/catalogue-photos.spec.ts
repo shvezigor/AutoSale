@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { expect, it } from 'vitest';
-import { catalogueFormulaLink, workbookPhotos } from './catalogue-photos.js';
+import { catalogueCellsWorkbook, catalogueFormulaLink, workbookPhotos } from './catalogue-photos.js';
 
 it('resolves Excel in-cell images using value metadata and relationship IDs, not archive order', async () => {
   const archive = new JSZip();
@@ -23,4 +23,15 @@ it('never resolves a formula reference or a non-HTTP URL as a photo', () => {
   expect(catalogueFormulaLink('=IMAGE(B2)')).toBeUndefined();
   expect(catalogueFormulaLink('IMAGE("file:///tmp/fixture.png")')).toBeUndefined();
   expect(catalogueFormulaLink('IMAGE("https://example.invalid/a.png"&B2)')).toBeUndefined();
+});
+
+it('keeps original media for photo reads but avoids inflating it when loading large workbooks', async () => {
+  const archive = new JSZip();
+  archive.file('xl/worksheets/sheet1.xml', '<worksheet/>');
+  archive.file('xl/media/image1.png', Buffer.alloc(6 * 1024 * 1024));
+  const original = await archive.generateAsync({ type: 'nodebuffer' });
+  const cells = await catalogueCellsWorkbook(original);
+  expect(cells.length).toBeLessThan(1024);
+  expect(await (await JSZip.loadAsync(cells)).file('xl/worksheets/sheet1.xml')?.async('string')).toBe('<worksheet/>');
+  expect((await (await JSZip.loadAsync(original)).file('xl/media/image1.png')?.async('nodebuffer'))?.length).toBe(6 * 1024 * 1024);
 });

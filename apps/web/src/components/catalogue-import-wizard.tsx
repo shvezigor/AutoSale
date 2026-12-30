@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { CatalogueUploadProgress, MAX_CATALOGUE_UPLOAD_BYTES } from './catalogue-upload';
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { useI18n } from '../i18n/i18n-provider';
 import type { Translator } from '../i18n/translator';
 import { ColumnReview, looksLikeProse, suggestColumns, type Column, type Sample } from './catalogue-column-review';
+import { LoadingButton } from './loading-button';
 import { FieldError } from './form-field';
 import { parseValidationFailure } from '../api/validation-errors';
 
@@ -27,6 +29,7 @@ export function CatalogueImportWizard({ session, reviewRuns = [], initialReview,
   const [preview, setPreview] = useState<Preview | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [mappingError, setMappingError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -42,9 +45,11 @@ export function CatalogueImportWizard({ session, reviewRuns = [], initialReview,
     let active = true;
     let timer: number | undefined;
     const controller = new AbortController();
+    const started = Date.now();
     const poll = async () => {
       try {
-        const response = await fetch(`/api/catalogue/imports/${runId}`, { cache: 'no-store', signal: controller.signal });
+        if (Date.now() - started >= 600_000) throw new Error('status unavailable');
+        const response = await fetch(`/api/catalogue/imports/${runId}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]) });
         if (!response.ok) throw new Error('status unavailable');
         const status = await response.json() as ReviewStatus;
         if (!active) return;
@@ -106,17 +111,45 @@ export function CatalogueImportWizard({ session, reviewRuns = [], initialReview,
 
   if (session.membershipRole !== 'OWNER') return null;
 
+  useEffect(() => {
+    if (fileError && !busy) fileInput.current?.focus();
+  }, [fileError, busy]);
+
   async function upload() {
-    if (!file || !ACCEPTED_FILE.test(file.name)) {
+    if (busy) return;
+    if (file && file.size > MAX_CATALOGUE_UPLOAD_BYTES) {
+      setFileError(t('catalogueSource.fileTooLarge'));
+      fileInput.current?.focus();
+      return;
+    }
+    if (!file?.size || !ACCEPTED_FILE.test(file.name)) {
       setFileError(t('catalogueImport.fileRequired'));
       fileInput.current?.focus();
       return;
     }
     setFileError(null);
-    setError(null);
+    await submit(() => sendFile(file), t('catalogueImport.uploadFailed'));
+  }
+
+  async function sendFile(file: File) {
     const body = new FormData();
     body.set('file', file);
-    const response = await mutatingFetch('/api/catalogue/imports/upload', { method: 'POST', body });
+    setUploadPercent(0);
+    let response: Response;
+    try {
+      response = await mutatingFetch('/api/catalogue/imports/upload', { method: 'POST', body, onUploadProgress: setUploadPercent });
+    } catch (reason) {
+      setError(reason instanceof DOMException && reason.name === 'TimeoutError'
+        ? t('catalogueSource.uploadTimeout') : t('catalogueImport.uploadFailed'));
+      return;
+    } finally {
+      setUploadPercent(null);
+    }
+    if (response.status === 413) {
+      setFileError(t('catalogueSource.fileTooLarge'));
+      fileInput.current?.focus();
+      return;
+    }
     if (!response.ok) {
       const failure = await parseValidationFailure(response, { file: ['INVALID_FILE'] });
       if (failure?.issues.some((issue) => issue.field === 'file')) { setFileError(t('catalogueImport.fileRequired')); fileInput.current?.focus(); return; }
@@ -173,7 +206,7 @@ export function CatalogueImportWizard({ session, reviewRuns = [], initialReview,
   return <section className="catalogue-import-wizard" aria-label={t('catalogueImport.region')}>
     {error ? <p className="catalogue-import-error" role="alert">{error}</p> : null}
     {step === 1 ? <div className="catalogue-import-panel"><h2>{t('catalogueImport.chooseSource')}</h2><p>{t('catalogueImport.chooseSourceDescription')}</p>{reviewRuns.map((run) => <button key={run.id} type="button" className="secondary-button" onClick={() => openReview(run)}>{t('catalogueImport.reviewSource', { name: run.sourceName })}</button>)}<button type="button" className="secondary-button" onClick={() => setStep(2)}>{t('catalogueImport.chooseFile')}</button></div> : null}
-    {step === 2 ? <div className="catalogue-import-panel"><h2>{t('catalogueImport.uploadTitle')}</h2><label>{t('catalogueImport.fileLabel')}<input ref={fileInput} id="catalogue-import-file" aria-label={t('catalogueImport.fileLabel')} aria-invalid={fileError ? 'true' : undefined} aria-describedby={fileError ? 'catalogue-import-file-error' : undefined} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => { setFileError(null); setFile(event.target.files?.[0] ?? null); }} /><FieldError id="catalogue-import-file-error" message={fileError} /></label><button type="button" className="primary-button" onClick={() => void upload()}>{t('catalogueImport.upload')}</button></div> : null}
+    {step === 2 ? <div className="catalogue-import-panel"><h2>{t('catalogueImport.uploadTitle')}</h2><label>{t('catalogueImport.fileLabel')}<input disabled={uploadPercent !== null} ref={fileInput} id="catalogue-import-file" aria-label={t('catalogueImport.fileLabel')} aria-invalid={fileError ? 'true' : undefined} aria-describedby={fileError ? 'catalogue-import-file-error' : undefined} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => { setFileError(null); setFile(event.target.files?.[0] ?? null); }} /><FieldError id="catalogue-import-file-error" message={fileError} /></label><LoadingButton type="button" pending={busy} onClick={() => void upload()}>{t('catalogueImport.upload')}</LoadingButton><CatalogueUploadProgress percent={uploadPercent} /></div> : null}
     {step === 3 && error ? <button type="button" className="secondary-button" onClick={() => {setError(null); setStatusRetry(n => n + 1);}}>{t('catalogueImport.retryStatus')}</button> : step === 3 ? <div className="catalogue-import-panel" aria-live="polite" aria-busy="true"><h2>{analysisStage(t, importStatus?.status)}</h2><p>{t('catalogueImport.analysisDescription')}</p></div> : null}
     {step === 4 && <div className="catalogue-import-panel">
       <h2>{t('review.title')}</h2>

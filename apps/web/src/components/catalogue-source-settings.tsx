@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { CatalogueUploadProgress, MAX_CATALOGUE_UPLOAD_BYTES } from './catalogue-upload';
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { useI18n } from '../i18n/i18n-provider';
 import type { Translator } from '../i18n/translator';
@@ -48,6 +49,8 @@ export function CatalogueSourceSettings({
   const [spreadsheet, setSpreadsheet] = useState(current?.spreadsheetId ?? '');
   const [sheetName, setSheetName] = useState(current?.sheetName ?? t('catalogueSource.defaultSheet'));
   const [schedule, setSchedule] = useState<'MANUAL' | 'HOURLY' | 'DAILY'>(current?.syncSchedule ?? 'MANUAL');
+  const [fileIssue, setFileIssue] = useState<string | null>(null);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
@@ -156,7 +159,7 @@ export function CatalogueSourceSettings({
   }
 
   async function mutate(path: string, init: RequestInit, success: string) {
-    setPending(true); setMessage(null); setError(null);
+    setPending(true); setMessage(null); setError(null); setFileIssue(null);
     try {
       const response = await activity.run(success, () => mutatingFetch(path, init));
       const body = await response.json().catch(() => ({})) as CatalogueSourceConfiguration & { message?: string; code?: string };
@@ -185,7 +188,7 @@ export function CatalogueSourceSettings({
   }
 
   async function selectSpreadsheet(selection: GooglePickerSelection) {
-    setFileRun(null); setPending(true); setMessage(null); setError(null); setTabs([]);
+    setFileRun(null); setPending(true); setMessage(null); setError(null); setFileIssue(null); setTabs([]);
     try {
       const response = await activity.run(t('catalogueSource.checkingSheet'), () => fetch(`/api/integrations/google/files/${encodeURIComponent(selection.fileId)}/tabs`, { cache: 'no-store', signal: AbortSignal.timeout(30_000) }));
       const body = await response.json() as { spreadsheetId?: string; tabs?: Array<{ sheetId: number; title: string }>; message?: string; code?: string };
@@ -202,16 +205,19 @@ export function CatalogueSourceSettings({
   async function uploadFile(file: File | undefined) {
     if (!file) return;
     setFileRun(null);
-    if (file.size > 5 * 1024 * 1024 || !/\.(xlsx|csv)$/i.test(file.name)) {
-      setError(t('catalogueSource.fileLimit')); setMessage(null);
+    if (file.size > MAX_CATALOGUE_UPLOAD_BYTES || !file.size || !/\.(xlsx|csv)$/i.test(file.name)) {
+      setError(null);
+      setFileIssue(file.size > MAX_CATALOGUE_UPLOAD_BYTES ? t('catalogueSource.fileTooLarge') : t('catalogueSource.fileLimit')); setMessage(null);
       if (fileInput.current) fileInput.current.value = '';
       return;
     }
-    setPending(true); setMessage(null); setError(null);
+    setPending(true); setMessage(null); setError(null); setFileIssue(null);
     try {
       const form = new FormData();
       form.set('file', file);
-      const response = await activity.run(t('catalogueSource.uploadingCatalogue'), () => mutatingFetch('/api/catalogue/imports/upload', { method: 'POST', body: form }));
+      setUploadPercent(0);
+      const response = await mutatingFetch('/api/catalogue/imports/upload', { method: 'POST', body: form, onUploadProgress: setUploadPercent });
+      if (response.status === 413) { setFileIssue(t('catalogueSource.fileTooLarge')); return; }
       const body = await response.json() as ImportRun & { message?: string; code?: string };
       if (!response.ok) throw body;
       if (body.id) {
@@ -222,8 +228,13 @@ export function CatalogueSourceSettings({
         return;
       }
       const success = body.status === 'COMPLETED' ? t('catalogueSource.uploadComplete') : t('catalogueSource.fileAccepted'); setMessage(success); toast.show({ type: 'success', title: t('catalogueSource.catalogueQueued'), message: success });
-    } catch (reason) { const text = localizeApiError(reason, t); setError(text); toast.show({ type: 'error', title: t('catalogueSource.fileUploadFailed'), message: text }); }
-    finally { setPending(false); if (fileInput.current) fileInput.current.value = ''; }
+    } catch (reason) {
+      const text = reason instanceof DOMException && reason.name === 'TimeoutError'
+        ? t('catalogueSource.uploadTimeout') : localizeApiError(reason, t);
+      setError(text);
+      toast.show({ type: 'error', title: t('catalogueSource.fileUploadFailed'), message: text });
+    }
+    finally { setUploadPercent(null); setPending(false); if (fileInput.current) fileInput.current.value = ''; }
   }
 
   async function remove() {
@@ -238,7 +249,9 @@ export function CatalogueSourceSettings({
   return <section className={`catalogue-source-settings data-task-card ${embedded ? 'is-embedded' : ''}`} {...(embedded ? { 'aria-label': t('catalogueSource.title') } : { 'aria-labelledby': 'catalogue-source-title' })}>
     {!embedded && <div className="catalogue-source-heading"><div><h2 id="catalogue-source-title">{t('catalogueSource.title')}</h2><p>{t('catalogueSource.description')}</p></div>{current && <span className={`catalogue-status ${current.status === 'ACTIVE' ? 'is-active' : ''}`}>{statusLabel(t, current.status)}</span>}</div>}
     {!googleConnected && <p className="settings-step-notice">{t('catalogueSource.googleAccess')}</p>}
-    <div className="data-source-actions"><GooglePickerButton label={t('catalogueSource.chooseGoogle')} connected={googleConnected} intent="catalogue" autoOpen={autoOpenPicker} disabled={pending || Boolean(tracking)} onSelected={(selection) => void selectSpreadsheet(selection)} /><span>{t('catalogueSource.or')}</span><button className="secondary-button settings-control settings-control-secondary" disabled={pending || Boolean(tracking)} type="button" onClick={() => fileInput.current?.click()}>{t('catalogueSource.uploadFile')}</button><input ref={fileInput} aria-hidden="true" tabIndex={-1} className="sr-only" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void uploadFile(event.target.files?.[0])} /></div>
+    <div className="data-source-actions"><GooglePickerButton label={t('catalogueSource.chooseGoogle')} connected={googleConnected} intent="catalogue" autoOpen={autoOpenPicker} disabled={pending || Boolean(tracking)} onSelected={(selection) => void selectSpreadsheet(selection)} /><span>{t('catalogueSource.or')}</span><button className="secondary-button settings-control settings-control-secondary" disabled={pending || Boolean(tracking)} type="button" aria-describedby={fileIssue ? 'catalogue-file-issue' : undefined} onClick={() => fileInput.current?.click()}>{t('catalogueSource.uploadFile')}</button><input ref={fileInput} aria-hidden="true" tabIndex={-1} className="sr-only" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void uploadFile(event.target.files?.[0])} /></div>
+    {fileIssue && <div id="catalogue-file-issue" className="data-import-result is-error" role="alert"><strong>{fileIssue}</strong></div>}
+    <CatalogueUploadProgress percent={uploadPercent} />
     <div className="catalogue-template">
       <a href={`/templates/${template}`} download={template}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -5,7 +5,8 @@ import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 
 import { CurrentPrincipal, RequireMembership } from '../auth/auth.decorators.js';
-import { CatalogueImportService, MAX_CATALOGUE_UPLOAD_BYTES } from './catalogue-import.service.js';
+import { MAX_CATALOGUE_UPLOAD_BYTES } from '@autosale/contracts';
+import { CatalogueImportService } from './catalogue-import.service.js';
 
 const targetSchema = z.enum([
   'sku', 'name', 'description', 'price', 'currency', 'stockQuantity',
@@ -33,7 +34,7 @@ export class CatalogueImportController {
   constructor(@Inject(CatalogueImportService) private readonly imports: CatalogueImportService) {}
 
   @Post('upload')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_CATALOGUE_UPLOAD_BYTES, files: 1 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_CATALOGUE_UPLOAD_BYTES, files: 1, fields: 0 } }))
   upload(@CurrentPrincipal() principal: AuthPrincipal, @UploadedFile() file: MultipartFile | undefined) {
     if (!file || !validFilePair(file.originalname, file.mimetype)) throw new BadRequestException({ statusCode: 400, code: 'VALIDATION_FAILED', issues: [{ field: 'file', code: 'INVALID_FILE' }] });
     return this.imports.upload(principal.tenantId!, principal.userId, {

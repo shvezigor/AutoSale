@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { importCatalogueTable, type PrismaClient, withTenantTransaction } from '@autosale/database';
 import { catalogueDelimiter, type ObjectStorage } from '@autosale/integrations';
 import { parse as parseCsv } from 'csv-parse/sync';
+import { catalogueCellsWorkbook } from '@autosale/integrations';
 import ExcelJS from 'exceljs';
 
 import type { CatalogueMappingJob } from './catalogue-mapping.processor.js';
@@ -125,7 +126,7 @@ async function readTable(
     return splitRows(rows);
   }
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(body as unknown as ExcelJS.Buffer);
+  await workbook.xlsx.load(await catalogueCellsWorkbook(body) as unknown as ExcelJS.Buffer);
   const rows: unknown[][] = [];
   workbook.worksheets[0]?.eachRow({ includeEmpty: false }, (row) => rows.push(Array.isArray(row.values) ? row.values.slice(1) : []));
   return splitRows(rows);
