@@ -254,3 +254,5 @@ The production hybrid reader supports the first worksheet of an XLSX workbook or
 - Upload acceptance starts bounded polling in Settings. Completion links to products. A failed or ambiguous analysis retains the source columns and original coordinates for mapping and explicit confirmation. A missing Drive link or known photo column must not silently disappear from an automatic import. XLSX file deduplication is versioned for the new reader.
 
 Tests cover the two Excel anchoring models, metadata order, repeated photos, provider failure, worksheet links, tenant isolation and terminal UI states. Use fictional data for acceptance.
+
+Manual creation and editing use the shared workspace record editor. The owner keeps the current search, page and scroll position. Editing preserves product photos and attributes and sends no source identifiers. Import review remains separate.

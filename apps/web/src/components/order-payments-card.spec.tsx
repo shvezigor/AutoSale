@@ -30,6 +30,7 @@ afterEach(() => { cleanup(); mutatingFetch.mockReset(); vi.unstubAllGlobals(); }
 describe('OrderPaymentsCard', () => {
   it('shows field errors for invalid payment data and focuses the first invalid field', () => {
     renderCard({ accounts: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Додати факт оплати' }));
     fireEvent.change(screen.getByLabelText('Сума'), { target: { value: '0' } });
     fireEvent.submit(screen.getByRole('form', { name: 'Додати факт оплати' }));
 
@@ -42,6 +43,7 @@ describe('OrderPaymentsCard', () => {
   it('normalizes a valid decimal amount to the ledger money format', async () => {
     mutatingFetch.mockResolvedValue(new Response(JSON.stringify(summary), { status: 200 }));
     renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Додати факт оплати' }));
     fireEvent.change(screen.getByLabelText('Сума'), { target: { value: '1.5' } });
     fireEvent.submit(screen.getByRole('form', { name: 'Додати факт оплати' }));
     await waitFor(() => expect(mutatingFetch).toHaveBeenCalled());
@@ -50,6 +52,7 @@ describe('OrderPaymentsCard', () => {
 
   it('keeps a future payment date under its field and avoids API calls', () => {
     renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Додати факт оплати' }));
     fireEvent.change(screen.getByLabelText('Дата й час отримання'), { target: { value: '2099-01-01T12:00' } });
     fireEvent.submit(screen.getByRole('form', { name: 'Додати факт оплати' }));
     expect(screen.getByLabelText('Дата й час отримання')).toHaveFocus();
@@ -76,6 +79,7 @@ describe('OrderPaymentsCard', () => {
     const paid = { ...summary, paidAmount: '1000.00', remainingAmount: '0.00', status: 'PAID' as const };
     mutatingFetch.mockResolvedValue(new Response(JSON.stringify(paid), { status: 200 }));
     renderCard({ onChange: changed });
+    fireEvent.click(screen.getByRole('button', { name: 'Додати факт оплати' }));
 
     fireEvent.change(screen.getByLabelText('Спосіб оплати'), { target: { value: 'CASH_ON_DELIVERY' } });
     expect(screen.getByLabelText('Перевізник')).toBeInTheDocument();
@@ -90,8 +94,9 @@ describe('OrderPaymentsCard', () => {
   it('keeps an API error visible and stops the pending state', async () => {
     mutatingFetch.mockResolvedValue(new Response(JSON.stringify({ message: 'Payment rejected' }), { status: 409 }));
     renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Додати факт оплати' }));
     fireEvent.submit(screen.getByRole('form', { name: 'Додати факт оплати' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Payment rejected');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не вдалося зафіксувати оплату');
     expect(screen.getByRole('button', { name: 'Зафіксувати оплату' })).not.toBeDisabled();
   });
 
@@ -115,6 +120,7 @@ describe('OrderPaymentsCard', () => {
   it('puts a safe server amount issue under the amount control', async () => {
     mutatingFetch.mockResolvedValue(new Response(JSON.stringify({ statusCode: 400, code: 'VALIDATION_FAILED', issues: [{ field: 'amount', code: 'INVALID_AMOUNT' }] }), { status: 400 }));
     renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Додати факт оплати' }));
     fireEvent.submit(screen.getByRole('form', { name: 'Додати факт оплати' }));
     await waitFor(() => expect(screen.getByText('Значення має бути не менше 0.01.')).toHaveAttribute('id', 'payment-amount-error'));
     expect(screen.getByLabelText('Сума')).toHaveFocus();

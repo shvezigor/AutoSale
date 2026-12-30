@@ -48,6 +48,7 @@ export function WorkspaceSearch() {
     const shortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 'k') {
         event.preventDefault();
+        if (document.querySelector('dialog.record-editor[open]')) return;
         show();
       }
     };

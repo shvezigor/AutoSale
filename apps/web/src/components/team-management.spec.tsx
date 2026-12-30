@@ -16,6 +16,7 @@ describe('TeamManagement', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     render(<TeamManagement initial={{ members: [], invitations: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Запросити менеджера' }));
     fireEvent.change(screen.getByLabelText('Email менеджера'), { target: { value: 'not-an-email' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Запросити' }));
@@ -46,6 +47,7 @@ describe('TeamManagement', () => {
   it('retains the address and allows retry after a network failure', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
     render(<TeamManagement initial={{ members: [], invitations: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Запросити менеджера' }));
     const email = screen.getByLabelText('Email менеджера');
     fireEvent.change(email, { target: { value: 'test@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Запросити' }));
@@ -64,7 +66,7 @@ describe('TeamManagement', () => {
   it('shows members and pending invitations', () => {
     render(<TeamManagement initial={{ members: [{ id: 'm1', email: 'owner@example.com', name: 'Олена', role: 'OWNER', status: 'ACTIVE', createdAt: '2026-08-27T00:00:00.000Z' }], invitations: [{ id: 'i1', email: 'manager@example.com', role: 'MANAGER', expiresAt: '2026-09-03T00:00:00.000Z', createdAt: '2026-08-27T00:00:00.000Z' }] }} />);
     expect(screen.getByRole('heading', { name: 'Команда' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Запросити менеджера' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Запросити менеджера' })).toBeInTheDocument();
     expect(screen.getByText('manager@example.com')).toBeInTheDocument();
     expect(screen.getByText(/діє до/i)).toBeInTheDocument();
   });

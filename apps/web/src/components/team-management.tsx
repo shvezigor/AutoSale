@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordEditor } from './record-editor';
+
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { mutatingFetch } from '../auth/csrf-fetch';
@@ -18,6 +20,7 @@ export interface TeamData {
 
 export function TeamManagement({ initial }: { initial: TeamData }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [feedback, setFeedback] = useState<{ id: string; text: string; ok: boolean } | null>(null);
@@ -51,7 +54,7 @@ export function TeamManagement({ initial }: { initial: TeamData }) {
     toast.show({ type: ok ? 'success' : 'error', title: text });
     if (inviting || !ok) setFeedback({ id, text, ok });
     if (ok) {
-      if (inviting) setEmail('');
+      if (inviting) { setEmail(''); setOpen(false); }
       router.refresh();
     }
   }
@@ -93,8 +96,13 @@ export function TeamManagement({ initial }: { initial: TeamData }) {
       <p>{t('team.description')}</p>
     </header>
     <section className="team-invite-card">
-      <div><h2 id="invite-heading">{t('team.inviteTitle')}</h2><p>{t('team.expiryHint')}</p></div>
-      <form className="invite-form" noValidate method="post" aria-labelledby="invite-heading" onSubmit={invite}>
+      <div><h2 id="invite-heading">{t('editor.teamAccess')}</h2><p>{t('team.expiryHint')}</p></div>
+      <button type="button" className="primary-button" aria-haspopup="dialog" disabled={Boolean(pending)}
+        onClick={() => { setFeedback(null); setOpen(true); }}>{t('team.inviteTitle')}</button>
+      {open && <RecordEditor id="invite-manager" compact title={t('team.inviteTitle')} hint={t('team.expiryHint')}
+        pending={pending === 'invite'} submit={t('team.invite')} saving={t('team.inviting')}
+        onClose={() => { setOpen(false); setEmail(''); setEmailError(''); setFeedback(null); }}>
+      <form id="invite-manager" className="invite-form" noValidate method="post" aria-labelledby="invite-manager-title" onSubmit={invite}>
         <FormField id="team-invite-email" label={t('team.managerEmail')} error={emailError} required>
           <input name="email" required type="email" autoComplete="off" placeholder="name@example.com"
             readOnly={pending === 'invite'} value={email} onChange={event => {
@@ -103,11 +111,9 @@ export function TeamManagement({ initial }: { initial: TeamData }) {
               if (feedback?.id === 'invite') setFeedback(null);
             }} />
         </FormField>
-        <LoadingButton className="primary-button" disabled={Boolean(pending)} pending={pending === 'invite'} pendingLabel={t('team.inviting')} type="submit">
-          {t('team.invite')}
-        </LoadingButton>
         {feedback?.id === 'invite' && <p className="team-feedback" role={feedback.ok ? 'status' : 'alert'}>{feedback.text}</p>}
       </form>
+      </RecordEditor>}
     </section>
 
     <section className="team-list" aria-labelledby="members-heading">

@@ -71,7 +71,9 @@ describe('OrderReviewPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Розрахувати суму' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Зберегти розрахунок' }));
 
-    expect(await screen.findByRole('form', { name: 'Додати факт оплати' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Додати факт оплати' }));
+    expect(screen.getByRole('dialog', { name: 'Додати факт оплати' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Додати факт оплати' })).toBeInTheDocument();
     expect(screen.getByText('Оплат ще немає.')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(`/api/orders/${order.id}`);
   });

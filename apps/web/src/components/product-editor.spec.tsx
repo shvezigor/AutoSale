@@ -29,6 +29,25 @@ describe('ProductEditor', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('keeps invalid price, stock and currency inline until individually corrected', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ProductEditor onClose={vi.fn()} product={{ sku: 'TEST-1', name: 'Тест' }} />);
+    const price = screen.getByLabelText('Ціна');
+    const stock = screen.getByLabelText('Залишок');
+    const currency = screen.getByLabelText('Валюта');
+    fireEvent.change(price, { target: { value: '-2' } });
+    fireEvent.change(stock, { target: { value: '1.5' } });
+    fireEvent.change(currency, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Додати товар' }));
+    expect(price).toHaveFocus();
+    fireEvent.change(price, { target: { value: '22' } });
+    expect(price).not.toHaveAttribute('aria-invalid');
+    expect(stock).toHaveAttribute('aria-invalid', 'true');
+    expect(currency).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('attaches duplicate aliases to the aliases field and does not save', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -51,6 +70,7 @@ describe('ProductEditor', () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({}) });
     vi.stubGlobal('fetch', fetchMock);
 
+    const close = vi.fn();
     render(<ProductEditor product={{
       id: 'b6c1a440-a39d-41d1-b9c2-ebdac84d4c48',
       sku: 'LUNA-01',
@@ -72,7 +92,7 @@ describe('ProductEditor', () => {
       createdAt: '2026-08-30T09:00:00.000Z',
       updatedAt: '2026-08-31T09:00:00.000Z',
       active: true,
-    }} onClose={vi.fn()} />);
+    }} onClose={close} />);
 
     fireEvent.change(screen.getByLabelText('Аліаси'), { target: { value: 'luna, літня сукня' } });
     fireEvent.click(screen.getByRole('button', { name: 'Зберегти зміни' }));
@@ -96,7 +116,7 @@ describe('ProductEditor', () => {
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     }));
-    expect(screen.getAllByRole('status').some((element) => element.textContent?.includes('Зміни збережено'))).toBe(true);
+    expect(close).toHaveBeenCalledOnce();
     expect(refresh).toHaveBeenCalled();
   });
 

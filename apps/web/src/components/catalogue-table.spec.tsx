@@ -74,6 +74,7 @@ describe('CatalogueTable', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Додати товар' }));
     expect(screen.getByRole('heading', { name: 'Новий товар' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }));
     fireEvent.change(screen.getByLabelText('Пошук товарів'), { target: { value: 'Luna' } });
     fireEvent.submit(screen.getByRole('search'));
     expect(replace).toHaveBeenCalledWith('/catalogue?search=Luna');
@@ -91,6 +92,21 @@ describe('CatalogueTable', () => {
 
     fireEvent.change(screen.getByLabelText('Рядків на сторінці'), { target: { value: '50' } });
     expect(replace).toHaveBeenCalledWith('/catalogue?search=Luna&pageSize=50');
+  });
+
+  it('protects unsaved values and returns focus after an explicit discard', () => {
+    render(<CatalogueTable session={{ membershipRole: 'OWNER' }} products={[product]} page={1} pageSize={25} total={1} />);
+    const trigger = screen.getByRole('button', { name: 'Додати товар' });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Новий товар' });
+    fireEvent.change(screen.getByLabelText('Артикул'), { target: { value: 'TEST-99' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Продовжити' }));
+    expect(screen.getByLabelText('Артикул')).toHaveValue('TEST-99');
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Відкинути' }));
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it('moves focus to the selected editor and back to the originating row', () => {

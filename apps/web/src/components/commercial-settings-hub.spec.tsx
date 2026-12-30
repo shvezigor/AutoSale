@@ -57,13 +57,14 @@ describe('CommercialSettingsHub', () => {
     fireEvent.click(screen.getByRole('button', { name: /Юридичні особи/ }));
 
     expect(screen.getByRole('button', { name: 'Редагувати' })).toHaveClass('secondary-button');
-    expect(screen.getByRole('button', { name: 'Додати' })).toHaveClass('primary-button');
+    expect(screen.getByRole('button', { name: 'Додати юридичну особу' })).toHaveClass('primary-button');
   });
 
   it('explains an invalid IBAN before sending bank account data', () => {
     renderHub();
 
     fireEvent.click(screen.getByRole('button', { name: /Банківські рахунки/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Додати рахунок' }));
     fireEvent.change(screen.getByLabelText('Назва рахунку'), { target: { value: 'Основний UAH' } });
     fireEvent.change(screen.getByLabelText('IBAN'), { target: { value: 'U345345345345' } });
     fireEvent.click(screen.getByRole('button', { name: 'Додати' }));
@@ -76,6 +77,7 @@ describe('CommercialSettingsHub', () => {
   it('shows every missing legal entity field below its control', () => {
     renderHub();
     fireEvent.click(screen.getByRole('button', { name: /Юридичні особи/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Додати юридичну особу' }));
     fireEvent.click(screen.getByRole('button', { name: 'Додати' }));
     expect(screen.getByLabelText('Коротка назва')).toHaveFocus();
     expect(screen.getByText('Заповніть це поле.', { selector: '#legal-entity-display-name-error' })).toBeInTheDocument();
@@ -89,6 +91,7 @@ describe('CommercialSettingsHub', () => {
     }));
     renderHub();
     fireEvent.click(screen.getByRole('button', { name: /Банківські рахунки/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Додати рахунок' }));
     fireEvent.change(screen.getByLabelText('Назва рахунку'), { target: { value: 'Тестовий рахунок' } });
     fireEvent.change(screen.getByLabelText('IBAN'), { target: { value: 'UA123456789012345678901234567' } });
     fireEvent.click(screen.getByRole('button', { name: 'Додати' }));

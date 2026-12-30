@@ -35,6 +35,18 @@ afterEach(() => {
 });
 
 describe('WorkspaceSearch', () => {
+  it('does not stack the search over an open record editor', () => {
+    renderSearch();
+    const editor = document.createElement('dialog');
+    editor.className = 'record-editor';
+    editor.open = true;
+    document.body.append(editor);
+    try {
+      fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    } finally { editor.remove(); }
+  });
+
   it('opens from its trigger and searches only after two characters', async () => {
     renderSearch();
     fireEvent.click(screen.getByRole('button', { name: 'Глобальний пошук' }));

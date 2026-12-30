@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordEditor } from './record-editor';
+
 import type { BankAccountSummary } from '../../../../packages/contracts/src/commercial';
 import type { CashOnDeliveryCarrier, OrderPaymentRecord, OrderPaymentSummary, PaymentMethod } from '../../../../packages/contracts/src/payments';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -22,6 +24,7 @@ export function OrderPaymentsCard({ orderId, initial, accounts, role, onChange }
 }) {
   const { t, locale, formatDate } = useI18n();
   const [summary, setSummary] = useState(initial);
+  const [recording, setRecording] = useState(false);
   const [amount, setAmount] = useState(defaultAmount(initial));
   const [method, setMethod] = useState<PaymentMethod>('BANK_TRANSFER');
   const [receivedAt, setReceivedAt] = useState(localDateTime());
@@ -37,9 +40,15 @@ export function OrderPaymentsCard({ orderId, initial, accounts, role, onChange }
   const [cancelReasonError, setCancelReasonError] = useState('');
 
   useEffect(() => { setSummary(initial); }, [initial]);
-  useEffect(() => {
-    if (!amount && initial && Number(initial.remainingAmount) > 0) setAmount(initial.remainingAmount);
-  }, [amount, initial]);
+  function openPayment() {
+    setAmount(defaultAmount(summary));
+    setMethod('BANK_TRANSFER');
+    setBankAccountId(accounts[0]?.id ?? '');
+    setReceivedAt(localDateTime());
+    setCarrier('NOVA_POSHTA');
+    setNote(''); setError(null); setFieldErrors({});
+    setRecording(true);
+  }
 
   const activePayments = useMemo(() => summary?.payments.filter((payment) => !payment.cancelledAt) ?? [], [summary]);
 
@@ -51,6 +60,7 @@ export function OrderPaymentsCard({ orderId, initial, accounts, role, onChange }
 
   async function recordPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const form = event.currentTarget;
     const fields: Array<'amount' | 'receivedAt' | 'bankAccountId' | 'carrier'> = ['amount', 'receivedAt'];
     if (method === 'BANK_TRANSFER') fields.push('bankAccountId');
@@ -95,11 +105,11 @@ export function OrderPaymentsCard({ orderId, initial, accounts, role, onChange }
             return;
           }
         }
-        throw new Error(await paymentError(response, t('orders.paymentSaveFailed')));
+        setError(t('orders.paymentSaveFailed')); return;
       }
       const next = await response.json() as OrderPaymentSummary;
-      apply(next); setNote(''); setIdempotencyKey(crypto.randomUUID());
-    } catch (reason) { setError(reason instanceof Error ? reason.message : t('orders.paymentSaveFailed')); }
+      setRecording(false); apply(next); setNote(''); setIdempotencyKey(crypto.randomUUID());
+    } catch { setError(t('orders.paymentSaveFailed')); }
     finally { setPending(null); }
   }
 
@@ -126,11 +136,11 @@ export function OrderPaymentsCard({ orderId, initial, accounts, role, onChange }
           focusFirstInvalid(form, ['cancellationReason']);
           return;
         }
-        throw new Error(await paymentError(response, t('orders.paymentCancelFailed')));
+        setError(t('orders.paymentCancelFailed')); return;
       }
       const next = await response.json() as OrderPaymentSummary;
       apply(next); setCancelPaymentId(null); setCancelReason('');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : t('orders.paymentCancelFailed')); }
+    } catch { setError(t('orders.paymentCancelFailed')); }
     finally { setPending(null); }
   }
 
@@ -143,7 +153,14 @@ export function OrderPaymentsCard({ orderId, initial, accounts, role, onChange }
         <SummaryValue label={t('orders.paymentRemaining')} value={money(summary.remainingAmount, summary.currency, locale)} />
         <SummaryValue label={t('orders.paymentStatus')} value={paymentStatus(summary.status, t)} />
       </dl>
-      <form className="payment-form" noValidate aria-label={t('orders.addPayment')} onSubmit={(event) => void recordPayment(event)}>
+      <button type="button" aria-haspopup="dialog" className="primary-button" disabled={pending !== null} onClick={openPayment}>
+        {t('orders.addPayment')}
+      </button>
+      {recording && <RecordEditor id="record-payment" title={t('orders.addPayment')}
+        hint={t('orders.paymentRemaining') + ' · ' + money(summary.remainingAmount, summary.currency, locale)}
+        pending={pending !== null} onClose={() => { setRecording(false); setError(null); }}
+        submit={t('orders.recordPayment')} saving={t('orders.paymentSaving')}>
+      <form id="record-payment" className="payment-form" noValidate aria-label={t('orders.addPayment')} onSubmit={(event) => void recordPayment(event)}>
         <div className="payment-form-grid">
           <FormField id="payment-amount" label={t('orders.paymentAmount')} error={fieldErrors.amount} required><input name="amount" type="number" min="0.01" required step="0.01" inputMode="decimal" value={amount} onChange={(event) => { setAmount(event.target.value); setFieldErrors((current) => clearFieldError(current, 'amount')); }} /></FormField>
           <label>{t('orders.paymentMethod')}<select value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>{(['BANK_TRANSFER', 'CASH', 'CASH_ON_DELIVERY', 'OTHER'] as const).map((value) => <option key={value} value={value}>{methodLabel(value, t)}</option>)}</select></label>
@@ -152,8 +169,9 @@ export function OrderPaymentsCard({ orderId, initial, accounts, role, onChange }
           {method === 'CASH_ON_DELIVERY' && <FormField id="payment-carrier" label={t('orders.paymentCarrier')} error={fieldErrors.carrier} required><select name="carrier" required value={carrier} onChange={(event) => { setCarrier(event.target.value as CashOnDeliveryCarrier); setFieldErrors((current) => clearFieldError(current, 'carrier')); }}>{(['NOVA_POSHTA', 'MEEST', 'UKRPOSHTA'] as const).map((value) => <option key={value} value={value}>{carrierLabel(value, t)}</option>)}</select></FormField>}
           <label className="payment-note">{t('orders.paymentNote')}<textarea maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} /></label>
         </div>
-        <div className="payment-form-actions"><LoadingButton pending={pending === 'record'} pendingLabel={t('orders.paymentSaving')} disabled={pending !== null} type="submit">{t('orders.recordPayment')}</LoadingButton></div>
+        {error && <p role="alert" className="commercial-card-error">{error}</p>}
       </form>
+      </RecordEditor>}
       <section className="payment-history" aria-labelledby="payment-history-heading"><h3 id="payment-history-heading">{t('orders.paymentHistory')}</h3>{summary.payments.length === 0 ? <p>{t('orders.noPayments')}</p> : <ul>{summary.payments.map((payment) => <li className="payment-history-row" data-cancelled={Boolean(payment.cancelledAt)} key={payment.id}>
         <div><strong>{money(payment.amount, payment.currency, locale)}</strong><span>{methodLabel(payment.method, t)} · {formatDate(payment.receivedAt, { dateStyle: 'medium', timeStyle: 'short' })}</span>{payment.note && <small>{payment.note}</small>}{payment.cancelledAt && <small>{t('orders.paymentCancelled')}: {payment.cancellationReason}</small>}</div>
         <span>{payment.createdBy.name}</span>
@@ -161,15 +179,14 @@ export function OrderPaymentsCard({ orderId, initial, accounts, role, onChange }
       </li>)}</ul>}</section>
       {activePayments.length > 0 && <p className="payment-lock-notice" role="status">{t('orders.paymentLocksOrder')}</p>}
     </>}
-    {error && <p className="commercial-card-error" role="alert">{error}</p>}
+    {!recording && error && <p className="commercial-card-error" role="alert">{error}</p>}
   </section>;
 }
 
 function SummaryValue({ label, value }: { label: string; value: string }) { return <div><dt>{label}</dt><dd>{value}</dd></div>; }
 function defaultAmount(summary: OrderPaymentSummary | null): string { return summary && Number(summary.remainingAmount) > 0 ? summary.remainingAmount : ''; }
 function localDateTime(): string { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); }
-function money(value: string, currency: string, locale: string): string { return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'uk-UA', { style: 'currency', currency }).format(Number(value)); }
+function money(value: string, currency: string, locale: string): string { return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'uk-UA', { style: 'currency', currencyDisplay: 'code', currency }).format(Number(value)); }
 function paymentStatus(status: OrderPaymentSummary['status'], t: ReturnType<typeof useI18n>['t']): string { return ({ UNPAID: t('orders.paymentUnpaid'), PARTIALLY_PAID: t('orders.paymentPartial'), PAID: t('orders.paymentPaid'), OVERPAID: t('orders.paymentOverpaid') })[status]; }
 function methodLabel(method: PaymentMethod, t: ReturnType<typeof useI18n>['t']): string { return ({ BANK_TRANSFER: t('orders.methodBankTransfer'), CASH: t('orders.methodCash'), CASH_ON_DELIVERY: t('orders.methodCashOnDelivery'), OTHER: t('orders.methodOther') })[method]; }
 function carrierLabel(carrier: CashOnDeliveryCarrier, t: ReturnType<typeof useI18n>['t']): string { return ({ NOVA_POSHTA: t('orders.novaPoshta'), MEEST: 'Meest', UKRPOSHTA: t('orders.ukrposhta') })[carrier]; }
-async function paymentError(response: Response, fallback: string): Promise<string> { try { const body = await response.json() as { message?: unknown }; return typeof body.message === 'string' ? body.message : fallback; } catch { return fallback; } }

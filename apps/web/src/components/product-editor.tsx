@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 
 import { mutatingFetch } from '../auth/csrf-fetch';
-import { useActivity } from './activity-provider';
+import { RecordEditor } from './record-editor';
 import { useToast } from './toast-provider';
 import { useI18n } from '../i18n/i18n-provider';
 import { FormField } from './form-field';
@@ -35,7 +35,9 @@ export type EditableProduct = {
 };
 
 type ProductEditorProps = { product?: EditableProduct; onClose: () => void };
-type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+const controls = ['sku', 'name', 'price', 'currency', 'stockQuantity', 'category', 'brand', 'color', 'size', 'aliases', 'description'] as const;
+type ProductField = typeof controls[number];
+type SaveState = 'idle' | 'saving' | 'error';
 
 const emptyProduct: Required<Omit<EditableProduct, 'id'>> = {
   sku: '', name: '', description: null, price: null, currency: 'UAH', stockQuantity: null,
@@ -49,9 +51,8 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
   const [form, setForm] = useState(initial);
   const [aliasesText, setAliasesText] = useState((initial.aliases ?? []).join(', '));
   const [state, setState] = useState<SaveState>('idle');
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors<'sku' | 'name' | 'aliases'>>({});
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<ProductField>>({});
   const editing = Boolean(product?.id);
-  const activity = useActivity();
   const toast = useToast();
   const { t } = useI18n();
 
@@ -63,16 +64,18 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
     setFieldErrors({});
   }, [product]);
 
-  function update<K extends keyof typeof form>(field: K, value: (typeof form)[K]) {
+  function update<K extends ProductField | 'active'>(field: K, value: (typeof form)[K]) {
+    if (field !== 'active') setFieldErrors(current => clearFieldError(current, field));
     setForm((current) => ({ ...current, [field]: value }));
     setState('idle');
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (state === 'saving') return;
     const formElement = event.currentTarget;
-    const errors: FieldErrors<'sku' | 'name' | 'aliases'> = {};
-    for (const field of ['sku', 'name'] as const) {
+    const errors: FieldErrors<ProductField> = {};
+    for (const field of controls) {
       const control = formElement.elements.namedItem(field);
       if (control instanceof HTMLInputElement) {
         const message = nativeConstraintMessage(control, t);
@@ -81,32 +84,32 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
     }
     if (!form.sku.trim()) errors.sku = t('validation.required');
     if (!form.name.trim()) errors.name = t('validation.required');
+    if (form.currency?.trim() && !/^[a-z]{3}$/i.test(form.currency.trim())) errors.currency = t('validation.currency');
     const aliases = aliasesText.split(',').map((alias) => alias.trim()).filter(Boolean);
     if (new Set(aliases).size !== aliases.length) errors.aliases = t('catalogue.duplicateAliases');
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      focusFirstInvalid(formElement, ['sku', 'name', 'aliases'].filter((field) => field in errors));
+      focusFirstInvalid(formElement, controls.filter((field) => field in errors));
       return;
     }
     setState('saving');
     try {
-      const response = await activity.run(t('catalogue.savingProduct'), () => mutatingFetch(editing ? `/api/catalogue/${product!.id}` : '/api/catalogue', {
+      const response = await mutatingFetch(editing ? `/api/catalogue/${product!.id}` : '/api/catalogue', {
         method: editing ? 'PATCH' : 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(buildPayload(form, aliases)),
-      }));
+      });
       if (!response.ok) {
         const failure = await parseValidationFailure(response, { sku: ['INVALID_SKU'], name: ['INVALID_NAME'], aliases: ['INVALID_ALIASES'], price: ['INVALID_PRICE'], currency: ['INVALID_CURRENCY'], stockQuantity: ['INVALID_STOCK'], description: ['INVALID_DESCRIPTION'], category: ['INVALID_CATEGORY'], brand: ['INVALID_BRAND'], color: ['INVALID_COLOR'], size: ['INVALID_SIZE'], imageUrls: ['INVALID_IMAGES'], attributes: ['INVALID_ATTRIBUTES'], active: ['INVALID_ACTIVE_FLAG'] });
         if (failure) {
-          const mapped: FieldErrors<'sku' | 'name' | 'aliases'> = {};
+          const mapped: FieldErrors<ProductField> = {};
           for (const issue of failure.issues) {
-            if (issue.field === 'sku') mapped.sku = t('validation.invalid');
-            if (issue.field === 'name') mapped.name = t('validation.invalid');
-            if (issue.field === 'aliases') mapped.aliases = t('catalogue.duplicateAliases');
+            const field = controls.find(name => name === issue.field);
+            if (field) mapped[field] = t(field === 'aliases' ? 'catalogue.duplicateAliases' : 'validation.invalid');
           }
           if (Object.keys(mapped).length) {
             setFieldErrors(mapped);
-            focusFirstInvalid(formElement, ['sku', 'name', 'aliases'].filter((field) => field in mapped));
+            focusFirstInvalid(formElement, controls.filter((field) => field in mapped));
             setState('idle');
             return;
           }
@@ -116,8 +119,9 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
         return;
       }
 
-      setState('saved');
+      setState('idle');
       toast.show({ type: 'success', title: editing ? t('catalogue.changesSavedToast') : t('catalogue.addedToast') });
+      onClose();
       router.refresh();
     } catch {
       setState('error');
@@ -125,26 +129,63 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
     }
   }
 
-  return <section className="product-editor" aria-labelledby="product-editor-title">
-    <div className="product-editor-heading"><div><h2 id="product-editor-title" tabIndex={-1}>{editing ? t('catalogue.editTitle') : t('catalogue.newTitle')}</h2><p>{t('catalogue.requiredHint')}</p></div><button className="text-button" onClick={onClose} type="button">{t('catalogue.close')}</button></div>
-    <form aria-busy={state === 'saving'} className="product-form" noValidate onSubmit={(event) => void save(event)}>
-      <div className="product-form-grid">
-        <FormField id="product-sku" label={t('catalogue.sku')} error={fieldErrors.sku} required><input name="sku" aria-label={t('catalogue.sku')} autoComplete="off" maxLength={120} onChange={(event) => { update('sku', event.target.value); setFieldErrors((current) => clearFieldError(current, 'sku')); }} required value={form.sku} /></FormField>
-        <FormField id="product-name" label={t('catalogue.productName')} error={fieldErrors.name} required><input name="name" aria-label={t('catalogue.productName')} maxLength={500} onChange={(event) => { update('name', event.target.value); setFieldErrors((current) => clearFieldError(current, 'name')); }} required value={form.name} /></FormField>
-        <label>{t('catalogue.price')}<input inputMode="decimal" min="0" onChange={(event) => update('price', numberOrNull(event.target.value))} step="0.01" type="number" value={form.price ?? ''} /></label>
-        <label>{t('catalogue.currency')}<input maxLength={3} onChange={(event) => update('currency', event.target.value)} value={form.currency ?? ''} /></label>
-        <label>{t('catalogue.stock')}<input min="0" onChange={(event) => update('stockQuantity', integerOrNull(event.target.value))} step="1" type="number" value={form.stockQuantity ?? ''} /></label>
-        <label>{t('catalogue.category')}<input onChange={(event) => update('category', event.target.value)} value={form.category ?? ''} /></label>
-        <label>{t('catalogue.brand')}<input onChange={(event) => update('brand', event.target.value)} value={form.brand ?? ''} /></label>
-        <label>{t('catalogue.color')}<input onChange={(event) => update('color', event.target.value)} value={form.color ?? ''} /></label>
-        <label>{t('catalogue.size')}<input onChange={(event) => update('size', event.target.value)} value={form.size ?? ''} /></label>
+  return <RecordEditor id="product-editor" title={editing ? t('catalogue.editTitle') : t('catalogue.newTitle')}
+    hint={t('catalogue.requiredHint')} onClose={onClose} pending={state === 'saving'}
+    submit={editing ? t('catalogue.saveChanges') : t('catalogue.add')} saving={t('catalogue.saving')}>
+    <form id="product-editor" className="product-form" noValidate onSubmit={event => void save(event)}>
+      <fieldset>
+        <legend>{t('editor.details')}</legend>
+        <div className="product-form-grid">
+            <FormField id="product-sku" label={t('catalogue.sku')} error={fieldErrors.sku} required>
+              <input name="sku" maxLength={120} autoComplete="off" value={form.sku} onChange={event => update('sku', event.target.value)} />
+            </FormField>
+            <FormField id="product-name" label={t('catalogue.productName')} error={fieldErrors.name} required>
+              <input name="name" maxLength={500} autoComplete="off" value={form.name} onChange={event => update('name', event.target.value)} />
+            </FormField>
+        </div>
+        <label className="active-field">
+          <input checked={form.active ?? true} onChange={event => update('active', event.target.checked)} type="checkbox" />
+          {t('catalogue.productActive')}
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>{t('editor.pricing')}</legend>
+        <div className="product-form-grid product-pricing">
+            <FormField id="product-price" label={t('catalogue.price')} error={fieldErrors.price}>
+              <input name="price" inputMode="decimal" min="0" step="0.01" type="number" value={form.price ?? ''} onChange={event => update('price', numberOrNull(event.target.value))} />
+            </FormField>
+            <FormField id="product-currency" label={t('catalogue.currency')} error={fieldErrors.currency}>
+              <input name="currency" maxLength={3} value={form.currency ?? ''} onChange={event => update('currency', event.target.value.toUpperCase())} />
+            </FormField>
+            <FormField id="product-stockQuantity" label={t('catalogue.stock')} error={fieldErrors.stockQuantity}>
+              <input name="stockQuantity" inputMode="numeric" min="0" step="1" type="number" value={form.stockQuantity ?? ''} onChange={event => update('stockQuantity', numberOrNull(event.target.value))} />
+            </FormField>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{t('editor.attributes')}</legend>
+        <div className="product-form-grid">
+            <FormField id="product-category" label={t('catalogue.category')} error={fieldErrors.category}>
+              <input name="category" value={form.category ?? ''} onChange={event => update('category', event.target.value)} />
+            </FormField>
+            <FormField id="product-brand" label={t('catalogue.brand')} error={fieldErrors.brand}>
+              <input name="brand" value={form.brand ?? ''} onChange={event => update('brand', event.target.value)} />
+            </FormField>
+            <FormField id="product-color" label={t('catalogue.color')} error={fieldErrors.color}>
+              <input name="color" value={form.color ?? ''} onChange={event => update('color', event.target.value)} />
+            </FormField>
+            <FormField id="product-size" label={t('catalogue.size')} error={fieldErrors.size}>
+              <input name="size" value={form.size ?? ''} onChange={event => update('size', event.target.value)} />
+            </FormField>
         <FormField className="product-form-wide" id="product-aliases" label={t('catalogue.aliases')} hint={t('catalogue.aliasesHint')} error={fieldErrors.aliases}><input name="aliases" aria-label={t('catalogue.aliases')} onChange={(event) => { setAliasesText(event.target.value); setState('idle'); setFieldErrors((current) => clearFieldError(current, 'aliases')); }} value={aliasesText} /></FormField>
-        <label className="product-form-wide">{t('catalogue.description')}<textarea onChange={(event) => update('description', event.target.value)} value={form.description ?? ''} /></label>
-      </div>
-      <label className="active-field"><input checked={form.active ?? true} onChange={(event) => update('active', event.target.checked)} type="checkbox" /> {t('catalogue.productActive')}</label>
-      <div className="product-editor-actions"><button className="primary-button" disabled={state === 'saving'} type="submit">{state === 'saving' ? t('catalogue.saving') : editing ? t('catalogue.saveChanges') : t('catalogue.add')}</button><div aria-atomic="true" aria-live="polite">{state === 'saved' && <p className="save-success" role="status">{editing ? t('catalogue.changesSaved') : t('catalogue.added')}</p>}{state === 'error' && <p className="save-error" role="status">{t('catalogue.saveError')}</p>}</div></div>
+          <FormField className="product-form-wide" id="product-description" label={t('catalogue.description')} error={fieldErrors.description}>
+            <textarea name="description" rows={3} onChange={event => update('description', event.target.value)} value={form.description ?? ''} />
+          </FormField>
+        </div>
+      </fieldset>
+      {state === 'error' && <p className="save-error" role="status">{t('catalogue.saveError')}</p>}
     </form>
-  </section>;
+  </RecordEditor>;
 }
 
 function buildPayload(form: EditableProduct, aliases: string[]) {
@@ -168,4 +209,3 @@ function buildPayload(form: EditableProduct, aliases: string[]) {
 
 function nullable(value: string | null | undefined) { const normalized = value?.trim(); return normalized ? normalized : null; }
 function numberOrNull(value: string) { return value === '' ? null : Number(value); }
-function integerOrNull(value: string) { return value === '' ? null : Number(value); }

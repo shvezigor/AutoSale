@@ -28,7 +28,6 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
   }, [page, pageSize, search, sort, direction]);
   const [editing, setEditing] = useState<EditableProduct | 'new' | null>(null);
   const isOwner = session.membershipRole === 'OWNER';
-  const editorTrigger = useRef<HTMLButtonElement | null>(null);
   const actions = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (!isOwner) return;
@@ -48,22 +47,10 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
     };
   }, [isOwner]);
   function openEditor(item: EditableProduct | 'new', trigger: HTMLButtonElement) {
-    editorTrigger.current = trigger;
+    trigger.focus({ preventScroll: true });
     setEditing(item);
-    if (item === editing) focusEditor();
   }
-  function closeEditor() {
-    setEditing(null);
-    editorTrigger.current?.focus();
-  }
-  function focusEditor() {
-    const title = document.getElementById('product-editor-title');
-    title?.focus({ preventScroll: true });
-    title?.scrollIntoView?.({ block: 'start' });
-  }
-  useEffect(() => {
-    if (editing) focusEditor();
-  }, [editing]);
+  function closeEditor() { setEditing(null); }
 
   const [clearing, setClearing] = useState(false);
   const confirm = useConfirm();
@@ -100,7 +87,7 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
     <div className="catalogue-toolbar">
       <form onSubmit={submitSearch} role="search" data-validation-context="non-field"><label className="sr-only" htmlFor="catalogue-search">{t('catalogue.searchLabel')}</label><input id="catalogue-search" key={search} ref={searchInput} defaultValue={search} placeholder={t('catalogue.searchPlaceholder')} type="search" /><ListSearchSubmit label={t('catalogue.search')} /></form>
       {isOwner && <div className="catalogue-toolbar-actions">
-        <button className="primary-button catalogue-add-button" onClick={event => openEditor('new', event.currentTarget)} type="button" aria-label={t('catalogue.add')}>
+        <button className="primary-button catalogue-add-button" aria-haspopup="dialog" onClick={event => openEditor('new', event.currentTarget)} type="button" aria-label={t('catalogue.add')}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14M12 5v14" /></svg>
           <span>{t('catalogue.add')}</span>
         </button>
@@ -135,7 +122,7 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
 
 function CatalogueRow({ product, isOwner, onEdit, rowNumber }: { product: EditableProduct; isOwner: boolean; onEdit: (trigger: HTMLButtonElement) => void; rowNumber: number }) {
   const { t, formatNumber } = useI18n();
-  return <tr><td className="table-row-index">{formatNumber(rowNumber)}</td><td>{product.sku}</td><td><strong>{product.name}</strong><ProductPhotos product={product} />{product.aliases?.length ? <small>{product.aliases.join(', ')}</small> : null}</td><td><PriceLabel product={product} /></td><td>{product.stockQuantity === null || product.stockQuantity === undefined ? '—' : formatNumber(product.stockQuantity)}</td><td><Status active={product.active ?? true} /></td>{isOwner && <td><button className="text-button" onClick={event => onEdit(event.currentTarget)} type="button">{t('catalogue.edit')}</button></td>}</tr>;
+  return <tr><td className="table-row-index">{formatNumber(rowNumber)}</td><td>{product.sku}</td><td><strong>{product.name}</strong><ProductPhotos product={product} />{product.aliases?.length ? <small>{product.aliases.join(', ')}</small> : null}</td><td><PriceLabel product={product} /></td><td>{product.stockQuantity === null || product.stockQuantity === undefined ? '—' : formatNumber(product.stockQuantity)}</td><td><Status active={product.active ?? true} /></td>{isOwner && <td><button className="text-button" aria-haspopup="dialog" onClick={event => onEdit(event.currentTarget)} type="button">{t('catalogue.edit')}</button></td>}</tr>;
 }
 
 function CatalogueCard({ product, isOwner, onEdit, rowNumber }: { product: EditableProduct; isOwner: boolean; onEdit: (trigger: HTMLButtonElement) => void; rowNumber: number }) {
@@ -152,7 +139,7 @@ function CatalogueCard({ product, isOwner, onEdit, rowNumber }: { product: Edita
           <div><dt>{t('catalogue.price')}</dt><dd><PriceLabel product={product} /></dd></div>
           <div><dt>{t('catalogue.stock')}</dt><dd>{product.stockQuantity == null ? '—' : formatNumber(product.stockQuantity)}</dd></div>
         </dl>
-        {isOwner && <button className="text-button" onClick={event => onEdit(event.currentTarget)} type="button">{t('catalogue.edit')}</button>}
+        {isOwner && <button className="text-button" aria-haspopup="dialog" onClick={event => onEdit(event.currentTarget)} type="button">{t('catalogue.edit')}</button>}
       </div>
     </article>
   );

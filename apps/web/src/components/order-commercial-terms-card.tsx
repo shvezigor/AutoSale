@@ -85,7 +85,7 @@ export function OrderCommercialTermsCard({ orderId, initial, locked, onChange }:
 }
 
 function money(value: string, currency: string, locale: string): string {
-  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'uk-UA', { style: 'currency', currency, minimumFractionDigits: 2 }).format(Number(value));
+  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'uk-UA', { style: 'currency', currencyDisplay: 'code', currency, minimumFractionDigits: 2 }).format(Number(value));
 }
 
 function issueLabel(issue: OrderCommercialTermsSummary['issueCodes'][number], t: ReturnType<typeof useI18n>['t']): string {
