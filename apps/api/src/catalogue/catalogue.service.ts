@@ -81,12 +81,22 @@ export class CatalogueService {
       throw invalidPhotos();
     }
     if (files.length) {
+      // Files arrive in display order. Each insertion must be possible without gaps or collisions.
+      const retained = input.imageUrls?.length ?? 0;
+      let last = -1;
+      for (const [i, file] of files.entries()) {
+        const position = file.position ?? retained + i;
+        if (position <= last || position > retained + i) throw invalidPhotos();
+        last = position;
+      }
       await withTenantTransaction(this.prisma, tenantId, tx => assertTenantAcceptingMutations(tx, tenantId, 'CATALOGUE'));
     }
     const removed: string[] = [];
     const commit = (urls: string[]) => withTenantTransaction(this.prisma, tenantId, async transaction => {
       await assertTenantAcceptingMutations(transaction, tenantId, 'CATALOGUE');
-      const data = urls.length ? { ...input, imageUrls: [...(input.imageUrls ?? []), ...urls] } : input;
+      const imageUrls = [...(input.imageUrls ?? [])];
+      urls.forEach((url, i) => imageUrls.splice(files[i]!.position ?? imageUrls.length, 0, url));
+      const data = urls.length ? { ...input, imageUrls } : input;
       if (id === null) {
         if (input.imageUrls?.some(productPhotoId)) throw invalidPhotos();
         return transaction.product.create({ data: mapCreate(tenantId, data as CatalogueProductCreate), select: productSelect });

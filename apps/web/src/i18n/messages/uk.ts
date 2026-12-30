@@ -156,6 +156,10 @@ export const ukMessages = {
     replyWindowExpired: 'Вікно відповіді Instagram закрито. Клієнт має написати нове повідомлення.', replyWindowExpiredShort: 'Вікно відповіді закрито', humanAgentUnavailable: 'Ручна відповідь поза 24-годинним вікном недоступна для цього Meta-застосунку. Клієнт має написати знову.', humanAgentUnavailableShort: 'Ручна відповідь Meta недоступна',
   },
   editor: {
+    mainPhoto: 'Головне', setCover: 'Обрати', chooseCover: 'Зробити фото {number} головним',
+    movePhotoUp: 'Перемістити фото {number} вище', movePhotoDown: 'Перемістити фото {number} нижче',
+    photoOrderHint: 'Зірочкою виберіть головне фото. Щоб змінити порядок, тягніть за крапки або натискайте стрілки.',
+    linkOnly: 'Посилання', photoMoved: 'Фото {from} переміщено на позицію {to}.',
     photos: 'Фото товару', addPhotos: 'Додати фото', removePhoto: 'Прибрати фото {number}',
     photoHint: 'JPG, PNG або WebP до 5 МБ кожне. До 10 нових фото за раз.',
     photoLimit: 'Можна додати до 10 фото за раз і до 50 на товар. Виберіть менше файлів.',

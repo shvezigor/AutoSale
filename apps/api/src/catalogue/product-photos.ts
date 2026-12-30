@@ -4,7 +4,7 @@ import { MAX_PRODUCT_PHOTO_BYTES, productPhotoId, productPhotoKey } from '@autos
 import type { ObjectStorage } from '@autosale/integrations';
 import sharp from 'sharp';
 
-export type PhotoUpload = { buffer: Buffer; mimetype: string };
+export type PhotoUpload = { buffer: Buffer; mimetype: string; position?: number };
 
 export function invalidPhotos() {
   return new BadRequestException({ statusCode: 400, code: 'VALIDATION_FAILED', issues: [{ field: 'imageUrls', code: 'INVALID_IMAGES' }] });

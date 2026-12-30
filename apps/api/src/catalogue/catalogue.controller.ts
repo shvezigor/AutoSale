@@ -56,14 +56,20 @@ const listSchema = z.object({
 }).strict();
 
 const photosInterceptor = FilesInterceptor('photos', MAX_NEW_PRODUCT_PHOTOS, {
-  limits: { files: MAX_NEW_PRODUCT_PHOTOS, fileSize: MAX_PRODUCT_PHOTO_BYTES + 1, fields: 1, fieldSize: 1024 * 1024 },
+  limits: { files: MAX_NEW_PRODUCT_PHOTOS, fileSize: MAX_PRODUCT_PHOTO_BYTES + 1, fields: 2, fieldSize: 1024 * 1024 },
 });
 
 function productBody(body: unknown, files: PhotoUpload[] | undefined) {
-  if (!files?.length) return body;
-  const payload = z.object({ product: z.string() }).strict().safeParse(body);
+  if (!files?.length) return { product: body, uploads: undefined };
+  const payload = z.object({ product: z.string(), positions: z.string().max(100).optional() }).strict().safeParse(body);
   if (!payload.success) throw invalidPhotos();
-  try { return JSON.parse(payload.data.product) as unknown; } catch { throw invalidPhotos(); }
+  try {
+    const product: unknown = JSON.parse(payload.data.product);
+    if (payload.data.positions === undefined) return { product, uploads: files };
+    const positions = z.array(z.number().int().min(0).lt(MAX_PRODUCT_PHOTOS)).length(files.length)
+      .parse(JSON.parse(payload.data.positions));
+    return { product, uploads: files.map((file, i) => ({ ...file, position: positions[i]! })) };
+  } catch { throw invalidPhotos(); }
 }
 
 @ApiTags('catalogue')
@@ -91,8 +97,9 @@ export class CatalogueController {
   @UseInterceptors(photosInterceptor)
   @RequireMembership('OWNER')
   create(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: unknown, @UploadedFiles() files?: PhotoUpload[]) {
-    const input = parseCreate(productBody(body, files));
-    return files?.length ? this.catalogue.create(principal.tenantId!, input, files) : this.catalogue.create(principal.tenantId!, input);
+    const { product, uploads } = productBody(body, files);
+    const input = parseCreate(product);
+    return uploads ? this.catalogue.create(principal.tenantId!, input, uploads) : this.catalogue.create(principal.tenantId!, input);
   }
 
   @Delete()
@@ -110,10 +117,11 @@ export class CatalogueController {
     @Body() body: unknown,
     @UploadedFiles() files?: PhotoUpload[],
   ) {
-    const parsed = updateSchema.safeParse(productBody(body, files));
+    const { product, uploads } = productBody(body, files);
+    const parsed = updateSchema.safeParse(product);
     if (!parsed.success) throw validationBadRequest(parsed.error, productIssueCodes);
     const input = parsed.data as CatalogueProductUpdate;
-    return files?.length ? this.catalogue.update(principal.tenantId!, id, input, files) : this.catalogue.update(principal.tenantId!, id, input);
+    return uploads ? this.catalogue.update(principal.tenantId!, id, input, uploads) : this.catalogue.update(principal.tenantId!, id, input);
   }
 }
 

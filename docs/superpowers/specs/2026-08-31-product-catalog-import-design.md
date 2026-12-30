@@ -8,7 +8,9 @@ Catalogue ingestion and order export are independent integrations. They may use 
 
 ## Manual product photos
 
-Owners can add up to 10 JPEG, PNG or WebP files per save (5 MiB per file, 50 images per product including imported links). The existing create and patch endpoints also accept multipart with a JSON product field and repeated photos parts. On edits, imageUrls lists retained links. Uploads are appended in selection order. JSON-only saves remain supported.
+Owners can add up to 10 JPEG, PNG or WebP files per save (5 MiB per file, 50 images per product including imported links). The existing create and patch endpoints also accept multipart with a JSON product field and repeated photos parts. On edits, imageUrls lists retained links. The editor sends retained links in display order. With new files, the optional multipart positions field is a JSON array of zero-based positions in the final gallery, one per uploaded file, strictly increasing without gaps beyond the retained links. The server interleaves the uploads and retained URLs in one product write. Omitting positions appends uploads as before. JSON-only saves remain supported.
+
+Owners can reorder photos by dragging a grip or using the up and down controls. Selecting a star moves that photo to the front. The first private photo in display order is the cover. Moving a private photo into first place or removing the previous cover updates that choice. Links to other sites stay link-only. All these edits remain local until the owner saves. Reordering retained photos never deletes their stored objects. Verify a mixed save, cancel, reload and gallery order on mobile and desktop.
 
 The API verifies file contents, rejects inputs above 50 megapixels, applies orientation, removes metadata and stores WebP images with a maximum edge of 1920 px. New objects are staged under the tenant catalogue prefix and removed on failure. After a successful edit or catalogue clear, detached manual uploads are deleted on a best-effort basis. Reads require catalogue access in the tenant and an existing product reference. Tenant exports include the stored uploads.
 

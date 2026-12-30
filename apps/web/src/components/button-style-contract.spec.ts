@@ -16,6 +16,13 @@ function collectProductionTsx(root: string): string[] {
 }
 
 describe('button style contract', () => {
+  it('keeps photo sort controls touch-sized and restricts gesture capture to the grip', () => {
+    const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
+    expect(css).toMatch(/\.photo-grip\s*\{[^}]*touch-action: none/);
+    expect(css).toMatch(/\.photo-order \.icon-button\s*\{[^}]*width: 44px; height: 44px/);
+    expect(css).not.toMatch(/\.photo-order(?: li)?\s*\{[^}]*touch-action: none/);
+  });
+
   it('keeps photo thumbnails and gallery navigation on shared, touch-sized icon buttons', () => {
     const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
     const gallery = readFileSync(resolve(__dirname, 'catalogue-gallery.tsx'), 'utf8');

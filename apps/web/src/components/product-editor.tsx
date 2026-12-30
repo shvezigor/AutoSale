@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 
 import { mutatingFetch } from '../auth/csrf-fetch';
-import { ProductPhotoPicker } from './product-photo-picker';
+import { ProductPhotoPicker, type EditorPhoto } from './product-photo-picker';
 import { RecordEditor } from './record-editor';
 import { useToast } from './toast-provider';
 import { useI18n } from '../i18n/i18n-provider';
@@ -46,13 +46,20 @@ const emptyProduct: Required<Omit<EditableProduct, 'id'>> = {
   sourceId: null, sourceRowKey: null, sourceUpdatedAt: null, createdAt: '', updatedAt: '',
 };
 
+function savedPhotos(urls: string[] = []): EditorPhoto[] {
+  return urls.map((value, id) => ({ id, value }));
+}
+
 export function ProductEditor({ product, onClose }: ProductEditorProps) {
   const router = useRouter();
   const initial = { ...emptyProduct, ...product };
   const [form, setForm] = useState(initial);
   const [aliasesText, setAliasesText] = useState((initial.aliases ?? []).join(', '));
   const [state, setState] = useState<SaveState>('idle');
-  const [files, setFiles] = useState<File[]>([]);
+  const [photos, setPhotos] = useState(() => savedPhotos(initial.imageUrls));
+  const uploads = photos.flatMap(({ value }, position) => typeof value === 'string' ? [] : [{ file: value, position }]);
+  const photosChanged = photos.length !== (initial.imageUrls?.length ?? 0) ||
+    photos.some(({ value }, i) => value !== initial.imageUrls?.[i]);
   const [photoError, setPhotoError] = useState('');
   const [progress, setProgress] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<ProductField>>({});
@@ -63,7 +70,7 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
   useEffect(() => {
     const next = { ...emptyProduct, ...product };
     setForm(next);
-    setFiles([]);
+    setPhotos(savedPhotos(next.imageUrls));
     setPhotoError('');
     setAliasesText((next.aliases ?? []).join(', '));
     setState('idle');
@@ -102,10 +109,14 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
     setProgress(0);
     setPhotoError('');
     try {
-      const payload = JSON.stringify(buildPayload(form, aliases));
-      const upload = files.length ? new FormData() : null;
-      upload?.set('product', payload);
-      for (const file of files) upload?.append('photos', file);
+      const imageUrls = photos.flatMap(({ value }) => typeof value === 'string' ? [value] : []);
+      const payload = JSON.stringify(buildPayload({ ...form, imageUrls }, aliases));
+      const upload = uploads.length ? new FormData() : null;
+      if (upload) {
+        upload.set('product', payload);
+        upload.set('positions', JSON.stringify(uploads.map(item => item.position)));
+        for (const { file } of uploads) upload.append('photos', file);
+      }
       const response = await mutatingFetch(editing ? `/api/catalogue/${product!.id}` : '/api/catalogue', {
         method: editing ? 'PATCH' : 'POST',
         ...(upload ? { body: upload, onUploadProgress: setProgress } : {
@@ -150,8 +161,8 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
   return <RecordEditor id="product-editor" title={editing ? t('catalogue.editTitle') : t('catalogue.newTitle')}
     hint={t('catalogue.requiredHint')} onClose={onClose} pending={state === 'saving'}
     submit={editing ? t('catalogue.saveChanges') : t('catalogue.add')}
-    hasChanges={files.length > 0 || form.imageUrls?.length !== initial.imageUrls?.length}
-    saving={files.length && progress < 100 ? t('editor.uploadingPhotos', { percent: progress }) : t('catalogue.saving')}>
+    hasChanges={photosChanged}
+    saving={uploads.length && progress < 100 ? t('editor.uploadingPhotos', { percent: progress }) : t('catalogue.saving')}>
     <form id="product-editor" className="product-form" noValidate onSubmit={event => void save(event)}>
       <fieldset>
         <legend>{t('editor.details')}</legend>
@@ -168,10 +179,9 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
           {t('catalogue.productActive')}
         </label>
       </fieldset>
-      <ProductPhotoPicker urls={form.imageUrls ?? []} files={files} error={photoError} onError={setPhotoError}
-        onChange={(imageUrls, nextFiles) => {
-          setForm(current => ({ ...current, imageUrls }));
-          setFiles(nextFiles);
+      <ProductPhotoPicker images={photos} error={photoError} onError={setPhotoError}
+        onChange={next => {
+          setPhotos(next);
           setPhotoError('');
           setState('idle');
         }} />

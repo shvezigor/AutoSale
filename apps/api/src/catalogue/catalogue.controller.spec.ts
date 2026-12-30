@@ -93,6 +93,20 @@ describe('CatalogueController', () => {
     }
   });
 
+  it('pairs multipart positions with files and rejects mismatched or malformed arrays', async () => {
+    const send = (positions: string) => request(app.getHttpServer()).patch('/api/catalogue/' + productId)
+      .set('Cookie', 'session=owner').set('x-csrf-token', 'csrf')
+      .field('product', JSON.stringify({ imageUrls: ['https://example.com/a.jpg'] }))
+      .field('positions', positions).attach('photos', Buffer.from('one'), 'one.png')
+      .attach('photos', Buffer.from('two'), 'two.jpg');
+    for (const invalid of ['[0]', '[-1,0]', '[0,0.5]', 'null', 'oops']) await send(invalid).expect(400);
+    expect(update).not.toHaveBeenCalled();
+    await send('[0,2]').expect(200);
+    expect(update).toHaveBeenCalledWith(tenantId, productId, expect.anything(), [
+      expect.objectContaining({ position: 0 }), expect.objectContaining({ position: 2 }),
+    ]);
+  });
+
   it('returns safe field codes for malformed product input', async () => {
     const result = await request(app.getHttpServer()).post('/api/catalogue').set('Cookie', 'session=owner').set('x-csrf-token', 'csrf').send({ sku: '', name: '' }).expect(400);
     expect(result.body).toMatchObject({ code: 'VALIDATION_FAILED', issues: expect.arrayContaining([{ field: 'sku', code: 'INVALID_SKU' }, { field: 'name', code: 'INVALID_NAME' }]) });

@@ -30,6 +30,28 @@ describe('ProductEditor', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/Discard/i);
   });
 
+  it('promotes a saved photo, reorders with the arrows and persists that exact order', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ token: 'csrf-token' }) })
+      .mockResolvedValueOnce({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    const urls = [1, 2, 3].map(index => location.origin + '/api/catalogue/photos/11111111-1111-4111-8111-11111111111' + index);
+    const close = vi.fn();
+    renderEnglish(<ProductEditor product={{ id: 'test', name: 'Sample', sku: 'TEST', imageUrls: urls }} onClose={close} />);
+    const button = (name: string) => screen.getByRole('button', { name });
+    fireEvent.click(button('Set photo 3 as cover'));
+    expect(button('Set photo 1 as cover')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('img')[0]).toHaveAttribute('src', new URL(urls[2]!).pathname + '?size=thumb');
+    fireEvent.click(button('Move photo 2 down'));
+    fireEvent.click(button('Cancel'));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Discard/i);
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.click(button('Keep editing'));
+    fireEvent.submit(document.querySelector('#product-editor')!);
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body).imageUrls).toEqual([urls[2], urls[1], urls[0]]);
+  });
+
   it('shows required SKU and name errors below the fields and focuses SKU without saving', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

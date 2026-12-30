@@ -45,6 +45,27 @@ describe('CatalogueService', () => {
     await expect(service.update('tenant-b', product.id, { imageUrls: [url] })).rejects.toMatchObject({ status: 400 });
   });
 
+  it('interleaves uploads and existing photos without deleting or reuploading retained files', async () => {
+    const kept = 'https://example.com/api/catalogue/photos/' + product.id;
+    const order = ['first', kept, 'second', 'https://example.com/external.jpg'];
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findFirst = vi.fn().mockResolvedValueOnce({ ...product, imageUrls: [kept] }).mockResolvedValueOnce({ ...product, imageUrls: order });
+    const photos = {
+      remove: vi.fn(),
+      save: vi.fn(async (_tenant, _files, commit) => commit(['first', 'second'])),
+    };
+    const service = new CatalogueService({ product: { findFirst, updateMany } } as never, photos as never);
+    const file = (position: number) => ({ buffer: Buffer.alloc(1), mimetype: 'image/png', position });
+    const input = { imageUrls: [kept, 'https://example.com/external.jpg'] };
+    for (const positions of [[1, 1], [2, 1], [0, 4]]) {
+      await expect(service.update('tenant-a', product.id, input, positions.map(file))).rejects.toMatchObject({ status: 400 });
+    }
+    expect(photos.save).not.toHaveBeenCalled();
+    await service.update('tenant-a', product.id, input, [file(0), file(2)]);
+    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ imageUrls: order }) }));
+    expect(photos.remove).not.toHaveBeenCalled();
+  });
+
   it('never returns another tenant product', async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const count = vi.fn().mockResolvedValue(0);
