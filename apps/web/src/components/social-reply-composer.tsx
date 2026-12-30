@@ -11,6 +11,7 @@ import { FormField } from './form-field';
 import { focusFirstInvalid } from './form-validation';
 import { LoadingButton } from './loading-button';
 import { watchInbox, unchangedSnapshot } from './inbox-refresh';
+import { ReplyPhotos } from './reply-photos';
 import { MessageThread } from './message-thread';
 import { useToast } from './toast-provider';
 
@@ -480,6 +481,17 @@ export function SocialReplyComposer({
             </div>
             <div className="reply-composer-actions">
               <small className={text.length < 900 ? 'sr-only' : 'reply-counter'} id="social-reply-hint">{text.length >= 900 ? `${text.length}/${MAX_MESSAGE_LENGTH}` : t('conversations.newLineHint')}</small>
+              {conversation.channel === 'INSTAGRAM' && conversation.replyCapability.enabled &&
+                conversation.replyCapability.aiDraftSendAllowed && latestInbound && (
+                <ReplyPhotos key={conversation.id} id={conversation.id} anchor={latestInbound.id}
+                  recipient={conversation.participantUsername ? '@' + conversation.participantUsername : conversation.participantName ?? channel}
+                  draftId={draftsEnabled && draftReady && currentDraft.sources.length ? currentDraft.id : null}
+                  onSent={messages => {
+                    keepThreadAtBottom.current = true;
+                    messages.forEach(mergeMessage);
+                    toast.show({ type: 'success', title: t('conversations.photoQueued') });
+                  }} />
+              )}
               {draftCopyOnly && <button className="text-button reply-start-manual" onClick={startManualReply} type="button">
                 {t('conversations.replyDraftStartManual')}
               </button>}

@@ -1,8 +1,8 @@
 import type { AuthPrincipal } from '@autosale/contracts/auth';
-import { Controller, Get, Header, Inject, Param, ParseUUIDPipe, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Header, Inject, Param, Query, ParseUUIDPipe, StreamableFile } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { CurrentPrincipal, RequireMembership } from '../auth/auth.decorators.js';
+import { CurrentPrincipal, Public, RequireMembership } from '../auth/auth.decorators.js';
 import { MediaService } from './media.service.js';
 
 @ApiTags('media')
@@ -32,6 +32,16 @@ export class MediaController {
   async userAvatar(@CurrentPrincipal() principal: AuthPrincipal): Promise<StreamableFile> {
     const avatar = await this.media.loadUserAvatar(principal.userId);
     return new StreamableFile(avatar.body, { type: avatar.contentType, disposition: 'inline' });
+  }
+
+  @Public()
+  @Get('instagram-reply/photo.jpg')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('X-Robots-Tag', 'noindex')
+  async instagramReply(@Query('ticket') ticket: string) {
+    const photo = await this.media.instagramReply(ticket);
+    return new StreamableFile(photo.body, { type: 'image/jpeg', length: photo.body.byteLength });
   }
 
   @Get(':id')

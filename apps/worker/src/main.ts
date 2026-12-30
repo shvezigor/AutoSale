@@ -6,6 +6,7 @@ import { AccountReauthProofRetentionStore, AiProviderUsageStore, createPrismaCli
 import {
   createGoogleSheetsAdapter,
   CredentialCipher,
+  InstagramPhotoLinks,
   GoogleOAuthTokenProvider,
   GoogleSheetsAdapter,
   MetaInstagramClient,
@@ -264,6 +265,8 @@ async function bootstrap(): Promise<void> {
     metaInstagram,
     credentialCipher,
     orderProcessor,
+    undefined,
+    new InstagramPhotoLinks(Buffer.from(env.INTEGRATION_ENCRYPTION_KEY, 'base64'), env.APP_PUBLIC_URL),
   );
   const replyDraftProcessor = new ReplyDraftProcessor(prisma,
     createOpenAiReplyDraftGenerator(responses, env.OPENAI_MODEL));

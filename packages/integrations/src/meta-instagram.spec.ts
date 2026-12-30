@@ -218,6 +218,16 @@ describe('MetaInstagramClient', () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
+  it('sends an image attachment without a text body or agent tag', async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(response({ recipient_id: 'ig-shopper', message_id: 'mid.photo' }));
+    const client = new MetaInstagramClient({ ...config, fetch: fetchFn });
+    const url = 'https://example.test/photo.jpg?ticket=fake';
+    await expect(client.sendImage('shop', 'ig-shopper', url, 'fake')).resolves.toMatchObject({ messageId: 'mid.photo' });
+    expect(JSON.parse(String(fetchFn.mock.calls[0]![1]?.body))).toEqual({
+      recipient: { id: 'ig-shopper' }, message: { attachment: { type: 'image', payload: { url } } },
+    });
+  });
+
   it('sends a text message with the documented Instagram request shape', async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(response({
       recipient_id: 'ig-customer-1',

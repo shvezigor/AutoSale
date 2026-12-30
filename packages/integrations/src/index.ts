@@ -129,3 +129,4 @@ export {
 } from './ukrposhta-tracking.js';
 
 export { catalogueCellsWorkbook, catalogueDelimiter, catalogueFormulaLink, photoLink, photoFileName, openCataloguePhotos, readCataloguePhoto, workbookPhotos } from './catalogue-photos.js';
+export { InstagramPhotoLinks } from './instagram-photo-links.js';

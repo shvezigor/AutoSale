@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
+  findPhotoProducts: vi.fn().mockResolvedValue({ items: [], more: false }),
+  sendReplyPhotos: vi.fn(),
   createConversationReplyDraft: vi.fn(),
   refreshConversation: vi.fn(),
   retryConversationMessage: vi.fn(),
@@ -62,6 +64,40 @@ function renderComposer(initialConversation = conversation, canManageSettings = 
 }
 
 describe('SocialReplyComposer', () => {
+  it('offers the ready draft product without sending and preserves text on explicit photo send', async ({ onTestFinished }) => {
+    // jsdom does not implement modal dialog methods.
+    const proto = HTMLDialogElement.prototype;
+    const methods = { showModal: proto.showModal, close: proto.close };
+    proto.showModal = function () { this.open = true; };
+    proto.close = function () { this.open = false; };
+    onTestFinished(() => { Object.assign(proto, methods); });
+    const inbound = { ...pendingMessage, direction: 'INBOUND' as const, delivery: null };
+    const product = { id: crypto.randomUUID(), name: 'Demo test', sku: 'SKU-DEMO',
+      updatedAt: new Date().toISOString(), photos: ['/api/catalogue/photos/' + crypto.randomUUID()] };
+    const draft = { id: crypto.randomUUID(), conversationId: conversation.id, anchorMessageId: inbound.id,
+      triggerSource: 'AUTOMATIC' as const, availableAt: product.updatedAt, status: 'READY' as const, outcome: 'ANSWER' as const,
+      generatedText: 'Demo draft', finalText: null, sources: [{ productId: product.id, name: product.name, sku: product.sku,
+        variants: {}, price: null, currency: null, stockQuantity: null, updatedAt: product.updatedAt }], errorCode: null,
+      createdAt: product.updatedAt, updatedAt: product.updatedAt };
+    api.findPhotoProducts.mockResolvedValue({ items: [product], more: false });
+    api.sendReplyPhotos.mockResolvedValue([]);
+    const chat = { ...conversation, channel: 'INSTAGRAM' as const, messages: [inbound], replyDrafts: [draft] };
+    api.refreshConversation.mockResolvedValue(chat);
+    renderComposer(chat, false, 'uk', true);
+    fireEvent.click(await screen.findByRole('button', { name: /AI пропонує фото/ }));
+    fireEvent.click(await screen.findByText('Demo test', { selector: 'button strong' }));
+    const submit = screen.getByRole('button', { name: 'Надіслати фото' });
+    expect(submit).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Фото 1' }));
+    expect(api.sendReplyPhotos).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.sendReplyPhotos).toHaveBeenCalledWith(chat.id, { productId: product.id, updatedAt: product.updatedAt,
+      anchorMessageId: inbound.id, photos: [{ path: product.photos[0], idempotencyKey: expect.any(String) }] });
+    expect(api.sendConversationMessage).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Відповідь' })).toHaveValue('Demo draft');
+  });
+
   it('follows delayed media before resize delivery and respects scrolling up', () => {
     let resizeThread: () => void = () => { throw new Error('Missing thread observer'); };
     vi.stubGlobal('ResizeObserver', class {

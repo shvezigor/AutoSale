@@ -1,3 +1,7 @@
+import sharp from 'sharp';
+import { InstagramPhotoReplies } from './instagram-photo-replies.js';
+import { InstagramPhotoLinks } from '@autosale/integrations';
+import { MediaService } from '../media/media.service.js';
 import { randomUUID } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -125,6 +129,44 @@ describe('ConversationsService', () => {
       },
     });
   }, 60_000);
+
+  it('only queues active tenant photos, preserves a snapshot and deduplicates replays', async () => {
+    const url = 'https://example.test';
+    const path = '/api/catalogue/photos/' + randomUUID();
+    const product = await prisma.product.create({ data: {
+      tenantId, sku: 'test-picture', name: 'Demo', aliases: [], imageUrls: [url + path, 'https://other.test' + path],
+    } });
+    const chat = await service.detail(tenantId, newestId);
+    const anchorMessageId = chat.messages.findLast(m => m.direction === 'INBOUND')!.id;
+    const bytes = await sharp({ create: { width: 10, height: 10, channels: 3, background: 'red' } }).webp().toBuffer();
+    const storage = { get: vi.fn().mockResolvedValue({ body: bytes }), put: vi.fn(), delete: vi.fn() };
+    const photoService = new ConversationsService(prisma, queue, channelGate as never,
+      new InstagramPhotoReplies(prisma, storage as never, url));
+    const result = await photoService.photoProducts(tenantId, newestId, { page: 1 });
+    expect(result.items.find(p => p.id === product.id)?.photos).toEqual([path]);
+    const input = { productId: product.id, updatedAt: product.updatedAt.toISOString(), anchorMessageId,
+      photos: [{ path, idempotencyKey: randomUUID() }] };
+    const send = (value = input) => photoService.sendPhotos(tenantId, actorUserId, newestId, value);
+    await expect(send({ ...input, productId: randomUUID() })).rejects.toThrow(ConflictException);
+    await expect(send({ ...input, anchorMessageId: randomUUID() })).rejects.toThrow(ConflictException);
+    await expect(send({ ...input, photos: [{ path: path + 'x', idempotencyKey: randomUUID() }] })).rejects.toThrow(ConflictException);
+    expect(storage.get).not.toHaveBeenCalled();
+    const messages = await send();
+    expect(await send()).toEqual(messages);
+    expect(storage.put).toHaveBeenCalledTimes(1);
+    expect(storage.put.mock.calls[0]![0].contentType).toBe('image/jpeg');
+    const row = messages[0]!;
+    expect(row).toMatchObject({ text: null, attachments: [{ type: 'IMAGE', copyStatus: 'COPIED' }], delivery: { status: 'PENDING' } });
+    const links = new InstagramPhotoLinks(Buffer.alloc(32), url);
+    const media = new MediaService(prisma, storage as never, links);
+    const ticket = (tenant: string) => new URL(links.issue(tenant, row.attachments[0]!.id, new Date())).searchParams.get('ticket')!;
+    await expect(media.instagramReply(ticket(tenantId))).rejects.toThrow(NotFoundException);
+    await prisma.message.update({ where: { id: row.id }, data: { deliveryStatus: 'SENDING' } });
+    await expect(media.instagramReply(ticket(otherTenantId))).rejects.toThrow(NotFoundException);
+    await expect(media.instagramReply(ticket(tenantId))).resolves.toBeDefined();
+    await prisma.message.delete({ where: { id: row.id } });
+    await prisma.product.delete({ where: { id: product.id } });
+  });
 
   afterAll(async () => {
     await prisma?.$disconnect();

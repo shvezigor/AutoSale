@@ -206,3 +206,7 @@ The dialog heading and localized actions remain visible while the body scrolls. 
 Checked against Modern Web Guidance `dialog`. Coverage lives in the catalogue-table, product-editor, commercial-settings-hub, order-payments-card, order-review-panel and team-management component suites.
 
 Acceptance on 2026-12-30 used the release web image with a fictional API for catalogue, team, payments settings and order detail. Chromium at 768 and 1440 px and WebKit at 375 px covered adding and updating products, entity/account edits, invitations, recording cash, validation, retry, discard, focus return, keyboard shortcuts and refresh. Evidence is stored locally under `artifacts/design-refresh/editor-qa/{width}-{add,edit,more,entity,account,team,payment}.png`. No live payment, email or customer write was performed.
+
+### Instagram catalogue picker
+
+In the reply editor use a 44 px icon-button for catalogue photos. When a current AI draft has linked products with local photos, the leading thumbnail and AI label open the same picker. Use a modal dialog with an explicit recipient, scrollable results and anchored actions. Product rows use text-button, image choices use secondary-button with aria-pressed and a check mark, and sending uses LoadingButton. Keep the text composer untouched. Photo-only bubbles fit their media without the text background.

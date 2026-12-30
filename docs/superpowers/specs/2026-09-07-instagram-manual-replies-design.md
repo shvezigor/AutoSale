@@ -141,3 +141,12 @@ Automated tests cover:
 - production builds and database migration safety.
 
 Browser acceptance uses a fixture connection first. Real Meta acceptance is completed after the Meta application grants the required messaging role and permissions: send one reply from AutoSale, observe it once in Instagram and once in AutoSale, then send the configured confirmation phrase and verify one order-recognition run.
+
+## Catalogue photos
+
+The Instagram composer offers a separate, explicit photo action in the standard 24-hour window. The manager selects one active product and up to five photos. Sending keeps the text draft intact. Each photo has its own message, status and idempotency key. Provider arrival order is not guaranteed. No HUMAN_AGENT fallback, automatic sends, or order trigger for image delivery.
+
+- GET /api/conversations/:id/photo-products supports search and paging or a draftId. Suggestions come from the latest inbound message's READY draft, preserving its source ordering and requiring exact product revision matches. The model receives no new image data or credentials. A suggestion never selects a photo for sending.
+- POST /api/conversations/:id/photos accepts the product ID and revision, latest inbound ID and selected local paths with UUID keys. Both endpoints require manager access. The API resolves only locally stored uploads and linked workbook pictures, never remote URLs. The API checks the conversation, tenant lifecycle, connection, window, limit and active product links before rendering and before committing the batch. Replay with the same keys returns the existing messages.
+- The API stores private JPEG snapshots under the tenant Instagram prefix. Conversation history uses authenticated /api/media/:id. The worker issues an encrypted five-minute ticket scoped to one tenant and attachment, for GET /api/media/instagram-reply/photo.jpg. The ticket endpoint only serves an outbound Instagram JPEG in an eligible delivery state. Keep APP_PUBLIC_URL publicly reachable over HTTPS and INTEGRATION_ENCRYPTION_KEY identical on API and worker. Do not record ticket query strings.
+- Roll out worker before API and web. No schema change. Test with an inbound message from an authorized Instagram account and confirm receipt separately from the API response. Never message a real customer for acceptance.

@@ -1,3 +1,4 @@
+import { InstagramPhotoLinks } from '@autosale/integrations';
 import { Buffer } from 'node:buffer';
 import { randomUUID } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
@@ -269,6 +270,47 @@ describe('InstagramMessageDeliveryService', () => {
     await expect(prisma.message.findUniqueOrThrow({ where: { id: messageId } })).resolves.toMatchObject({
       deliveryStatus: 'PENDING', deliveryAttempts: 0,
     });
+  });
+
+  it('refuses a product photo that waited beyond the standard window, even for a manager', async () => {
+    const messageId = await seedMessage({ sentByUserId: actorUserId });
+    await prisma.message.update({ where: { id: messageId }, data: { text: null, attachments: {
+      create: { type: 'IMAGE', copyStatus: 'COPIED', originalUrl: 'catalogue:delayed' },
+    } } });
+    const sendImage = vi.fn();
+    const links = new InstagramPhotoLinks(Buffer.alloc(32), 'https://example.test');
+    await prisma.message.updateMany({ where: { tenantId, conversationId, direction: 'INBOUND' },
+      data: { sourceTimestamp: new Date(now.getTime() - 25 * 3600000) } });
+    try {
+      const worker = new InstagramMessageDeliveryService(prisma, { sendText, sendImage }, cipher,
+        { processIfTriggered }, () => new Date(now), links);
+      await expect(worker.process({ tenantId, messageId })).resolves.toBe('FAILED');
+      expect(sendImage).not.toHaveBeenCalled();
+      expect(sendText).not.toHaveBeenCalled();
+    } finally {
+      await prisma.message.updateMany({ where: { tenantId, conversationId, direction: 'INBOUND' }, data: { sourceTimestamp: now } });
+    }
+  });
+
+  it('only sends the reserved photo by temporary link and skips text and order triggers', async () => {
+    const messageId = await seedMessage({ sentByUserId: actorUserId });
+    const id = randomUUID();
+    await prisma.message.update({ where: { id: messageId }, data: { text: null, attachments: {
+      create: { id, type: 'IMAGE', copyStatus: 'COPIED', originalUrl: 'catalogue:test' },
+    } } });
+    const links = new InstagramPhotoLinks(Buffer.alloc(32), 'https://example.test');
+    const sendImage = vi.fn().mockResolvedValue({ messageId: 'mid.photo', recipientId: 'buyer' });
+    const worker = new InstagramMessageDeliveryService(prisma, { sendText, sendImage }, cipher,
+      { processIfTriggered }, () => new Date(now), links);
+    await expect(worker.process({ tenantId, messageId })).resolves.toBe('SENT');
+    await expect(worker.process({ tenantId, messageId })).resolves.toBe('IGNORED');
+    expect(sendImage).toHaveBeenCalledTimes(1);
+    const ticket = new URL(sendImage.mock.calls[0]![2]).searchParams.get('ticket')!;
+    expect(links.read(ticket, new Date(now))).toEqual({ tenantId, attachmentId: id });
+    expect(links.read(ticket + 'x', new Date(now))).toBeNull();
+    expect(links.read(ticket, new Date(+now + 300001))).toBeNull();
+    expect(sendText).not.toHaveBeenCalled();
+    expect(processIfTriggered).not.toHaveBeenCalled();
   });
 
   function service(): InstagramMessageDeliveryService {

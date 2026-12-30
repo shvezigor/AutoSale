@@ -13,7 +13,7 @@ import {
   type ConversationMessage,
   type ConversationOrderStartResponse,
   type ConversationOrderState,
-  type OutboundMessageInput,
+  type OutboundMessageInput, photoProductsSchema, type PhotoReply,
 } from '../../../../packages/contracts/src/conversations';
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { replyDraftSummarySchema, type ReplyDraftSummary } from '../../../../packages/contracts/src/reply-drafts';
@@ -116,4 +116,15 @@ export async function changeConversationStatus(id: string, input: ConversationSt
   return parseResponse(await mutatingFetch(`/api/conversations/${encodeURIComponent(id)}/status`, {
     method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
   }), conversationStatusChangeResponseSchema.parse);
+}
+
+export async function findPhotoProducts(id: string, query: URLSearchParams, signal: AbortSignal) {
+  return parseResponse(await fetch('/api/conversations/' + encodeURIComponent(id) + '/photo-products?' + query,
+    { cache: 'no-store', signal }), photoProductsSchema.parse);
+}
+
+export async function sendReplyPhotos(id: string, input: PhotoReply) {
+  return parseResponse(await mutatingFetch('/api/conversations/' + encodeURIComponent(id) + '/photos', {
+    method: 'POST', signal: AbortSignal.timeout(60_000), headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
+  }), conversationMessageSchema.array().parse);
 }

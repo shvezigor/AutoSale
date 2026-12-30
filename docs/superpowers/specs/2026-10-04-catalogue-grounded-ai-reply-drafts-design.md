@@ -256,3 +256,7 @@ The first release does not include:
 - identity merging across social channels;
 - using conversation content to train a model;
 - claiming a measured productivity or conversion improvement before a controlled pilot.
+
+### Photo suggestions
+
+The Instagram composer can offer local product photos from a READY draft's versioned catalogue sources. Selection and delivery are manual, independent from draft text. See [catalogue photos](2026-09-07-instagram-manual-replies-design.md#catalogue-photos).

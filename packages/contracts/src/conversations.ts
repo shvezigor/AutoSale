@@ -140,3 +140,26 @@ export type OutboundMessageInput = z.infer<typeof outboundMessageInputSchema>;
 export type ReplyCapability = z.infer<typeof replyCapabilitySchema>;
 export type ConversationOrderState = z.infer<typeof conversationOrderStateSchema>;
 export type ConversationOrderStartResponse = z.infer<typeof conversationOrderStartResponseSchema>;
+
+export const photoProductQuerySchema = z.object({
+  search: z.string().trim().max(120).optional(),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  draftId: z.uuid().optional(),
+});
+export type PhotoProductQuery = z.infer<typeof photoProductQuerySchema>;
+export const photoProductsSchema = z.object({
+  items: z.array(z.object({
+    id: z.uuid(), name: z.string(), sku: z.string(), updatedAt: z.iso.datetime(),
+    photos: z.array(z.string()),
+  })),
+  more: z.boolean(),
+});
+export type PhotoProduct = z.infer<typeof photoProductsSchema>['items'][number];
+export const photoReplySchema = z.strictObject({
+  productId: z.uuid(),
+  updatedAt: z.iso.datetime(),
+  anchorMessageId: z.uuid(),
+  photos: z.array(z.strictObject({ path: z.string().max(300).startsWith('/api/catalogue/'), idempotencyKey: z.uuid() })).min(1).max(5),
+}).refine(({ photos }) => new Set(photos.map(p => p.path)).size === photos.length
+  && new Set(photos.map(p => p.idempotencyKey)).size === photos.length);
+export type PhotoReply = z.infer<typeof photoReplySchema>;

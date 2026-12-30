@@ -1,3 +1,4 @@
+import type { InstagramPhotoReplies } from './instagram-photo-replies.js';
 import { randomUUID } from 'node:crypto';
 
 import type {
@@ -10,7 +11,7 @@ import type {
   ConversationStatusCounts,
   ConversationStatusChangeInput,
   ConversationStatusChangeResponse,
-  OutboundMessageInput,
+  OutboundMessageInput, PhotoProductQuery, PhotoReply,
   SocialChannel,
 } from '@autosale/contracts/conversations';
 import { replyDraftSourceSchema } from '@autosale/contracts/reply-drafts';
@@ -81,6 +82,7 @@ export class ConversationsService {
     private readonly prisma: PrismaClient,
     private readonly queue: InstagramMessageQueue,
     private readonly channelGate: PlatformChannelGate,
+    private readonly photos?: InstagramPhotoReplies,
   ) {}
 
   async list(tenantId: string, query: ConversationQuery): Promise<ConversationListResponse> {
@@ -318,6 +320,18 @@ export class ConversationsService {
       },
     );
     return { orderId: null, queued: true };
+  }
+
+  async photoProducts(tenantId: string, id: string, query: PhotoProductQuery) {
+    if (!this.photos) throw new NotFoundException();
+    return this.photos.products(tenantId, id, query);
+  }
+
+  async sendPhotos(tenantId: string, userId: string, id: string, input: PhotoReply) {
+    if (!this.photos) throw new NotFoundException();
+    const result = await this.photos.send(tenantId, userId, id, input);
+    if (result.created) for (const row of result.messages) await this.enqueue('INSTAGRAM', tenantId, row.id);
+    return result.messages.map(row => mapMessage(row, true));
   }
 
   async send(

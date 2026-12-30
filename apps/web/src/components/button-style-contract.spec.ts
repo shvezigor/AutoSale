@@ -16,6 +16,16 @@ function collectProductionTsx(root: string): string[] {
 }
 
 describe('button style contract', () => {
+  it('keeps the photo picker touch-sized and uses shared selection and send actions', () => {
+    const css = readFileSync(resolve(__dirname, 'reply-photos.css'), 'utf8');
+    const picker = readFileSync(resolve(__dirname, 'reply-photos.tsx'), 'utf8');
+    expect(css).toContain('min-width: 44px; min-height: 44px');
+    expect(picker).toContain('className="icon-button photo-launch"');
+    expect(picker).toContain('className="secondary-button photo-option"');
+    expect(picker).toContain('aria-pressed={active}');
+    expect(picker).toContain('<LoadingButton');
+  });
+
   it('keeps photo sort controls touch-sized and restricts gesture capture to the grip', () => {
     const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
     expect(css).toMatch(/\.photo-grip\s*\{[^}]*touch-action: none/);

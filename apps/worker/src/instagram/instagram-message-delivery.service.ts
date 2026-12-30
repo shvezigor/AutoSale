@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { type PrismaClient, withTenantTransaction } from '@autosale/database';
-import { CredentialCipher, MetaInstagramError, metaInstagramReplyMode } from '@autosale/integrations';
+import { CredentialCipher, type InstagramPhotoLinks, MetaInstagramError, metaInstagramReplyMode } from '@autosale/integrations';
 
 const LEASE_MS = 60_000;
 const RATE_LIMIT_DELAYS_MS = [5_000, 15_000, 60_000, 5 * 60_000] as const;
@@ -15,6 +15,7 @@ export interface InstagramMessageDeliveryJob {
 export type InstagramMessageDeliveryResult = 'SENT' | 'RETRY' | 'FAILED' | 'UNKNOWN' | 'IGNORED';
 
 interface InstagramTextClient {
+  sendImage?(accountId: string, recipientId: string, url: string, token: string): Promise<{ recipientId: string; messageId: string }>;
   sendText(
     accountId: string,
     recipientId: string,
@@ -35,6 +36,7 @@ export class InstagramMessageDeliveryService {
     private readonly cipher: CredentialCipher,
     private readonly orders: OrderTriggerProcessor,
     private readonly now: () => Date = () => new Date(),
+    private readonly links?: InstagramPhotoLinks,
   ) {}
 
   async process(job: InstagramMessageDeliveryJob): Promise<InstagramMessageDeliveryResult> {
@@ -76,6 +78,7 @@ export class InstagramMessageDeliveryService {
     const message = await withTenantTransaction(this.prisma, job.tenantId, (transaction) => transaction.message.findFirst({
       where: { id: job.messageId, tenantId: job.tenantId, deliveryLeaseId: leaseId },
       include: {
+        attachments: { select: { id: true, type: true, copyStatus: true } },
         conversation: {
           select: {
             participantId: true,
@@ -89,7 +92,9 @@ export class InstagramMessageDeliveryService {
         },
       },
     }));
-    if (!message || message.text === null) {
+    const image = message?.attachments[0];
+    if (!message || (message.text === null && (!image || image.type !== 'IMAGE' || image.copyStatus !== 'COPIED'
+      || message.attachments.length !== 1 || !message.sentByUserId || !this.links || !this.meta.sendImage))) {
       await this.finish(job, leaseId, {
         deliveryStatus: 'FAILED',
         deliveryErrorCode: 'INSTAGRAM_SEND_FAILED',
@@ -112,7 +117,7 @@ export class InstagramMessageDeliveryService {
         credentialGenerationId: true,
       },
     }));
-    if (!connection?.encryptedAccessToken) {
+    if (!connection?.encryptedAccessToken || (image && message.senderId !== connection.externalAccountId)) {
       await this.finish(job, leaseId, {
         deliveryStatus: 'FAILED',
         deliveryErrorCode: 'INSTAGRAM_RECONNECT_REQUIRED',
@@ -125,7 +130,7 @@ export class InstagramMessageDeliveryService {
       message.conversation.messages[0]?.sourceTimestamp ?? null,
       startedAt,
     );
-    if (replyMode === 'EXPIRED' || (replyMode === 'HUMAN_AGENT' && !message.sentByUserId)) {
+    if (replyMode === 'EXPIRED' || (replyMode === 'HUMAN_AGENT' && (image || !message.sentByUserId))) {
       await this.finish(job, leaseId, {
         deliveryStatus: 'FAILED',
         deliveryErrorCode: 'INSTAGRAM_REPLY_WINDOW_EXPIRED',
@@ -144,7 +149,10 @@ export class InstagramMessageDeliveryService {
 
     let sent: { recipientId: string; messageId: string };
     try {
-      sent = replyMode === 'HUMAN_AGENT'
+      sent = message.text === null
+        ? await this.meta.sendImage!(connection.externalAccountId, message.conversation.participantId,
+            this.links!.issue(job.tenantId, image!.id, this.now()), accessToken)
+        : replyMode === 'HUMAN_AGENT'
         ? await this.meta.sendText(
             connection.externalAccountId,
             message.conversation.participantId,
@@ -225,7 +233,7 @@ export class InstagramMessageDeliveryService {
       nextDeliveryAttemptAt: null,
     });
     if (!updated) return 'IGNORED';
-    await this.orders.processIfTriggered(job.tenantId, job.messageId);
+    if (!image) await this.orders.processIfTriggered(job.tenantId, job.messageId);
     return 'SENT';
   }
 

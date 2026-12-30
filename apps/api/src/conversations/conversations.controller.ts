@@ -6,7 +6,7 @@ import {
   type ConversationStatusCounts,
   conversationOrderStartResponseSchema,
   conversationOrderStateSchema,
-  outboundMessageInputSchema,
+  outboundMessageInputSchema, photoProductQuerySchema, photoReplySchema,
   type ConversationDetailResponse,
   type ConversationListResponse,
   type ConversationMessage,
@@ -127,6 +127,25 @@ export class ConversationsController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
   ): Promise<ConversationOrderStartResponse> {
     return this.conversations.createOrder(principal.tenantId!, id);
+  }
+
+  @Get(':id/photo-products')
+  @ApiOperation({ summary: 'Find available catalogue photos or current draft suggestions' })
+  photoProducts(@CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Query() raw: unknown) {
+    const query = photoProductQuerySchema.safeParse(raw);
+    if (!query.success) throw new BadRequestException();
+    return this.conversations.photoProducts(principal.tenantId!, id, query.data);
+  }
+
+  @Post(':id/photos')
+  @ApiOperation({ summary: 'Queue selected catalogue photos as individual Instagram replies' })
+  @ApiCreatedResponse({ schema: { type: 'array', items: conversationMessageOpenApiSchema() } })
+  sendPhotos(@CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() raw: unknown) {
+    const input = photoReplySchema.safeParse(raw);
+    if (!input.success) throw new BadRequestException();
+    return this.conversations.sendPhotos(principal.tenantId!, principal.userId, id, input.data);
   }
 
   @Post(':id/messages')

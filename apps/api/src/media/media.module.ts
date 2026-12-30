@@ -1,6 +1,6 @@
 import type { ApiEnv } from '@autosale/config/api-env';
 import { createPrismaClient } from '@autosale/database';
-import { S3ObjectStorage } from '@autosale/integrations';
+import { InstagramPhotoLinks, S3ObjectStorage } from '@autosale/integrations';
 import { DynamicModule, Module } from '@nestjs/common';
 
 import { MediaController } from './media.controller.js';
@@ -26,6 +26,7 @@ export class MediaModule {
                 secretAccessKey: env.S3_SECRET_ACCESS_KEY,
                 forcePathStyle: true,
               }),
+              new InstagramPhotoLinks(Buffer.from(env.INTEGRATION_ENCRYPTION_KEY, 'base64'), env.APP_PUBLIC_URL),
             ),
         },
       ],

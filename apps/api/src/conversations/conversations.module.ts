@@ -1,3 +1,5 @@
+import { InstagramPhotoReplies } from './instagram-photo-replies.js';
+import { S3ObjectStorage } from '@autosale/integrations';
 import type { ApiEnv } from '@autosale/config/api-env';
 import { createPrismaClient, PlatformChannelGate } from '@autosale/database';
 import { DynamicModule, Module } from '@nestjs/common';
@@ -31,6 +33,10 @@ export class ConversationsModule {
               prisma,
               queue,
               new PlatformChannelGate(prisma, platformChannelDeployment(env)),
+              new InstagramPhotoReplies(prisma, new S3ObjectStorage({
+                endpoint: env.S3_ENDPOINT, region: env.S3_REGION, bucket: env.S3_BUCKET,
+                accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY, forcePathStyle: true,
+              }), env.APP_PUBLIC_URL),
             );
           },
         },

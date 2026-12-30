@@ -1,12 +1,30 @@
 import { type PrismaClient, withTenantTransaction } from '@autosale/database';
-import type { ObjectStorage } from '@autosale/integrations';
+import type { ObjectStorage, InstagramPhotoLinks } from '@autosale/integrations';
 import { NotFoundException } from '@nestjs/common';
 
 export class MediaService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly storage: ObjectStorage,
+    private readonly links?: InstagramPhotoLinks,
   ) {}
+
+  async instagramReply(ticket: string) {
+    const scope = this.links?.read(ticket, new Date());
+    if (!scope) throw new NotFoundException();
+    const { tenantId, attachmentId } = scope;
+    const row = await withTenantTransaction(this.prisma, tenantId, tx => tx.attachment.findFirst({
+      where: {
+        id: attachmentId, type: 'IMAGE', copyStatus: 'COPIED',
+        message: { tenantId, direction: 'OUTBOUND', channel: 'INSTAGRAM', deliveryStatus: { in: ['SENDING', 'SENT', 'UNKNOWN'] } },
+      },
+      select: { storageKey: true },
+    }));
+    if (!row?.storageKey || row.storageKey !== 'tenants/' + tenantId + '/instagram/replies/' + attachmentId + '.jpg') {
+      throw new NotFoundException();
+    }
+    return this.storage.get(row.storageKey);
+  }
 
   async load(tenantId: string, id: string): Promise<{ body: Uint8Array; contentType: string }> {
     const attachment = await withTenantTransaction(this.prisma, tenantId, (transaction) => transaction.attachment.findFirst({

@@ -169,14 +169,27 @@ export class MetaInstagramClient {
     accessToken: string,
     options: { humanAgent?: boolean } = {},
   ): Promise<MetaInstagramSendResult> {
+    if (text.trim().length === 0 || text.length > 1_000) {
+      throw new Error('Invalid Instagram message text');
+    }
+    return this.sendMessage(accountId, recipientId, { text }, accessToken, options.humanAgent);
+  }
+
+  async sendImage(accountId: string, recipientId: string, url: string, accessToken: string) {
+    if (new URL(url).protocol !== 'https:') throw new Error('Instagram requires HTTPS media');
+    return this.sendMessage(accountId, recipientId, { attachment: { type: 'image', payload: { url } } }, accessToken);
+  }
+
+  private async sendMessage(
+    accountId: string, recipientId: string,
+    message: { text: string } | { attachment: { type: 'image'; payload: { url: string } } },
+    accessToken: string, humanAgent = false,
+  ): Promise<MetaInstagramSendResult> {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(accountId)) {
       throw new Error('Invalid Instagram account id');
     }
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(recipientId)) {
       throw new Error('Invalid Instagram participant id');
-    }
-    if (text.trim().length === 0 || text.length > 1_000) {
-      throw new Error('Invalid Instagram message text');
     }
 
     let payload: unknown;
@@ -189,8 +202,8 @@ export class MetaInstagramClient {
         },
         body: JSON.stringify({
           recipient: { id: recipientId },
-          message: { text },
-          ...(options.humanAgent ? { tag: 'HUMAN_AGENT' } : {}),
+          message,
+          ...(humanAgent ? { tag: 'HUMAN_AGENT' } : {}),
         }),
       });
     } catch (error) {
