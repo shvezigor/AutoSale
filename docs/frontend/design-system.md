@@ -193,7 +193,7 @@ Use the shared primary and secondary button variants with the existing marketing
 
 Show short operations inline. A longer foreground operation shows a compact text status after 320 ms with an indeterminate bar, without a full-screen blur or rotating ring. Keep a stable text label for the most recent remaining operation. Use a static track and dots under reduced motion. Buttons reserve space for their pending labels. Background import status belongs inside the source panel and links to the catalogue or the review step. Never imply a completion percentage.
 
-The desktop name cell and mobile product card share a native Photos disclosure. Fetch linked workbook images only when expanded. External image links open separately without a referrer. Keep meaningful accessible link names and avoid automatic third-party image requests.
+The desktop name cell and mobile card show the first private product photo beside its name. The shared icon-button is 48px square in the table and 64px in cards. A count marks additional items. Only visible covers near the viewport request a thumbnail. Open a native modal dialog with the product name, SKU and a contained image. Use 44px icon buttons for closing and navigation, a live position, arrow keys and horizontal swipes. Single photos have no navigation. Leave external entries as explicit no-referrer links. Verify the catalogue and gallery at 375, 768 and 1440px and in landscape.
 
 ## Workspace record editors
 

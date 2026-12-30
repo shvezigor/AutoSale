@@ -21,6 +21,11 @@ describe('product photo storage', () => {
     const data = await sharp(body).metadata();
     expect(data).toMatchObject({ format: 'webp', width: 480, height: 1920 });
     expect(data.exif).toBeUndefined();
+    const reader = new ProductPhotos({ get: async () => ({ body }) } as never, 'https://example.com');
+    const id = url!.split('/').pop()!;
+    expect(await reader.read('tenant-a', id)).toEqual(body);
+    const preview = await reader.read('tenant-a', id, true);
+    expect(await sharp(preview).metadata()).toMatchObject({ format: 'webp', width: 36, height: 144 });
   });
 
   it('rolls back only staged files for a corrupt second image or failed database write', async () => {

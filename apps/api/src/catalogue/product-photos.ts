@@ -29,9 +29,10 @@ export class ProductPhotos {
 
   url(id: string) { return new URL('/api/catalogue/photos/' + id, this.origin).href; }
 
-  async read(tenantId: string, id: string) {
+  async read(tenantId: string, id: string, thumbnail = false) {
     const photo = await this.storage.get(productPhotoKey(tenantId, id)).catch(() => { throw new NotFoundException(); });
-    return Buffer.from(photo.body);
+    if (!thumbnail) return Buffer.from(photo.body);
+    return sharp(photo.body).resize(144, 144, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
   }
 
   async save<T>(tenantId: string, files: PhotoUpload[], commit: (urls: string[]) => Promise<T>): Promise<T> {

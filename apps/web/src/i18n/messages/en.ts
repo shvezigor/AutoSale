@@ -144,6 +144,8 @@ export const enMessages = {
     requiresEntity: 'Add a legal entity first to link your bank account.',
   },
   catalogue: {
+    viewPhotos: 'View photos of {name}', previousPhoto: 'Previous photo', nextPhoto: 'Next photo',
+    photoPosition: '{number} of {total}', photoUnavailable: 'Could not load this photo', externalPhoto: 'Open photo on {host}',
     title: 'Product catalogue', ownerDescription: 'Add and update products that AI uses to recognize orders.', managerDescription: 'Browse products that AI uses to recognize orders.', unavailable: 'Catalogue unavailable', selectOrganization: 'Select an organization to view its catalogue.', sourcesPrefix: 'Catalogue sources are configured under', settingsData: 'Settings → Data', loadError: 'Could not load catalogue', connectionRetry: 'Check your connection and try again.', retry: 'Try again',
     searchLabel: 'Search products', searchPlaceholder: 'SKU, name, or alias', search: 'Search', clear: 'Clear catalogue', clearing: 'Clearing…', add: 'Add product', clearConfirmTitle: 'Clear all products?', clearConfirmDescription: 'All products in this workspace will be deleted. Orders and history will remain unchanged.', clearConfirm: 'Yes, clear', cleared: 'Catalogue cleared', deletedCount: 'Products deleted: {count}.', clearFailed: 'Could not clear catalogue', tryAgain: 'Please try again.',
     noResults: 'No products match this search.', empty: 'There are no products in the catalogue yet.', tableCaption: 'Catalogue products', number: 'No.', sku: 'SKU', name: 'Name', price: 'Price', stock: 'Stock', status: 'Status', actions: 'Actions', edit: 'Edit', active: 'Active', inactive: 'Inactive', pages: 'Catalogue pages', cardSku: 'SKU: {sku}', sortBy: 'Sort by', ascending: 'Ascending', descending: 'Descending',

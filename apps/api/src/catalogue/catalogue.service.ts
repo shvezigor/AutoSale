@@ -58,14 +58,14 @@ export class CatalogueService {
     return { items: rows.map(mapProduct), page: query.page, pageSize: query.pageSize, total };
   }
 
-  async photo(tenantId: string, id: string) {
+  async photo(tenantId: string, id: string, thumbnail = false) {
     if (!this.photos) throw new NotFoundException();
     const url = this.photos.url(id);
     const linked = await withTenantTransaction(this.prisma, tenantId, tx => tx.product.findFirst({
       where: { tenantId, imageUrls: { array_contains: [url] } }, select: { id: true },
     }));
     if (!linked) throw new NotFoundException();
-    return this.photos.read(tenantId, id);
+    return this.photos.read(tenantId, id, thumbnail);
   }
 
   create(tenantId: string, input: CatalogueProductCreate, files: PhotoUpload[] = []) {

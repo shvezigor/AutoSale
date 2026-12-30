@@ -4,7 +4,7 @@ import { basename, extname } from 'node:path';
 
 import { MAX_CATALOGUE_UPLOAD_BYTES, catalogueTargetFieldSchema, type CatalogueImportSummary, type CataloguePreview, type CatalogueTargetField } from '@autosale/contracts';
 import { assertTenantAcceptingMutations, buildCatalogueImportPlan, CatalogueImportLeaseLostError, importCatalogueTable, Prisma, TenantLifecycleFrozenError, type PrismaClient, withTenantTransaction } from '@autosale/database';
-import { photoFileName, readCataloguePhoto, googleSheetsStructureFingerprint, type ObjectStorage } from '@autosale/integrations';
+import { photoFileName, openCataloguePhotos, googleSheetsStructureFingerprint, type ObjectStorage } from '@autosale/integrations';
 import { BadRequestException, ConflictException, Logger, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 
 import { parseCatalogueMatrix, parseCatalogueSource, type ParsedCell, type ParsedTable } from './source-parser.js';
@@ -71,7 +71,27 @@ export class CatalogueImportService {
     private readonly publicUrl = 'http://localhost:3000',
   ) {}
 
-  async photo(tenantId: string, runId: string, name: string): Promise<Buffer> {
+  // A page can show many rows from the same large upload. Share a single, short-lived
+  // archive after (never instead of) the per-photo tenant and product checks.
+  private workbook: { tenantId: string; key: string; reader: ReturnType<typeof openCataloguePhotos> } | undefined;
+
+  private expiry: NodeJS.Timeout | undefined;
+
+  private openWorkbook(tenantId: string, key: string) {
+    if (this.workbook?.tenantId === tenantId && this.workbook.key === key) return this.workbook.reader;
+    clearTimeout(this.expiry);
+    const reader = this.storage.get(key).then(source => openCataloguePhotos(source.body));
+    this.workbook = { tenantId, key, reader };
+    const release = () => {
+      if (this.workbook?.reader === reader) this.workbook = undefined;
+    };
+    void reader.then(() => {
+      if (this.workbook?.reader === reader) this.expiry = setTimeout(release, 4000).unref();
+    }, release);
+    return reader;
+  }
+
+  async photo(tenantId: string, runId: string, name: string, thumbnail = false): Promise<Buffer> {
     if (!photoFileName(name)) throw new NotFoundException();
     const url = new URL('/api/catalogue/imports/' + runId + '/photos/' + name, this.publicUrl).href;
     // A workbook may also contain logos or pictures on private sheets. Serve only product links.
@@ -86,15 +106,16 @@ export class CatalogueImportService {
     });
     if (!key) throw new NotFoundException();
     try {
-      const source = await this.storage.get(key);
-      const file = await readCataloguePhoto(source.body, name);
+      const read = await this.openWorkbook(tenantId, key);
+      const file = await read(name);
       if (!file || file.length > 32 * 1024 * 1024) throw new NotFoundException();
       const signature = file.subarray(0, 12).toString('hex');
       if (!/^(?:89504e470d0a1a0a|ffd8ff|47494638|52494646.{8}57454250)/.test(signature)) throw new NotFoundException();
       const image = sharp(file, { limitInputPixels: 32_000_000 });
       const { format } = await image.metadata();
       if (!format || !['png', 'jpeg', 'webp', 'gif'].includes(format)) throw new NotFoundException();
-      return await image.rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+      const edge = thumbnail ? 144 : 1600;
+      return await image.rotate().resize(edge, edge, { fit: 'inside', withoutEnlargement: true })
         .flatten({ background: 'white' }).jpeg({ quality: 88 }).toBuffer();
     } catch {
       throw new NotFoundException();

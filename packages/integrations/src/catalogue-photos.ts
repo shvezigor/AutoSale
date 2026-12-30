@@ -26,10 +26,17 @@ export async function catalogueCellsWorkbook(body: Buffer): Promise<Buffer> {
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
+export async function openCataloguePhotos(body: Uint8Array) {
+  const archive = await JSZip.loadAsync(body);
+  return async (name: string) => {
+    if (!photoFileName(name)) return undefined;
+    return archive.file('xl/media/' + name)?.async('nodebuffer');
+  };
+}
+
 export async function readCataloguePhoto(body: Uint8Array, name: string) {
   if (!photoFileName(name)) return undefined;
-  const archive = await JSZip.loadAsync(body);
-  return archive.file('xl/media/' + name)?.async('nodebuffer');
+  return (await openCataloguePhotos(body))(name);
 }
 
 const parser = new XMLParser({

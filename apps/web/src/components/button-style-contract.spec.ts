@@ -16,6 +16,14 @@ function collectProductionTsx(root: string): string[] {
 }
 
 describe('button style contract', () => {
+  it('keeps photo thumbnails and gallery navigation on shared, touch-sized icon buttons', () => {
+    const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
+    const gallery = readFileSync(resolve(__dirname, 'catalogue-gallery.tsx'), 'utf8');
+    expect(gallery).toContain('className="icon-button catalogue-cover"');
+    expect(css).toMatch(/\.catalogue-identity \.catalogue-cover\s*\{[^}]*width: 48px; height: 48px/);
+    expect(css).toContain('.gallery-frame .icon-button { flex: none; width: 44px; height: 44px; }');
+  });
+
   it('scopes the quiet inbox action skins while preserving shared variants and touch targets', () => {
     const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
     expect(css).toContain('.reply-editor .reply-composer-actions :is(.primary-button, .secondary-button, .text-button) { font-size: .75rem; font-weight: 600; }');

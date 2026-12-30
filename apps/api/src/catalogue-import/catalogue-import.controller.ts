@@ -1,5 +1,5 @@
 import type { AuthPrincipal } from '@autosale/contracts/auth';
-import { BadRequestException, Body, Controller, Get, Header, StreamableFile, Inject, Param, ParseUUIDPipe, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, StreamableFile, Inject, Param, ParseUUIDPipe, Patch, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -59,8 +59,8 @@ export class CatalogueImportController {
   @RequireMembership('MANAGER')
   @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
-  async photo(@CurrentPrincipal() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Param('name') name: string) {
-    const body = await this.imports.photo(principal.tenantId!, id, name);
+  async photo(@CurrentPrincipal() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Param('name') name: string, @Query('size') size?: string) {
+    const body = await this.imports.photo(principal.tenantId!, id, name, size === 'thumb');
     return new StreamableFile(body, { type: 'image/jpeg', disposition: 'inline' });
   }
 

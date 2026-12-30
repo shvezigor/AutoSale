@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render as rtlRender, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const { mutatingFetch } = vi.hoisted(() => ({ mutatingFetch: vi.fn() }));
 vi.mock('../auth/csrf-fetch', () => ({ mutatingFetch }));
@@ -31,12 +31,63 @@ const product = {
   active: true,
 };
 
+// jsdom has the element but no native modal lifecycle. Browser acceptance exercises the real dialog.
+const originalDialog = Object.getOwnPropertyDescriptors(HTMLDialogElement.prototype);
+beforeAll(() => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
+});
+afterAll(() => {
+  for (const key of ['showModal', 'close'] as const) {
+    if (originalDialog[key]) Object.defineProperty(HTMLDialogElement.prototype, key, originalDialog[key]);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+  }
+});
+
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
 afterEach(() => { cleanup(); replace.mockReset(); mutatingFetch.mockReset(); });
 
 describe('CatalogueTable', () => {
+  it('shows the private cover in both layouts, opens only the selected photo and cycles with the keyboard', async () => {
+    const manual = location.origin + '/api/catalogue/photos/' + product.id;
+    const excel = location.origin + '/api/catalogue/imports/' + product.id + '/photos/image1.png';
+    const other = 'https://example.com/third.jpg';
+    const item = { ...product, imageUrls: [manual, excel, other, 'javascript:invalid', 'https://user:pass@example.com/'] };
+    renderEnglish(<CatalogueTable session={{ membershipRole: 'MANAGER' }} products={[item]} page={1} pageSize={25} total={1} />);
+    const covers = screen.getAllByRole('button', { name: 'View photos of ' + product.name });
+    expect(covers).toHaveLength(2);
+    expect(covers[0]).toHaveTextContent('+2');
+    expect(covers[0]?.querySelector('img')).toHaveAttribute('src', manual + '?size=thumb');
+    expect(document.querySelector('img[src="' + excel + '"]')).toBeNull();
+    fireEvent.click(covers[0]!);
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', manual);
+    fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+    expect(within(dialog).queryByRole('img')).toBeNull();
+    expect(within(dialog).getByRole('link')).toHaveAttribute('href', other);
+    expect(within(dialog).getByRole('link')).toHaveAttribute('rel', 'noopener noreferrer');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Previous photo' }));
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', excel);
+    fireEvent.error(within(dialog).getByRole('img'));
+    expect(within(dialog).getByRole('status')).toBeInTheDocument();
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Next photo' }));
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', manual);
+  });
+
+  it('keeps a single external entry as a link and ignores unsafe URLs', () => {
+    const item = { ...product, imageUrls: ['https://example.com/a.jpg', 'file:///private', 'invalid'] };
+    renderEnglish(<CatalogueTable session={{ membershipRole: 'OWNER' }} products={[item]} page={1} pageSize={25} total={1} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'View photos of ' + product.name })[1]!);
+    expect(screen.getByRole('link')).toHaveAttribute('href', item.imageUrls[0]);
+    expect(screen.queryByRole('button', { name: 'Next photo' })).toBeNull();
+    expect(document.querySelector('img')).toBeNull();
+  });
+
   it('returns to the first record after sorting while keeping the current column in view', () => {
     const table = (sort: 'name' | 'price') => (
       <ToastProvider><ActivityProvider><ConfirmProvider>

@@ -82,8 +82,8 @@ export class CatalogueController {
   @Get('photos/:id')
   @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
-  async photo(@CurrentPrincipal() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
-    const bytes = await this.catalogue.photo(principal.tenantId!, id);
+  async photo(@CurrentPrincipal() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Query('size') size?: string) {
+    const bytes = await this.catalogue.photo(principal.tenantId!, id, size === 'thumb');
     return new StreamableFile(bytes, { type: 'image/webp', disposition: 'inline' });
   }
 

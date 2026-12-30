@@ -427,7 +427,12 @@ describe('CatalogueImportService', () => {
     await expect(service.photo(tenantId, result.id, 'image1.png')).rejects.toMatchObject({ status: 404 });
     const url = 'http://localhost:3000/api/catalogue/imports/' + result.id + '/photos/image1.png';
     await prisma.product.create({ data: { tenantId, sku: 'P1', name: 'Fixture', aliases: [], imageUrls: [url], attributes: {} } });
+    const get = vi.spyOn(storage, 'get');
+    const thumbnail = await service.photo(tenantId, result.id, 'image1.png', true);
+    expect(thumbnail.readUInt16BE(0)).toBe(0xffd8);
     expect((await service.photo(tenantId, result.id, 'image1.png')).readUInt16BE(0)).toBe(0xffd8);
+    expect(get).toHaveBeenCalledTimes(1);
+    await expect(service.photo(otherTenantId, result.id, 'image1.png', true)).rejects.toMatchObject({ status: 404 });
     await expect(service.photo(otherTenantId, result.id, 'image1.png')).rejects.toMatchObject({ status: 404 });
     await expect(service.photo(tenantId, result.id, '../workbook.xml')).rejects.toMatchObject({ status: 404 });
   });
