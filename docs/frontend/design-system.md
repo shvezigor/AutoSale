@@ -197,6 +197,8 @@ The desktop name cell and mobile product card share a native Photos disclosure. 
 
 ## Workspace record editors
 
+The product editor shows photos between basic details and pricing. The multi-file picker accepts repeated selections, previews local files and authenticated catalogue images, and leaves external photos as links. Give each remove button a numbered accessible name. Keep additions and removals local until save, warn on discard, and show transfer progress on the submit button. Verify the picker, saved thumbnails, cancel and removal after reload at 375, 768 and 1440 CSS pixels.
+
 Use `RecordEditor` when a list or a summary owns an add/edit action. Manual catalogue editing used to displace the table, especially when starting from a lower row. Account and payment fields also competed with the records being reviewed. Keep these forms in a right-side native dialog on desktop and a full-screen dialog on phones. Use the compact variant for the single email invitation. Keep dedicated detail pages, single-field reversals and configuration sections in context.
 
 The dialog heading and localized actions remain visible while the body scrolls. Bind the shared LoadingButton to the unique inner form ID. On dismissal after input, offer to keep editing or discard. During submission block duplicate actions and dismissal. Errors retain values, focus the first invalid field, or display a localized form error. Successful saves dismiss the editor and refresh the owning view. Respect existing role restrictions and payment idempotency. Use explicit currency codes on order totals and payments so browser and server formatting agree.

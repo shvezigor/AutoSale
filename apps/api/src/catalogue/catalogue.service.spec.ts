@@ -32,6 +32,19 @@ const product = {
 };
 
 describe('CatalogueService', () => {
+  it('checks photo membership before storage access and refuses URLs copied between products', async () => {
+    const url = 'https://example.com/api/catalogue/photos/' + product.id;
+    const findFirst = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(product);
+    const photos = { url: () => url, read: vi.fn() };
+    const service = new CatalogueService({ product: { findFirst } } as never, photos as never);
+    await expect(service.photo('tenant-b', product.id)).rejects.toBeInstanceOf(NotFoundException);
+    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: 'tenant-b', imageUrls: { array_contains: [url] } },
+    }));
+    expect(photos.read).not.toHaveBeenCalled();
+    await expect(service.update('tenant-b', product.id, { imageUrls: [url] })).rejects.toMatchObject({ status: 400 });
+  });
+
   it('never returns another tenant product', async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const count = vi.fn().mockResolvedValue(0);

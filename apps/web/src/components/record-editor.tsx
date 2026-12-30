@@ -9,6 +9,7 @@ type EditorProps = {
   title: string;
   hint?: string;
   compact?: boolean;
+  hasChanges?: boolean;
   pending: boolean;
   submit: string;
   saving: string;
@@ -16,7 +17,7 @@ type EditorProps = {
   children: ReactNode;
 };
 
-export function RecordEditor({ id, title, hint, compact, pending, submit, saving, onClose, children }: EditorProps) {
+export function RecordEditor({ id, title, hint, compact, hasChanges, pending, submit, saving, onClose, children }: EditorProps) {
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const dirty = useRef(false);
@@ -52,7 +53,7 @@ export function RecordEditor({ id, title, hint, compact, pending, submit, saving
     if (discard) {
       setDiscard(false);
       heading.current?.focus();
-    } else if (dirty.current) setDiscard(true);
+    } else if (dirty.current || hasChanges) setDiscard(true);
     else onClose();
   }
 

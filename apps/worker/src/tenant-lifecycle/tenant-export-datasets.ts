@@ -1,3 +1,4 @@
+import { productPhotoId, productPhotoKey } from '@autosale/contracts';
 import type { Prisma } from '@autosale/database';
 
 export type TenantExportDataset = {
@@ -13,7 +14,7 @@ export type TenantExportDataset = {
 
 export type TenantExportObjectReference = {
   key: string;
-  purpose: 'attachment' | 'customer_avatar' | 'user_avatar' | 'catalogue_source' | 'catalogue_snapshot';
+  purpose: 'attachment' | 'customer_avatar' | 'user_avatar' | 'catalogue_source' | 'catalogue_snapshot' | 'product_photo';
 };
 
 type FindManyDelegate = {
@@ -156,7 +157,7 @@ export async function listTenantObjectReferences(
   tx: Prisma.TransactionClient,
   tenantId: string,
 ): Promise<TenantExportObjectReference[]> {
-  const [attachments, customerAvatars, userAvatars, sources, snapshots] = await Promise.all([
+  const [attachments, customerAvatars, userAvatars, sources, snapshots, products] = await Promise.all([
     tx.attachment.findMany({
       where: { message: { tenantId }, storageKey: { not: null } },
       select: { storageKey: true },
@@ -182,9 +183,14 @@ export async function listTenantObjectReferences(
       select: { snapshotObjectKey: true },
       orderBy: { id: 'asc' },
     }),
+    tx.product.findMany({ where: { tenantId }, select: { imageUrls: true }, orderBy: { id: 'asc' } }),
   ]);
 
   const references: TenantExportObjectReference[] = [
+    ...products.flatMap(({ imageUrls }) => Array.isArray(imageUrls) ? imageUrls.flatMap(url => {
+      const id = typeof url === 'string' && productPhotoId(url);
+      return id ? [{ key: productPhotoKey(tenantId, id), purpose: 'product_photo' as const }] : [];
+    }) : []),
     ...attachments.flatMap((row) => row.storageKey ? [{ key: row.storageKey, purpose: 'attachment' as const }] : []),
     ...customerAvatars.flatMap((row) => row.avatarStorageKey ? [{ key: row.avatarStorageKey, purpose: 'customer_avatar' as const }] : []),
     ...userAvatars.flatMap((row) => row.user.avatarStorageKey ? [{ key: row.user.avatarStorageKey, purpose: 'user_avatar' as const }] : []),

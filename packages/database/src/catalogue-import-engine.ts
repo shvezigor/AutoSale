@@ -1,3 +1,4 @@
+import { MAX_PRODUCT_PHOTOS, productPhotoId } from '@autosale/contracts';
 import { createHash } from 'node:crypto';
 
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
@@ -130,8 +131,9 @@ export async function upsertCatalogueProducts(
     if (input.lease) await assertImportLeaseOwned(tx, input, input.lease);
     const owned = await tx.product.findMany({
       where: { tenantId: input.tenantId, sku: { in: input.rows.map((row) => row.product.sku) } },
-      select: { sku: true, sourceId: true },
+      select: { sku: true, sourceId: true, imageUrls: true },
     });
+    const existingPhotos = new Map(owned.map(item => [item.sku, item.imageUrls]));
     if ((input.ownershipPolicy ?? 'FENCE_CROSS_SOURCE') === 'FENCE_CROSS_SOURCE'
       && owned.some((product) => product.sourceId !== null && product.sourceId !== input.sourceId)) {
       throw new CatalogueSkuOwnershipError();
@@ -140,7 +142,7 @@ export async function upsertCatalogueProducts(
       await tx.product.upsert({
         where: { tenantId_sku: { tenantId: input.tenantId, sku: row.product.sku } },
         create: productCreate(input.tenantId, input.sourceId, row),
-        update: productUpdate(input.sourceId, row),
+        update: productUpdate(input.sourceId, row, existingPhotos.get(row.product.sku)),
       });
     }
     if (input.lease) await fenceImportLease(tx, input, input.lease);
@@ -212,17 +214,22 @@ function productCreate(tenantId: string, sourceId: string, row: { rowNumber: num
     tenantId, sourceId, sourceRowKey: String(row.rowNumber), sku: product.sku, name: product.name,
     description: product.description ?? null, price: product.price ?? null, currency: product.currency ?? null, stockQuantity: product.stockQuantity ?? null,
     category: product.category ?? null, brand: product.brand ?? null, aliases: product.aliases, color: product.color ?? null, size: product.size ?? null,
-    imageUrls: product.imageUrls, attributes: product.attributes as Prisma.InputJsonValue, active: product.active, sourceUpdatedAt: new Date(),
+    imageUrls: product.imageUrls.filter(url => !productPhotoId(url)).slice(0, MAX_PRODUCT_PHOTOS), attributes: product.attributes as Prisma.InputJsonValue, active: product.active, sourceUpdatedAt: new Date(),
   };
 }
 
-function productUpdate(sourceId: string, row: { rowNumber: number; product: CatalogueImportProduct; presentTargets: ReadonlySet<string> }): Prisma.ProductUncheckedUpdateInput {
+function productUpdate(sourceId: string, row: { rowNumber: number; product: CatalogueImportProduct; presentTargets: ReadonlySet<string> }, previous: Prisma.JsonValue | undefined): Prisma.ProductUncheckedUpdateInput {
   const update: Prisma.ProductUncheckedUpdateInput = {
     sourceId, sourceRowKey: String(row.rowNumber), sku: row.product.sku, name: row.product.name, sourceUpdatedAt: new Date(),
   };
   for (const target of row.presentTargets) {
     if (target === 'sku' || target === 'name' || target === 'ignore') continue;
-    if (target === 'attributes') update.attributes = row.product.attributes as Prisma.InputJsonValue;
+    if (target === 'imageUrls') {
+      // The spreadsheet owns its own links. An owner's uploaded files survive a source refresh.
+      const manual = Array.isArray(previous) ? previous.filter((url): url is string => typeof url === 'string' && Boolean(productPhotoId(url))) : [];
+      const imported = row.product.imageUrls.filter(url => !productPhotoId(url));
+      update.imageUrls = [...new Set([...manual, ...imported])].slice(0, MAX_PRODUCT_PHOTOS);
+    } else if (target === 'attributes') update.attributes = row.product.attributes as Prisma.InputJsonValue;
     else update[target as keyof Prisma.ProductUncheckedUpdateInput] = row.product[target as keyof CatalogueImportProduct] as never;
   }
   return update;

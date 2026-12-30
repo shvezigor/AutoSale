@@ -2220,6 +2220,23 @@ dialog.record-editor {
 .record-editor .form-field .form-field__error { color: #b42318; font-size: .8125rem; }
 .record-editor form :is(.active-field, .commercial-flags label) { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
 .record-editor .active-field { margin-top: 8px; }
+.photo-picker legend span { color: var(--muted); font-weight: 500; }
+.photo-picker-controls { clear: both; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.photo-picker-controls button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; gap: 8px; }
+.photo-picker-controls small { flex: 1 1 180px; font-size: .8125rem; line-height: 1.45; color: var(--muted); }
+@media (max-width: 480px) {
+  .photo-picker-controls button { width: 100%; }
+}
+.photo-picker .form-field__error { display: block; margin-top: 8px; color: #b42318; }
+.photo-picker ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; list-style: none; margin: 16px 0 0; padding: 0; }
+.photo-picker li { position: relative; aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--border); background: #f6f7fb; }
+.photo-picker li :is(a, span, img) { width: 100%; height: 100%; display: grid; place-items: center; font-size: .8125rem; border-radius: 11px; }
+.photo-picker li img { position: absolute; inset: 0; object-fit: contain; }
+.photo-picker li .icon-button { position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; min-height: 32px; min-width: 32px; padding: 0; background: white; border: 1px solid var(--border); border-radius: 8px; color: #253052; }
+.photo-picker li .icon-button:hover { color: #b42318; border-color: currentColor; }
+@media (pointer: coarse) {
+  .photo-picker li .icon-button::after { content: ""; position: absolute; inset: -6px; }
+}
 .record-editor input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
 .record-editor-actions {
   flex-wrap: wrap;

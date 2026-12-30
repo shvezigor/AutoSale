@@ -112,6 +112,19 @@ describe('catalogue table import engine', () => {
     }));
   });
 
+  it('refreshes only spreadsheet photos and prevents linking another manual upload by URL', async () => {
+    const manual = 'https://example.com/api/catalogue/photos/11111111-1111-4111-8111-111111111111';
+    const prisma = prismaDouble([{ sku: 'LUNA-1', sourceId: 'source', imageUrls: [manual, 'https://example.com/old.jpg'] }]);
+    await importCatalogueTable(prisma as never, {
+      tenantId, sourceId: 'source', mapping: [...mapping.slice(0, 2), { source: 'images', target: 'imageUrls' }],
+      transformSettings: null, headers: ['sku', 'name', 'images'],
+      rows: [['LUNA-1', 'Luna', 'https://example.com/new.jpg,' + manual.replace(/1$/, '2')]],
+    });
+    expect(prisma.product.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      update: expect.objectContaining({ imageUrls: [manual, 'https://example.com/new.jpg'] }),
+    }));
+  });
+
   it('fences a Google SKU owned by another source inside the upsert transaction', async () => {
     const prisma = prismaDouble([{ sku: 'LUNA-1', sourceId: 'source-2' }]);
 
@@ -157,7 +170,7 @@ describe('catalogue table import engine', () => {
 });
 
 function prismaDouble(
-  existing: Array<{ sku: string; sourceId: string | null }>,
+  existing: Array<{ sku: string; sourceId: string | null; imageUrls?: string[] }>,
   options: { leaseCounts?: number[]; leaseOwned?: boolean; transactionalWrites?: boolean } = {},
 ) {
   const committedWrites: unknown[] = [];

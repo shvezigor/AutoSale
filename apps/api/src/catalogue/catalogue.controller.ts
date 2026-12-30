@@ -1,5 +1,8 @@
+import { MAX_NEW_PRODUCT_PHOTOS, MAX_PRODUCT_PHOTO_BYTES, MAX_PRODUCT_PHOTOS } from '@autosale/contracts';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { invalidPhotos, type PhotoUpload } from './product-photos.js';
 import type { AuthPrincipal } from '@autosale/contracts/auth';
-import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, Header, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 
@@ -22,7 +25,7 @@ const productFieldsSchema = z.object({
   aliases: z.array(z.string().trim().min(1).max(500)).max(200),
   color: nullableText,
   size: nullableText,
-  imageUrls: z.array(z.string().url()).max(50),
+  imageUrls: z.array(z.string().url()).max(MAX_PRODUCT_PHOTOS),
   attributes: z.record(z.string().min(1).max(120), z.unknown()),
   active: z.boolean(),
 }).strict();
@@ -52,6 +55,17 @@ const listSchema = z.object({
   direction: z.enum(['asc', 'desc']).default('asc'),
 }).strict();
 
+const photosInterceptor = FilesInterceptor('photos', MAX_NEW_PRODUCT_PHOTOS, {
+  limits: { files: MAX_NEW_PRODUCT_PHOTOS, fileSize: MAX_PRODUCT_PHOTO_BYTES + 1, fields: 1, fieldSize: 1024 * 1024 },
+});
+
+function productBody(body: unknown, files: PhotoUpload[] | undefined) {
+  if (!files?.length) return body;
+  const payload = z.object({ product: z.string() }).strict().safeParse(body);
+  if (!payload.success) throw invalidPhotos();
+  try { return JSON.parse(payload.data.product) as unknown; } catch { throw invalidPhotos(); }
+}
+
 @ApiTags('catalogue')
 @Controller('api/catalogue')
 @RequireMembership('MANAGER')
@@ -65,10 +79,20 @@ export class CatalogueController {
     return this.catalogue.list(principal.tenantId!, parsed.data);
   }
 
+  @Get('photos/:id')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async photo(@CurrentPrincipal() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
+    const bytes = await this.catalogue.photo(principal.tenantId!, id);
+    return new StreamableFile(bytes, { type: 'image/webp', disposition: 'inline' });
+  }
+
   @Post()
+  @UseInterceptors(photosInterceptor)
   @RequireMembership('OWNER')
-  create(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: unknown) {
-    return this.catalogue.create(principal.tenantId!, parseCreate(body));
+  create(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: unknown, @UploadedFiles() files?: PhotoUpload[]) {
+    const input = parseCreate(productBody(body, files));
+    return files?.length ? this.catalogue.create(principal.tenantId!, input, files) : this.catalogue.create(principal.tenantId!, input);
   }
 
   @Delete()
@@ -78,15 +102,18 @@ export class CatalogueController {
   }
 
   @Patch(':id')
+  @UseInterceptors(photosInterceptor)
   @RequireMembership('OWNER')
   update(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() body: unknown,
+    @UploadedFiles() files?: PhotoUpload[],
   ) {
-    const parsed = updateSchema.safeParse(body);
+    const parsed = updateSchema.safeParse(productBody(body, files));
     if (!parsed.success) throw validationBadRequest(parsed.error, productIssueCodes);
-    return this.catalogue.update(principal.tenantId!, id, parsed.data as CatalogueProductUpdate);
+    const input = parsed.data as CatalogueProductUpdate;
+    return files?.length ? this.catalogue.update(principal.tenantId!, id, input, files) : this.catalogue.update(principal.tenantId!, id, input);
   }
 }
 

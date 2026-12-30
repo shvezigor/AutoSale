@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 
 import { mutatingFetch } from '../auth/csrf-fetch';
+import { ProductPhotoPicker } from './product-photo-picker';
 import { RecordEditor } from './record-editor';
 import { useToast } from './toast-provider';
 import { useI18n } from '../i18n/i18n-provider';
@@ -51,6 +52,9 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
   const [form, setForm] = useState(initial);
   const [aliasesText, setAliasesText] = useState((initial.aliases ?? []).join(', '));
   const [state, setState] = useState<SaveState>('idle');
+  const [files, setFiles] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState('');
+  const [progress, setProgress] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<ProductField>>({});
   const editing = Boolean(product?.id);
   const toast = useToast();
@@ -59,6 +63,8 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
   useEffect(() => {
     const next = { ...emptyProduct, ...product };
     setForm(next);
+    setFiles([]);
+    setPhotoError('');
     setAliasesText((next.aliases ?? []).join(', '));
     setState('idle');
     setFieldErrors({});
@@ -93,14 +99,26 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
       return;
     }
     setState('saving');
+    setProgress(0);
+    setPhotoError('');
     try {
+      const payload = JSON.stringify(buildPayload(form, aliases));
+      const upload = files.length ? new FormData() : null;
+      upload?.set('product', payload);
+      for (const file of files) upload?.append('photos', file);
       const response = await mutatingFetch(editing ? `/api/catalogue/${product!.id}` : '/api/catalogue', {
         method: editing ? 'PATCH' : 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(buildPayload(form, aliases)),
+        ...(upload ? { body: upload, onUploadProgress: setProgress } : {
+          headers: { 'content-type': 'application/json' }, body: payload,
+        }),
       });
       if (!response.ok) {
         const failure = await parseValidationFailure(response, { sku: ['INVALID_SKU'], name: ['INVALID_NAME'], aliases: ['INVALID_ALIASES'], price: ['INVALID_PRICE'], currency: ['INVALID_CURRENCY'], stockQuantity: ['INVALID_STOCK'], description: ['INVALID_DESCRIPTION'], category: ['INVALID_CATEGORY'], brand: ['INVALID_BRAND'], color: ['INVALID_COLOR'], size: ['INVALID_SIZE'], imageUrls: ['INVALID_IMAGES'], attributes: ['INVALID_ATTRIBUTES'], active: ['INVALID_ACTIVE_FLAG'] });
+        if (response.status === 413 || failure?.issues.some(issue => issue.field === 'imageUrls')) {
+          setPhotoError(t('editor.photoInvalid'));
+          setState('idle');
+          return;
+        }
         if (failure) {
           const mapped: FieldErrors<ProductField> = {};
           for (const issue of failure.issues) {
@@ -131,7 +149,9 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
 
   return <RecordEditor id="product-editor" title={editing ? t('catalogue.editTitle') : t('catalogue.newTitle')}
     hint={t('catalogue.requiredHint')} onClose={onClose} pending={state === 'saving'}
-    submit={editing ? t('catalogue.saveChanges') : t('catalogue.add')} saving={t('catalogue.saving')}>
+    submit={editing ? t('catalogue.saveChanges') : t('catalogue.add')}
+    hasChanges={files.length > 0 || form.imageUrls?.length !== initial.imageUrls?.length}
+    saving={files.length && progress < 100 ? t('editor.uploadingPhotos', { percent: progress }) : t('catalogue.saving')}>
     <form id="product-editor" className="product-form" noValidate onSubmit={event => void save(event)}>
       <fieldset>
         <legend>{t('editor.details')}</legend>
@@ -148,6 +168,13 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
           {t('catalogue.productActive')}
         </label>
       </fieldset>
+      <ProductPhotoPicker urls={form.imageUrls ?? []} files={files} error={photoError} onError={setPhotoError}
+        onChange={(imageUrls, nextFiles) => {
+          setForm(current => ({ ...current, imageUrls }));
+          setFiles(nextFiles);
+          setPhotoError('');
+          setState('idle');
+        }} />
       <fieldset>
         <legend>{t('editor.pricing')}</legend>
         <div className="product-form-grid product-pricing">

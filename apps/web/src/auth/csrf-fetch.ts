@@ -7,14 +7,14 @@ export async function mutatingFetch(path: string, init: RequestInit & { onUpload
   const { token } = await csrfResponse.json() as { token: string };
   const headers = new Headers(init.headers);
   headers.set('x-csrf-token', token);
-  if (init.onUploadProgress && init.body instanceof FormData && init.method === 'POST') {
-    return uploadForm(path, init.body, headers, init.onUploadProgress);
+  if (init.onUploadProgress && init.body instanceof FormData && (init.method === 'POST' || init.method === 'PATCH')) {
+    return uploadForm(path, init.method, init.body, headers, init.onUploadProgress);
   }
   return fetch(path, { ...init, headers: Object.fromEntries(headers.entries()) });
 }
 
 // Browser fetch has no upload progress events. Retain the same CSRF boundary for uploads.
-function uploadForm(path: string, body: FormData, headers: Headers, report: (percent: number) => void) {
+function uploadForm(path: string, method: 'POST' | 'PATCH', body: FormData, headers: Headers, report: (percent: number) => void) {
   return new Promise<Response>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     let idle: number;
@@ -36,7 +36,7 @@ function uploadForm(path: string, body: FormData, headers: Headers, report: (per
         status: xhr.status, headers: { 'content-type': xhr.getResponseHeader('content-type') ?? '' },
       }));
     };
-    xhr.open('POST', path);
+    xhr.open(method, path);
     xhr.timeout = 600_000;
     headers.forEach((value, name) => xhr.setRequestHeader(name, value));
     xhr.send(body);

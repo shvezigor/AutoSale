@@ -1,5 +1,7 @@
 'use client';
 
+import { localCataloguePhoto } from './catalogue-photo-url';
+
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
@@ -165,7 +167,7 @@ function ProductPhotos({ product }: { product: EditableProduct }) {
     <summary>{t('catalogueSource.photos')} · {formatNumber(links.length)}</summary>
     {open && <div>{links.map((url, index) => {
       const label = t('catalogueSource.photo', { number: formatNumber(index + 1) });
-      const embedded = url.origin === window.location.origin && /^\/api\/catalogue\/imports\/[a-f0-9-]{36}\/photos\/[a-z0-9_-]+\.(?:png|jpe?g|gif|webp)$/i.test(url.pathname);
+      const embedded = localCataloguePhoto(url);
       return <a key={index} href={url.href} target="_blank" rel="noopener noreferrer" aria-label={label + ' · ' + product.name}>
         {embedded ? <img src={url.href} alt={label} loading="lazy" decoding="async" width={68} height={68} /> : <>{label} · {url.hostname} ↗</>}
       </a>;

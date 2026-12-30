@@ -125,6 +125,11 @@ export const enMessages = {
     replyWindowExpired: 'The Instagram reply window is closed. The customer must send a new message.', replyWindowExpiredShort: 'Reply window closed', humanAgentUnavailable: 'Manual replies outside the 24-hour window are unavailable for this Meta app. The customer must message you again.', humanAgentUnavailableShort: 'Meta manual reply unavailable',
   },
   editor: {
+    photos: 'Product photos', addPhotos: 'Add photos', removePhoto: 'Remove photo {number}',
+    photoHint: 'JPG, PNG or WebP up to 5 MB each. Add up to 10 new photos at a time.',
+    photoLimit: 'Add up to 10 photos at a time and 50 per product. Select fewer files.',
+    photoInvalid: 'Check your photos. Choose valid JPG, PNG or WebP images up to 5 MB each.',
+    uploadingPhotos: 'Uploading {percent}%',
     teamAccess: 'Workspace access',
     discardPrompt: 'Discard unsaved changes?',
     continueEditing: 'Keep editing',

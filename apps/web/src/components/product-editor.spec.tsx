@@ -15,6 +15,21 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); refresh.mockReset(); });
 
 describe('ProductEditor', () => {
+  it('rejects unsupported images and protects removals of saved photos on dismissal', () => {
+    const onClose = vi.fn();
+    renderEnglish(<ProductEditor product={{ id: 'test', sku: 'test', name: 'Demo', imageUrls: ['https://example.com/photo.jpg'] }} onClose={onClose} />);
+    const input = document.querySelector('input[type=file]')!;
+    expect(input).toHaveAttribute('multiple');
+    fireEvent.change(input, { target: { files: [new File(['bad'], 'invalid.txt', { type: 'text/plain' })] } });
+    expect(screen.getByRole('button', { name: 'Add photos' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent('Check your photos');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo 1' }));
+    expect(screen.queryByRole('link')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Discard/i);
+  });
+
   it('shows required SKU and name errors below the fields and focuses SKU without saving', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

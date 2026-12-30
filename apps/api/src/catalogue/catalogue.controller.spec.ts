@@ -75,6 +75,24 @@ describe('CatalogueController', () => {
     expect(create).toHaveBeenCalledWith(tenantId, { sku: 'LUNA-01', name: 'Luna', aliases: [] });
   });
 
+  it('parses multiple files with the same owner and field rules on create and edit', async () => {
+    const input = { sku: 'TEST-1', name: 'Sample', imageUrls: [] };
+    for (const operation of ['post', 'patch'] as const) {
+      const url = operation === 'post' ? '/api/catalogue' : '/api/catalogue/' + productId;
+      const send = (role: string) => request(app.getHttpServer())[operation](url)
+        .set('Cookie', 'session=' + role).set('x-csrf-token', 'csrf').field('product', JSON.stringify(input))
+        .attach('photos', Buffer.from('first'), 'first.png').attach('photos', Buffer.from('second'), 'second.jpg');
+      await send('manager').expect(403);
+      await send('owner').expect(operation === 'post' ? 201 : 200);
+      const args = operation === 'post' ? [tenantId] : [tenantId, productId];
+      const handler = operation === 'post' ? create : update;
+      expect(handler).toHaveBeenCalledOnce();
+      expect(handler).toHaveBeenCalledWith(...args, input, [
+        expect.objectContaining({ mimetype: 'image/png' }), expect.objectContaining({ mimetype: 'image/jpeg' }),
+      ]);
+    }
+  });
+
   it('returns safe field codes for malformed product input', async () => {
     const result = await request(app.getHttpServer()).post('/api/catalogue').set('Cookie', 'session=owner').set('x-csrf-token', 'csrf').send({ sku: '', name: '' }).expect(400);
     expect(result.body).toMatchObject({ code: 'VALIDATION_FAILED', issues: expect.arrayContaining([{ field: 'sku', code: 'INVALID_SKU' }, { field: 'name', code: 'INVALID_NAME' }]) });

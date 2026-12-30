@@ -6,6 +6,14 @@ AutoSale needs a tenant-scoped product catalogue that becomes the trusted source
 
 Catalogue ingestion and order export are independent integrations. They may use separate spreadsheets, separate tabs in one spreadsheet, or unrelated sources. The internal PostgreSQL catalogue remains the source used by order recognition; external tables are import and export boundaries, not the application database.
 
+## Manual product photos
+
+Owners can add up to 10 JPEG, PNG or WebP files per save (5 MiB per file, 50 images per product including imported links). The existing create and patch endpoints also accept multipart with a JSON product field and repeated photos parts. On edits, imageUrls lists retained links. Uploads are appended in selection order. JSON-only saves remain supported.
+
+The API verifies file contents, rejects inputs above 50 megapixels, applies orientation, removes metadata and stores WebP images with a maximum edge of 1920 px. New objects are staged under the tenant catalogue prefix and removed on failure. After a successful edit or catalogue clear, detached manual uploads are deleted on a best-effort basis. Reads require catalogue access in the tenant and an existing product reference. Tenant exports include the stored uploads.
+
+Spreadsheet refresh preserves manually uploaded photos before adding updated spreadsheet links up to the product limit. The importer cannot assign a private manual photo URL. Imported photos removed in the editor can return if the next refresh still supplies them.
+
 ## Scope
 
 The first release includes:

@@ -1,4 +1,5 @@
-import type { CatalogueProduct } from '@autosale/contracts';
+import { MAX_PRODUCT_PHOTOS, productPhotoId, type CatalogueProduct } from '@autosale/contracts';
+import { invalidPhotos, type PhotoUpload, type ProductPhotos } from './product-photos.js';
 import { assertTenantAcceptingMutations, Prisma, type PrismaClient, withTenantTransaction } from '@autosale/database';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 
@@ -30,7 +31,7 @@ export type CatalogueProductCreate = {
 export type CatalogueProductUpdate = Partial<CatalogueProductCreate>;
 
 export class CatalogueService {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly prisma: PrismaClient, private readonly photos?: ProductPhotos) {}
 
   async list(tenantId: string, query: CatalogueListQuery): Promise<{ items: CatalogueProduct[]; page: number; pageSize: number; total: number }> {
     const search = query.search?.trim();
@@ -57,37 +58,69 @@ export class CatalogueService {
     return { items: rows.map(mapProduct), page: query.page, pageSize: query.pageSize, total };
   }
 
-  async create(tenantId: string, input: CatalogueProductCreate): Promise<CatalogueProduct> {
+  async photo(tenantId: string, id: string) {
+    if (!this.photos) throw new NotFoundException();
+    const url = this.photos.url(id);
+    const linked = await withTenantTransaction(this.prisma, tenantId, tx => tx.product.findFirst({
+      where: { tenantId, imageUrls: { array_contains: [url] } }, select: { id: true },
+    }));
+    if (!linked) throw new NotFoundException();
+    return this.photos.read(tenantId, id);
+  }
+
+  create(tenantId: string, input: CatalogueProductCreate, files: PhotoUpload[] = []) {
+    return this.save(tenantId, null, input, files);
+  }
+
+  update(tenantId: string, id: string, input: CatalogueProductUpdate, files: PhotoUpload[] = []) {
+    return this.save(tenantId, id, input, files);
+  }
+
+  private async save(tenantId: string, id: string | null, input: CatalogueProductUpdate, files: PhotoUpload[]): Promise<CatalogueProduct> {
+    if (files.length && (!this.photos || (id !== null && !input.imageUrls) || (input.imageUrls?.length ?? 0) + files.length > MAX_PRODUCT_PHOTOS)) {
+      throw invalidPhotos();
+    }
+    if (files.length) {
+      await withTenantTransaction(this.prisma, tenantId, tx => assertTenantAcceptingMutations(tx, tenantId, 'CATALOGUE'));
+    }
+    const removed: string[] = [];
+    const commit = (urls: string[]) => withTenantTransaction(this.prisma, tenantId, async transaction => {
+      await assertTenantAcceptingMutations(transaction, tenantId, 'CATALOGUE');
+      const data = urls.length ? { ...input, imageUrls: [...(input.imageUrls ?? []), ...urls] } : input;
+      if (id === null) {
+        if (input.imageUrls?.some(productPhotoId)) throw invalidPhotos();
+        return transaction.product.create({ data: mapCreate(tenantId, data as CatalogueProductCreate), select: productSelect });
+      }
+
+      const where: Prisma.ProductWhereInput = { id, tenantId };
+      if (input.imageUrls) {
+        const current = await transaction.product.findFirst({ where, select: { imageUrls: true, updatedAt: true } });
+        if (!current) throw new NotFoundException();
+        const previous = stringArray(current.imageUrls);
+        if (input.imageUrls.some(url => productPhotoId(url) && !previous.includes(url))) throw invalidPhotos();
+        removed.push(...previous.filter(url => productPhotoId(url) && !input.imageUrls!.includes(url)));
+        where.updatedAt = current.updatedAt;
+      }
+      const result = await transaction.product.updateMany({ where, data: mapUpdate(data) });
+      if (result.count !== 1) throw new NotFoundException('Catalogue product not found');
+      const row = await transaction.product.findFirst({ where: { id, tenantId }, select: productSelect });
+      if (!row) throw new NotFoundException('Catalogue product not found');
+      return row;
+    });
+
     try {
-      const row = await withTenantTransaction(this.prisma, tenantId, async (transaction) => {
-        await assertTenantAcceptingMutations(transaction, tenantId, 'CATALOGUE');
-        return transaction.product.create({ data: mapCreate(tenantId, input), select: productSelect });
-      });
+      const row = files.length ? await this.photos!.save(tenantId, files, commit) : await commit([]);
+      if (removed.length) await this.photos?.remove(tenantId, removed);
       return mapProduct(row);
     } catch (error) {
       throwUniqueSkuConflict(error);
     }
   }
 
-  async update(tenantId: string, id: string, input: CatalogueProductUpdate): Promise<CatalogueProduct> {
-    try {
-      return await withTenantTransaction(this.prisma, tenantId, async (transaction) => {
-        await assertTenantAcceptingMutations(transaction, tenantId, 'CATALOGUE');
-        const result = await transaction.product.updateMany({ where: { id, tenantId }, data: mapUpdate(input) });
-        if (result.count !== 1) throw new NotFoundException('Catalogue product not found');
-        const row = await transaction.product.findFirst({ where: { id, tenantId }, select: productSelect });
-        if (!row) throw new NotFoundException('Catalogue product not found');
-        return mapProduct(row);
-      });
-    } catch (error) {
-      if (error instanceof NotFoundException) throw error;
-      throwUniqueSkuConflict(error);
-    }
-  }
-
   async clear(tenantId: string, userId: string): Promise<{ deleted: number }> {
-    return withTenantTransaction(this.prisma, tenantId, async (transaction) => {
+    const result = await withTenantTransaction(this.prisma, tenantId, async (transaction) => {
       await assertTenantAcceptingMutations(transaction, tenantId, 'CATALOGUE');
+      const products = this.photos ? await transaction.product.findMany({ where: { tenantId }, select: { imageUrls: true } }) : [];
       const result = await transaction.product.deleteMany({ where: { tenantId } });
       await transaction.securityAuditLog.create({ data: {
         tenantId,
@@ -97,8 +130,10 @@ export class CatalogueService {
         result: 'SUCCESS',
         metadata: { deleted: result.count },
       } });
-      return { deleted: result.count };
+      return { deleted: result.count, photos: products.flatMap(item => stringArray(item.imageUrls).filter(productPhotoId)) };
     });
+    await this.photos?.remove(tenantId, result.photos);
+    return { deleted: result.deleted };
   }
 
 }
