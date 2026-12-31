@@ -132,7 +132,7 @@ export const ukMessages = {
     signOutAccount: 'Вийти з акаунта', signOutFailed: 'Не вдалося вийти з акаунта',
   },
   conversations: {
-    triage: { move: 'Перемістити діалог {name}', toACTIVE: 'До активних', toINACTIVE: 'До неактивних', toCLOSED: 'До закритих', label: 'Статус діалогів', ACTIVE: 'Активні', INACTIVE: 'Неактивні', CLOSED: 'Закриті', loading: 'Завантажуємо: {status}…', empty: '{status}: діалогів поки немає.', loadMore: 'Завантажити ще', retry: 'Повторити', loadError: 'Не вдалося оновити діалоги. Спробуйте ще раз.', moved: 'Статус діалогу змінено.', conflict: 'Статус уже змінився. Дані оновлено — повторіть вибір.', moveError: 'Не вдалося змінити статус. Спробуйте ще раз.' },
+    triage: { move: 'Перемістити діалог {name}', toACTIVE: 'До активних', toINACTIVE: 'До неактивних', toCLOSED: 'До закритих', label: 'Статус діалогів', ACTIVE: 'Активні', INACTIVE: 'Неактивні', CLOSED: 'Закриті', loading: 'Завантажуємо: {status}…', empty: '{status}: діалогів поки немає.', loadMore: 'Завантажити ще', moreError: 'Не вдалося завантажити наступні діалоги.', retry: 'Повторити', loadError: 'Не вдалося оновити діалоги. Спробуйте ще раз.', moved: 'Статус діалогу змінено.', conflict: 'Статус уже змінився. Дані оновлено — повторіть вибір.', moveError: 'Не вдалося змінити статус. Спробуйте ще раз.' },
     replyDraftProviderUnavailable: 'AI-сервіс тимчасово недоступний. Спробуйте пізніше або дайте відповідь вручну.',
     replyDraftPrice: 'ціна', replyDraftStock: 'залишок', replyDraftSourceUpdated: 'оновлено',
     collapseEditor: 'Згорнути', expandEditor: 'Розгорнути',

@@ -1,5 +1,6 @@
 'use client';
 
+import type { Ref } from 'react';
 import type { ConversationListResponse } from '../../../../packages/contracts/src/conversations';
 import { ConversationAvatar } from './conversation-avatar';
 import Link from 'next/link';
@@ -8,17 +9,18 @@ import { useI18n } from '../i18n/i18n-provider';
 
 interface ConversationListProps {
   conversations: ConversationListResponse['items'];
+  listRef?: Ref<HTMLElement>;
   status?: string;
   selectedId?: string | undefined;
 }
-export function ConversationList({ conversations, selectedId, status }: ConversationListProps) {
+export function ConversationList({ conversations, selectedId, status, listRef }: ConversationListProps) {
   const { formatDate, t } = useI18n();
   if (conversations.length === 0) {
     return <p className="empty-list">{t('conversations.emptyList')}</p>;
   }
 
   return (
-    <nav aria-label={t('conversations.listLabel')} className="conversation-list">
+    <nav ref={listRef} aria-label={t('conversations.listLabel')} className="conversation-list">
       {conversations.map((conversation) => {
         const channelLabel = conversation.channel === 'FACEBOOK'
           ? t('conversations.channelFacebook')

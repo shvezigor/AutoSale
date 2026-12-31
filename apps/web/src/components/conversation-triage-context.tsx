@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ConversationListResponse, ConversationStatusCounts, ConversationWorkflowStatus } from '../../../../packages/contracts/src/conversations';
 import { changeConversationStatus, ConversationReplyApiError, refreshConversation, refreshConversationList, refreshConversationStatusCounts } from '../api/conversation-replies';
@@ -12,7 +12,7 @@ type ConfirmedStatus = { workflowStatus: Status; statusVersion: number };
 type Page = ConversationListResponse;
 type Triage = {
   status: Status; counts: ConversationStatusCounts; items: ConversationListResponse['items']; hasMore: boolean;
-  loading: boolean; loadingMore: boolean; error: string; announcement: string;
+  loading: boolean; loadingMore: boolean; moreFailed: boolean; rebuilding: boolean; error: string; announcement: string;
   pendingIds: Set<string>; recoveryIds: Set<string>;
   confirmStatus(id: string, status: ConfirmedStatus): void;
   confirmedStatus(id: string, initial: ConfirmedStatus): ConfirmedStatus;
@@ -29,8 +29,11 @@ export function useConversationTriage(): Triage {
 }
 const unique = (items: ConversationListResponse['items']) => [...new Map(items.map(item => [item.id, item])).values()];
 
-async function fetchWindow(status: Status, desiredSize: number): Promise<Page> {
+async function fetchWindow(status: Status, desiredSize: number, cached?: Page): Promise<Page> {
   const first = await refreshConversationList({ status });
+  // Reuse the tail between full checks only if the top page is identical.
+  if (cached && first.nextCursor && first.items.length < cached.items.length &&
+    unchangedSnapshot(first.items, cached.items.slice(0, first.items.length))) return cached;
   let items = first.items; let cursor = first.nextCursor;
   const seen = new Set<string>();
   while (cursor && items.length < desiredSize && !seen.has(cursor)) {
@@ -58,7 +61,9 @@ export function ConversationTriageProvider({ initialPage, initialCounts, childre
   const recoveryRef = useRef(new Set<string>());
   const [recoveryIds, setRecoveryIds] = useState(new Set<string>());
   const [counts, setCounts] = useState(initialCounts);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const appending = useRef(new Set<Status>());
+  const [more, setMore] = useState<Partial<Record<Status, 'pending' | 'failed' | 'idle'>>>({});
+  const [isRebuilding, setRebuilding] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [mutationError, setMutationError] = useState('');
   const [announcement, setAnnouncement] = useState('');
@@ -68,17 +73,17 @@ export function ConversationTriageProvider({ initialPage, initialCounts, childre
   const countRequest = useRef(0);
   const rebuilding = useRef(false);
   const pendingRequests = useRef(new Set<Promise<unknown>>());
-  const refreshPage = useCallback(async (target: Status) => {
-    if (rebuilding.current || inFlight.current.has(target)) return;
+  const refreshPage = useCallback(async (target: Status, checkTail = true) => {
+    if (rebuilding.current || inFlight.current.has(target) || appending.current.has(target)) return;
     inFlight.current.add(target); const started = generation.current;
     try {
-      // Revalidate the entire loaded window: cached tail membership can change externally.
-      const desiredSize = pagesRef.current[target]?.items.length ?? 0;
-      const request = fetchWindow(target, desiredSize);
+      const cached = pagesRef.current[target];
+      const request = fetchWindow(target, cached?.items.length ?? 0, checkTail ? undefined : cached);
       pendingRequests.current.add(request);
       const page = await request.finally(() => pendingRequests.current.delete(request));
-      if (started !== generation.current) return;
-      setPages(previous => unchangedSnapshot(previous[target], page) ? previous : { ...previous, [target]: page });
+      if (started !== generation.current || appending.current.has(target)) return;
+      setPages(previous => previous[target] !== cached || unchangedSnapshot(cached, page)
+        ? previous : { ...previous, [target]: page });
       setLoadError('');
     } catch { setLoadError(t('conversations.triage.loadError')); }
     finally { inFlight.current.delete(target); }
@@ -93,6 +98,7 @@ export function ConversationTriageProvider({ initialPage, initialCounts, childre
     const recoveringIds = [...recoveryRef.current];
     // A mutation must not be overwritten by a first-page request already in flight.
     rebuilding.current = true;
+    setRebuilding(true);
     const refreshGeneration = ++generation.current;
     await Promise.allSettled([...pendingRequests.current]);
     try {
@@ -116,28 +122,42 @@ export function ConversationTriageProvider({ initialPage, initialCounts, childre
       setLoadError('');
       router.refresh();
     } catch (cause) { setLoadError(t('conversations.triage.loadError')); throw cause; }
-    finally { if (refreshGeneration === generation.current) rebuilding.current = false; }
+    finally { if (refreshGeneration === generation.current) { rebuilding.current = false; setRebuilding(false); } }
   }, [confirmStatus, refreshCounts, router, status, t]);
   useEffect(() => {
     if (!pagesRef.current[status] || previousStatus.current !== status) void refreshPage(status);
     previousStatus.current = status;
-    const stopList = watchInbox(3000, () => void refreshPage(status));
+    let ticks = 0;
+    const stopList = watchInbox(3000, () => void refreshPage(status, ++ticks % 5 === 0));
     const stopCounts = watchInbox(15000, () => void refreshCounts().catch(() => {}));
     return () => { stopList(); stopCounts(); };
   }, [status, refreshPage, refreshCounts]);
-  async function loadMore() {
+  const loadMore = useCallback(async () => {
     const page = pagesRef.current[status];
-    if (!page?.nextCursor || rebuilding.current || inFlight.current.has(status)) return;
-    inFlight.current.add(status); setLoadingMore(true); const started = generation.current;
+    if (!page?.nextCursor || rebuilding.current || appending.current.has(status)) return;
+    appending.current.add(status);
+    setMore(previous => ({ ...previous, [status]: 'pending' }));
+    const started = generation.current;
+    let failed = false;
     try {
       const request = refreshConversationList({ status, cursor: page.nextCursor });
       pendingRequests.current.add(request);
       const response = await request.finally(() => pendingRequests.current.delete(request));
-      if (started === generation.current) setPages(previous => ({ ...previous, [status]: { ...page, items: unique([...page.items, ...response.items]), nextCursor: response.nextCursor } }));
-      setLoadError('');
-    } catch { setLoadError(t('conversations.triage.loadError')); }
-    finally { inFlight.current.delete(status); setLoadingMore(false); }
-  }
+      if (started !== generation.current) return;
+      if (response.nextCursor === page.nextCursor) throw new Error('Repeated conversation cursor');
+      setPages(previous => {
+        const current = previous[status];
+        if (!current || current.nextCursor !== page.nextCursor) return previous;
+        return { ...previous, [status]: {
+          items: unique([...current.items, ...response.items]), nextCursor: response.nextCursor,
+        } };
+      });
+    } catch { failed = started === generation.current; }
+    finally {
+      appending.current.delete(status);
+      setMore(previous => ({ ...previous, [status]: failed ? 'failed' : 'idle' }));
+    }
+  }, [status]);
   async function moveConversation(input: { id: string; status: Status; expectedVersion: number }) {
     if (pendingRef.current.has(input.id) || recoveryRef.current.has(input.id)) return;
     pendingRef.current.add(input.id); setPendingIds(new Set(pendingRef.current));
@@ -160,14 +180,22 @@ export function ConversationTriageProvider({ initialPage, initialCounts, childre
       throw cause;
     } finally { pendingRef.current.delete(input.id); setPendingIds(new Set(pendingRef.current)); }
   }
+  // Index once per list update instead of scanning every page for every menu.
+  const byId = useMemo(() => {
+    const index = new Map<string, ConfirmedStatus>();
+    for (const page of Object.values(pages)) for (const item of page.items) {
+      if ((index.get(item.id)?.statusVersion ?? -1) < item.statusVersion) index.set(item.id, item);
+    }
+    return index;
+  }, [pages]);
   function confirmedStatus(id: string, initial: ConfirmedStatus): ConfirmedStatus {
     // Server detail props and cached pages can advance independently. Never regress a version.
-    const candidates = [initial, confirmed[id], ...Object.values(pages).flatMap(page => page.items.filter(item => item.id === id))];
+    const candidates = [initial, confirmed[id], byId.get(id)];
     return candidates.reduce<ConfirmedStatus>((latest, item) => item && item.statusVersion > latest.statusVersion ? item : latest, initial);
   }
   function selectStatus(next: Status) {
     const query = new URLSearchParams(params.toString()); query.set('status', next.toLowerCase());
     router.replace(`${pathname}?${query.toString()}`, { scroll: false });
   }
-  return <Context.Provider value={{ pendingIds, recoveryIds, confirmStatus, confirmedStatus, status, counts, items: pages[status]?.items ?? [], hasMore: Boolean(pages[status]?.nextCursor), loading: !pages[status], loadingMore, error, announcement, selectStatus, loadMore, refresh, moveConversation }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ pendingIds, recoveryIds, confirmStatus, confirmedStatus, status, counts, items: pages[status]?.items ?? [], hasMore: Boolean(pages[status]?.nextCursor), loading: !pages[status], loadingMore: more[status] === 'pending', moreFailed: more[status] === 'failed', rebuilding: isRebuilding, error, announcement, selectStatus, loadMore, refresh, moveConversation }}>{children}</Context.Provider>;
 }

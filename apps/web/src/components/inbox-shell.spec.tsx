@@ -85,6 +85,112 @@ describe('InboxShell triage', () => {
   });
 });
 
+
+describe('automatic inbox pagination', () => {
+  let intersect: () => void;
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(private callback: IntersectionObserverCallback, private options: IntersectionObserverInit) {}
+      observe(target: Element) {
+        expect(this.options.root).toBe(target.parentElement);
+        expect(this.options.rootMargin).toMatch(/0px 0px \d+px/);
+        intersect = () => this.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+      }
+      disconnect() {}
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const mount = () => render(<InboxShell initialPage={{ items: [row], nextCursor: 'next' }} initialCounts={counts}>Details</InboxShell>);
+  const older = { ...row, id: 'older', participantName: 'Старіший' };
+
+  it('loads once per boundary, retains focus, and ignores detached observers during search', async () => {
+    api.refreshConversationList.mockResolvedValueOnce({ items: [row, older], nextCursor: 'more' });
+    mount();
+    const link = screen.getByRole('link'); link.focus();
+    await act(async () => { intersect(); intersect(); });
+    expect(api.refreshConversationList).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(link).toHaveFocus();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Клієнт' } });
+    await act(async () => intersect());
+    expect(api.refreshConversationList).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Завантажити ще' })).toBeVisible();
+  });
+
+  it('suppresses queued intersections while hidden and resumes on return', async () => {
+    api.refreshConversationList.mockResolvedValue({ items: [row], nextCursor: 'next' });
+    mount();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      fireEvent(document, new Event('visibilitychange'));
+      await act(async () => intersect());
+      expect(api.refreshConversationList).not.toHaveBeenCalled();
+      visibility.mockReturnValue('visible');
+      await act(async () => fireEvent(document, new Event('visibilitychange')));
+      api.refreshConversationList.mockResolvedValueOnce({ items: [older], nextCursor: null });
+      await act(async () => intersect());
+      expect(screen.getAllByRole('link')).toHaveLength(2);
+    } finally { visibility.mockRestore(); }
+  });
+
+  it('isolates the loading state and late errors of a previous tab', async () => {
+    let reject!: (error: Error) => void;
+    api.refreshConversationList.mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }))
+      .mockResolvedValueOnce({ items: [{ ...older, workflowStatus: 'CLOSED' }], nextCursor: 'closed-next' });
+    const view = mount();
+    act(() => intersect());
+    navigation.query = 'status=closed';
+    await act(async () => view.rerender(<InboxShell initialPage={{ items: [row], nextCursor: 'next' }} initialCounts={counts}>Details</InboxShell>));
+    expect(screen.getByRole('button', { name: 'Завантажити ще' })).toBeEnabled();
+    await act(async () => reject(new Error('offline')));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('link', { name: /Старіший/ })).toBeVisible();
+    await act(async () => intersect());
+    expect(api.refreshConversationList).toHaveBeenLastCalledWith({ status: 'CLOSED', cursor: 'closed-next' });
+  });
+
+  it('lets a scroll overtake a pending poll without a stale overwrite', async () => {
+    vi.useFakeTimers();
+    let resolvePoll!: (value: unknown) => void;
+    api.refreshConversationList.mockReturnValueOnce(new Promise(resolve => { resolvePoll = resolve; }))
+      .mockResolvedValueOnce({ items: [older], nextCursor: null });
+    mount();
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    await act(async () => intersect());
+    expect(api.refreshConversationList).toHaveBeenLastCalledWith({ status: 'ACTIVE', cursor: 'next' });
+    await act(async () => resolvePoll({ items: [row], nextCursor: 'next' }));
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+  });
+
+  it('pauses after a failed page until manual retry, even after a successful poll', async () => {
+    vi.useFakeTimers();
+    api.refreshConversationList.mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ items: [row], nextCursor: 'next' })
+      .mockResolvedValueOnce({ items: [older], nextCursor: null });
+    mount();
+    await act(async () => intersect());
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    await act(async () => intersect());
+    expect(api.refreshConversationList).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('alert')).toBeVisible();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Повторити' })));
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('checks only an unchanged head on short polls and reconciles older rows every fifth tick', async () => {
+    vi.useFakeTimers();
+    api.refreshConversationList.mockImplementation(async ({ cursor }) => cursor
+      ? { items: [older], nextCursor: null } : { items: [row], nextCursor: 'next' });
+    mount();
+    await act(async () => intersect());
+    await act(async () => vi.advanceTimersByTimeAsync(12000));
+    expect(api.refreshConversationList).toHaveBeenCalledTimes(5);
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(api.refreshConversationList).toHaveBeenCalledTimes(7);
+  });
+});
+
 function MoveProbe() {
   const { moveConversation } = useConversationTriage();
   return <button onClick={() => void moveConversation({ id: row.id, status: 'CLOSED', expectedVersion: 0 }).catch(() => {})}>Move fixture</button>;
