@@ -85,6 +85,12 @@ Start with the repository contract. Load one relevant design skill at a time, pl
 
 Skills installed in one developer's environment are optional aids, not repository dependencies. If absent, follow this document and the affected feature's acceptance record. Do not install a new design stack just to perform a review. Never remove a product color or component solely because a generic skill calls it an AI design pattern.
 
+## Automatic table paging
+
+Orders and Catalogue start at the URL page and retain numbered jumps, filters, sorting and page size. The summary shows the range from the starting page through the last loaded page. An appended order links back to its own page. Desktop observes the final row inside the scroll region. The responsive card view observes its final card against the viewport. Both start fetching within 960 CSS px of the end, with a single active request per list. No fetching while hidden. A failed page preserves the visible rows and offers an explicit retry. Use numbered controls if IntersectionObserver is unavailable.
+
+The shared hook is `apps/web/src/components/use-table-pages.ts`. A new server result or applied query discards previous pages and cancels stale requests. Use stable IDs to suppress overlapping results. The existing API uses offset pagination, so concurrent insertions or deletions can shift page boundaries. A refresh obtains a fresh result. Catalogue reads the existing authenticated endpoint. Orders uses `app/(workspace)/orders/rows/route.ts` to apply the same private, uncached list projection as the initial server render. Keep detail-only data out of the table response. Tests live in `use-table-pages.spec.tsx`, `orders/rows/route.spec.ts` and both table specs.
+
 ## Modern web platform guidance
 
 For a web UI change, use [GoogleChrome Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) as a focused reference for browser-native layout, forms, accessibility and performance. Search for the affected interaction, retrieve the relevant guide, and check its browser support and fallback advice before coding. The repository's design, validation, privacy and browser acceptance contracts still determine the final implementation. Do not enable Origin Trial or volatile feature guidance for production work without a specific compatibility review.

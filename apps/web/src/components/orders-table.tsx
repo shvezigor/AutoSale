@@ -7,9 +7,10 @@ import type { ShipmentStatus } from '../../../../packages/contracts/src/delivery
 import type { OrderPaymentStatus } from '../../../../packages/contracts/src/payments';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, MouseEvent, useLayoutEffect, useRef, useState } from 'react';
+import { FormEvent, memo, useCallback, MouseEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import { ListSearchSubmit } from './list-search-submit';
+import { useTablePages } from './use-table-pages';
 import { TablePagination } from './table-pagination';
 import { MobileSortControl, SortableHeader, type SortDirection } from './table-sort-control';
 import { useI18n } from '../i18n/i18n-provider';
@@ -18,11 +19,17 @@ import type { Translator } from '../i18n/translator';
 type OrderSort = 'product' | 'customer' | 'status' | 'procurement' | 'confidence' | 'date';
 type OrdersTableProps = { orders: OrderListItem[]; page: number; pageSize: number; total: number; search?: string; status?: OrderStatus; procurementStatus?: ProcurementSummary; shipmentStatus?: ShipmentStatus; paymentStatus?: OrderPaymentStatus; sort?: OrderSort; direction?: SortDirection };
 
+const orderKey = (order: OrderListItem) => order.id;
+
 export function OrdersTable({ orders, page, pageSize, total, search = '', status, procurementStatus, shipmentStatus, paymentStatus, sort = 'date', direction = 'desc' }: OrdersTableProps) {
   const { t } = useI18n();
   const router = useRouter();
   const searchInput = useRef<HTMLInputElement>(null);
-  const records = useRef<HTMLDivElement>(null);
+  const openOrder = useCallback((href: string) => router.push(href), [router]);
+  const pageUrl = (target: number) => ordersUrl(search, status ?? '', procurementStatus ?? '', shipmentStatus ?? '', paymentStatus ?? '', target, pageSize, sort, direction);
+  const { records, cards, rows, pagination } = useTablePages({
+    endpoint: '/orders/rows', initial: orders, page, pageSize, total, sort, direction, keyOf: orderKey, url: pageUrl(page),
+  });
   useLayoutEffect(() => {
     if (records.current) records.current.scrollTop = 0;
   }, [page, pageSize, search, status, procurementStatus, shipmentStatus, paymentStatus, sort, direction]);
@@ -46,7 +53,7 @@ export function OrdersTable({ orders, page, pageSize, total, search = '', status
   const changeStatus = (value: OrderStatus | '') => { setSelectedStatus(value); navigate(1, pageSize, value); };
   const changeProcurement = (value: ProcurementSummary | '') => { setSelectedProcurement(value); navigate(1, pageSize, selectedStatus, value); };
   const changeSort = (nextSort: OrderSort) => navigate(1, pageSize, selectedStatus, selectedProcurement, selectedShipment, selectedPayment, nextSort, nextSort === sort ? (direction === 'asc' ? 'desc' : 'asc') : naturalDirection(nextSort));
-  const returnTo = ordersUrl(search, status ?? '', procurementStatus ?? '', shipmentStatus ?? '', paymentStatus ?? '', page, pageSize, sort, direction);
+  const returnTo = (index: number) => pageUrl(page + Math.floor(index / pageSize));
   const statuses: Array<{ value: OrderStatus | ''; label: string }> = [
     { value: '', label: t('orders.allStatuses') }, { value: 'NEEDS_REVIEW', label: t('orders.needsReview') }, { value: 'AUTO_APPROVED', label: t('orders.autoApproved') }, { value: 'APPROVED', label: t('orders.approved') }, { value: 'AI_PROCESSING', label: t('orders.aiProcessing') }, { value: 'AI_FAILED', label: t('orders.aiFailed') }, { value: 'CANCELLED', label: t('orders.cancelled') },
   ];
@@ -79,20 +86,20 @@ export function OrdersTable({ orders, page, pageSize, total, search = '', status
       </div>
     </div>
     <MobileSortControl ascendingLabel={t('orders.ascending')} descendingLabel={t('orders.descending')} direction={direction} label={t('orders.sortBy')} onDirectionChange={() => changeSort(sort)} onSortChange={changeSort} options={[{ value: 'product', label: t('orders.product') }, { value: 'customer', label: t('orders.customer') }, { value: 'status', label: t('orders.status') }, { value: 'procurement', label: t('orders.procurement') }, { value: 'confidence', label: t('orders.confidence') }, { value: 'date', label: t('orders.date') }]} value={sort} />
-    {orders.length === 0 ? <p className="orders-empty" role="status">{search || status || procurementStatus || shipmentStatus || paymentStatus ? t('orders.noResults') : t('orders.empty')}</p> : <>
-      <div ref={records} className="orders-table-wrap" role="region" aria-label={t('orders.table')} tabIndex={0}><table aria-label={t('orders.table')} className="orders-table"><thead><tr><th className="table-row-index" scope="col">{t('orders.number')}</th><th scope="col">{t('orders.orderNumber')}</th><SortableHeader active={sort === 'product'} direction={direction} label={t('orders.product')} onClick={() => changeSort('product')} /><SortableHeader active={sort === 'customer'} direction={direction} label={t('orders.customer')} onClick={() => changeSort('customer')} /><th scope="col">{t('orders.delivery')}<span className="sr-only"> / {t('orders.shipment')}</span></th><SortableHeader active={sort === 'status'} direction={direction} label={t('orders.status')} onClick={() => changeSort('status')} /><th scope="col">{t('orders.payment')}</th><SortableHeader active={sort === 'procurement'} direction={direction} label={t('orders.procurement')} onClick={() => changeSort('procurement')} /><SortableHeader active={sort === 'confidence'} direction={direction} label={t('orders.confidence')} onClick={() => changeSort('confidence')} /><SortableHeader active={sort === 'date'} direction={direction} label={t('orders.date')} onClick={() => changeSort('date')} /></tr></thead><tbody>{orders.map((order, index) => <OrderRow href={orderDetailUrl(order.id, returnTo)} key={order.id} order={order} onOpen={(href) => router.push(href)} rowNumber={rowNumber(page, pageSize, index)} />)}</tbody></table></div>
-      <div className="orders-cards">{orders.map((order, index) => <OrderCard href={orderDetailUrl(order.id, returnTo)} key={order.id} order={order} rowNumber={rowNumber(page, pageSize, index)} />)}</div>
+    {rows.length === 0 ? <p className="orders-empty" role="status">{search || status || procurementStatus || shipmentStatus || paymentStatus ? t('orders.noResults') : t('orders.empty')}</p> : <>
+      <div ref={records} className="orders-table-wrap" role="region" aria-label={t('orders.table')} tabIndex={0}><table aria-label={t('orders.table')} className="orders-table"><thead><tr><th className="table-row-index" scope="col">{t('orders.number')}</th><th scope="col">{t('orders.orderNumber')}</th><SortableHeader active={sort === 'product'} direction={direction} label={t('orders.product')} onClick={() => changeSort('product')} /><SortableHeader active={sort === 'customer'} direction={direction} label={t('orders.customer')} onClick={() => changeSort('customer')} /><th scope="col">{t('orders.delivery')}<span className="sr-only"> / {t('orders.shipment')}</span></th><SortableHeader active={sort === 'status'} direction={direction} label={t('orders.status')} onClick={() => changeSort('status')} /><th scope="col">{t('orders.payment')}</th><SortableHeader active={sort === 'procurement'} direction={direction} label={t('orders.procurement')} onClick={() => changeSort('procurement')} /><SortableHeader active={sort === 'confidence'} direction={direction} label={t('orders.confidence')} onClick={() => changeSort('confidence')} /><SortableHeader active={sort === 'date'} direction={direction} label={t('orders.date')} onClick={() => changeSort('date')} /></tr></thead><tbody>{rows.map((order, index) => <OrderRow href={orderDetailUrl(order.id, returnTo(index))} key={order.id} order={order} onOpen={openOrder} rowNumber={rowNumber(page, pageSize, index)} />)}</tbody></table></div>
+      <div ref={cards} className="orders-cards">{rows.map((order, index) => <OrderCard href={orderDetailUrl(order.id, returnTo(index))} key={order.id} order={order} rowNumber={rowNumber(page, pageSize, index)} />)}</div>
     </>}
-    {total > 0 && <TablePagination ariaLabel={t('orders.pages')} onPageChange={(nextPage) => navigate(nextPage)} onPageSizeChange={(nextPageSize) => navigate(1, nextPageSize)} page={page} pageSize={pageSize} total={total} />}
+    {total > 0 && <TablePagination ariaLabel={t('orders.pages')} onPageChange={(nextPage) => navigate(nextPage)} onPageSizeChange={(nextPageSize) => navigate(1, nextPageSize)} page={page} pageSize={pageSize} {...pagination} />}
   </>;
 }
 
-function OrderRow({ order, href, onOpen, rowNumber }: { order: OrderListItem; href: string; onOpen: (href: string) => void; rowNumber: number }) {
+const OrderRow = memo(function OrderRow({ order, href, onOpen, rowNumber }: { order: OrderListItem; href: string; onOpen: (href: string) => void; rowNumber: number }) {
   const { t, formatDate, formatNumber } = useI18n();
   return <tr className="orders-table-row" onClick={() => onOpen(href)}><td className="table-row-index">{formatNumber(rowNumber)}</td><td className="order-public-number"><Link aria-label={`${order.publicNumber} · ${viewLabel(order, t)}`} className="order-number-link" href={href} onClick={(event: MouseEvent<HTMLAnchorElement>) => event.stopPropagation()} prefetch={false}>{order.publicNumber}</Link></td><td><strong>{productLabel(order, t)}</strong><small>{productMeta(order, t, formatNumber)}</small></td><td><strong>{customerLabel(order, t)}</strong><small>{contactLabel(order, t)}</small></td><td><span className="order-delivery">{deliveryLabel(order, t)}</span><small className="order-shipment"><span className="sr-only">{t('orders.shipment')} </span>{shipmentLabel(order, t)}</small></td><td><OrderStatusBadge status={order.status} /></td><td><PaymentStatusBadge summary={order.paymentSummary} /></td><td><ProcurementBadge status={order.procurementSummary} /></td><td className="order-confidence">{confidenceLabel(order, formatNumber)}</td><td className="orders-date-column"><time dateTime={order.createdAt}>{dateLabel(order.createdAt, formatDate)}</time></td></tr>;
-}
+});
 
-function OrderCard({ order, href, rowNumber }: { order: OrderListItem; href: string; rowNumber: number }) {
+const OrderCard = memo(function OrderCard({ order, href, rowNumber }: { order: OrderListItem; href: string; rowNumber: number }) {
   const { t, formatDate, formatNumber } = useI18n();
   return (
     <Link aria-label={viewLabel(order, t)} className="orders-card" href={href} prefetch={false}>
@@ -116,7 +123,7 @@ function OrderCard({ order, href, rowNumber }: { order: OrderListItem; href: str
       </div>
     </Link>
   );
-}
+});
 
 function OrderStatusBadge({ status }: { status: OrderStatus }) { const { t } = useI18n(); return <span className={`order-table-status status-${status.toLowerCase()}`}>{statusLabel(status, t)}</span>; }
 function ProcurementBadge({ status }: { status: ProcurementSummary }) { const { t } = useI18n(); return <span className={`procurement-badge procurement-${status.toLowerCase()}`}>{procurementLabel(status, t)}</span>; }

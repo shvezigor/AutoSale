@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 
@@ -42,6 +42,29 @@ const order: ManagerOrder = {
 afterEach(() => { cleanup(); push.mockReset(); replace.mockReset(); });
 
 describe('OrdersTable', () => {
+  it('links an appended order back to its own filtered page in both layouts', async () => {
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(private callback: IntersectionObserverCallback) {}
+      observe(target: Element) {
+        callbacks.push(() => this.callback([{ target, isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver));
+      }
+      disconnect() {}
+    });
+    const more = { ...toOrderListItem(order), id: 'extra', publicNumber: 'TEST-11' };
+    const request = vi.fn().mockResolvedValue(Response.json({ items: [more], page: 2, pageSize: 10, total: 11 }));
+    vi.stubGlobal('fetch', request);
+    try {
+      const initial = Array.from({ length: 10 }, (_, i) => ({ ...toOrderListItem(order), id: 'test-' + i }));
+      render(<OrdersTable orders={initial} page={1} pageSize={10} total={11} search="TEST" sort="customer" direction="asc" />);
+      await act(async () => callbacks.forEach(callback => callback()));
+      expect(request).toHaveBeenCalledTimes(1);
+      const links = screen.getAllByRole('link').filter(link => link.getAttribute('href')?.startsWith('/orders/extra?'));
+      expect(links).toHaveLength(2);
+      for (const link of links) expect(decodeURIComponent(link.getAttribute('href')!)).toBe('/orders/extra?returnTo=/orders?search=TEST&sort=customer&page=2&pageSize=10');
+      expect(screen.getByRole('status')).toHaveTextContent('1–11 із 11');
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('starts at the first record when the results page changes', () => {
     const { rerender } = render(<OrdersTable orders={[order]} page={1} pageSize={25} total={50} />);
     const region = screen.getByRole('region');

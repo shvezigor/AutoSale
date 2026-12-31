@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { FormEvent, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { useActivity } from './activity-provider';
@@ -10,6 +10,7 @@ import { CatalogueIdentity } from './catalogue-gallery';
 import { ProductEditor, type EditableProduct } from './product-editor';
 import { ListSearchSubmit } from './list-search-submit';
 import { LoadingButton } from './loading-button';
+import { useTablePages } from './use-table-pages';
 import { TablePagination } from './table-pagination';
 import { MobileSortControl, SortableHeader, type SortDirection } from './table-sort-control';
 import { useToast } from './toast-provider';
@@ -20,10 +21,14 @@ type CatalogueSession = { membershipRole: 'OWNER' | 'MANAGER' | null };
 type CatalogueSort = 'sku' | 'name' | 'price' | 'stock' | 'status';
 type CatalogueTableProps = { session: CatalogueSession; products: EditableProduct[]; page: number; pageSize: number; total: number; search?: string; sort?: CatalogueSort; direction?: SortDirection };
 
+const productKey = (product: EditableProduct) => product.id ?? product.sku;
+
 export function CatalogueTable({ session, products, page, pageSize, total, search = '', sort = 'name', direction = 'asc' }: CatalogueTableProps) {
   const router = useRouter();
   const searchInput = useRef<HTMLInputElement>(null);
-  const records = useRef<HTMLDivElement>(null);
+  const { records, cards, rows, pagination } = useTablePages({
+    endpoint: '/api/catalogue', initial: products, page, pageSize, total, sort, direction, keyOf: productKey, url: catalogueUrl(search, page, pageSize, sort, direction),
+  });
   useLayoutEffect(() => {
     if (records.current) records.current.scrollTop = 0;
   }, [page, pageSize, search, sort, direction]);
@@ -47,10 +52,10 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
       document.removeEventListener('focusin', closeOutside);
     };
   }, [isOwner]);
-  function openEditor(item: EditableProduct | 'new', trigger: HTMLButtonElement) {
+  const openEditor = useCallback((item: EditableProduct | 'new', trigger: HTMLButtonElement) => {
     trigger.focus({ preventScroll: true });
     setEditing(item);
-  }
+  }, []);
   function closeEditor() { setEditing(null); }
 
   const [clearing, setClearing] = useState(false);
@@ -113,20 +118,20 @@ export function CatalogueTable({ session, products, page, pageSize, total, searc
     {editing === 'new' && isOwner && <ProductEditor onClose={closeEditor} />}
     {editing !== null && editing !== 'new' && isOwner && <ProductEditor onClose={closeEditor} product={editing} />}
     <MobileSortControl ascendingLabel={t('catalogue.ascending')} descendingLabel={t('catalogue.descending')} direction={direction} label={t('catalogue.sortBy')} onDirectionChange={() => changeSort(sort)} onSortChange={changeSort} options={[{ value: 'sku', label: t('catalogue.sku') }, { value: 'name', label: t('catalogue.name') }, { value: 'price', label: t('catalogue.price') }, { value: 'stock', label: t('catalogue.stock') }, { value: 'status', label: t('catalogue.status') }]} value={sort} />
-    {products.length === 0 ? <p className="catalogue-empty" role="status">{search ? t('catalogue.noResults') : t('catalogue.empty')}</p> : <>
-      <div ref={records} className="catalogue-table-wrap" role="region" aria-label={t('catalogue.tableCaption')} tabIndex={0}><table className="catalogue-table"><caption className="sr-only">{t('catalogue.tableCaption')}</caption><thead><tr><th className="table-row-index" scope="col">{t('catalogue.number')}</th><SortableHeader active={sort === 'sku'} direction={direction} label={t('catalogue.sku')} onClick={() => changeSort('sku')} /><SortableHeader active={sort === 'name'} direction={direction} label={t('catalogue.name')} onClick={() => changeSort('name')} /><SortableHeader active={sort === 'price'} direction={direction} label={t('catalogue.price')} onClick={() => changeSort('price')} /><SortableHeader active={sort === 'stock'} direction={direction} label={t('catalogue.stock')} onClick={() => changeSort('stock')} /><SortableHeader active={sort === 'status'} direction={direction} label={t('catalogue.status')} onClick={() => changeSort('status')} />{isOwner && <th scope="col"><span className="sr-only">{t('catalogue.actions')}</span></th>}</tr></thead><tbody>{products.map((product, index) => <CatalogueRow isOwner={isOwner} key={product.id ?? product.sku} onEdit={trigger => openEditor(product, trigger)} product={product} rowNumber={rowNumber(page, pageSize, index)} />)}</tbody></table></div>
-      <div className="catalogue-cards">{products.map((product, index) => <CatalogueCard isOwner={isOwner} key={product.id ?? product.sku} onEdit={trigger => openEditor(product, trigger)} product={product} rowNumber={rowNumber(page, pageSize, index)} />)}</div>
+    {rows.length === 0 ? <p className="catalogue-empty" role="status">{search ? t('catalogue.noResults') : t('catalogue.empty')}</p> : <>
+      <div ref={records} className="catalogue-table-wrap" role="region" aria-label={t('catalogue.tableCaption')} tabIndex={0}><table className="catalogue-table"><caption className="sr-only">{t('catalogue.tableCaption')}</caption><thead><tr><th className="table-row-index" scope="col">{t('catalogue.number')}</th><SortableHeader active={sort === 'sku'} direction={direction} label={t('catalogue.sku')} onClick={() => changeSort('sku')} /><SortableHeader active={sort === 'name'} direction={direction} label={t('catalogue.name')} onClick={() => changeSort('name')} /><SortableHeader active={sort === 'price'} direction={direction} label={t('catalogue.price')} onClick={() => changeSort('price')} /><SortableHeader active={sort === 'stock'} direction={direction} label={t('catalogue.stock')} onClick={() => changeSort('stock')} /><SortableHeader active={sort === 'status'} direction={direction} label={t('catalogue.status')} onClick={() => changeSort('status')} />{isOwner && <th scope="col"><span className="sr-only">{t('catalogue.actions')}</span></th>}</tr></thead><tbody>{rows.map((product, index) => <CatalogueRow isOwner={isOwner} key={product.id ?? product.sku} onEdit={openEditor} product={product} rowNumber={rowNumber(page, pageSize, index)} />)}</tbody></table></div>
+      <div ref={cards} className="catalogue-cards">{rows.map((product, index) => <CatalogueCard isOwner={isOwner} key={product.id ?? product.sku} onEdit={openEditor} product={product} rowNumber={rowNumber(page, pageSize, index)} />)}</div>
     </>}
-    {total > 0 && <TablePagination ariaLabel={t('catalogue.pages')} onPageChange={changePage} onPageSizeChange={changePageSize} page={page} pageSize={pageSize} total={total} />}
+    {total > 0 && <TablePagination ariaLabel={t('catalogue.pages')} onPageChange={changePage} onPageSizeChange={changePageSize} page={page} pageSize={pageSize} {...pagination} />}
   </>;
 }
 
-function CatalogueRow({ product, isOwner, onEdit, rowNumber }: { product: EditableProduct; isOwner: boolean; onEdit: (trigger: HTMLButtonElement) => void; rowNumber: number }) {
+const CatalogueRow = memo(function CatalogueRow({ product, isOwner, onEdit, rowNumber }: { product: EditableProduct; isOwner: boolean; onEdit: (item: EditableProduct, trigger: HTMLButtonElement) => void; rowNumber: number }) {
   const { t, formatNumber } = useI18n();
-  return <tr><td className="table-row-index">{formatNumber(rowNumber)}</td><td>{product.sku}</td><td><CatalogueIdentity product={product} showAliases /></td><td><PriceLabel product={product} /></td><td>{product.stockQuantity === null || product.stockQuantity === undefined ? '—' : formatNumber(product.stockQuantity)}</td><td><Status active={product.active ?? true} /></td>{isOwner && <td><button className="text-button" aria-haspopup="dialog" onClick={event => onEdit(event.currentTarget)} type="button">{t('catalogue.edit')}</button></td>}</tr>;
-}
+  return <tr><td className="table-row-index">{formatNumber(rowNumber)}</td><td>{product.sku}</td><td><CatalogueIdentity product={product} showAliases /></td><td><PriceLabel product={product} /></td><td>{product.stockQuantity === null || product.stockQuantity === undefined ? '—' : formatNumber(product.stockQuantity)}</td><td><Status active={product.active ?? true} /></td>{isOwner && <td><button className="text-button" aria-haspopup="dialog" onClick={event => onEdit(product, event.currentTarget)} type="button">{t('catalogue.edit')}</button></td>}</tr>;
+});
 
-function CatalogueCard({ product, isOwner, onEdit, rowNumber }: { product: EditableProduct; isOwner: boolean; onEdit: (trigger: HTMLButtonElement) => void; rowNumber: number }) {
+const CatalogueCard = memo(function CatalogueCard({ product, isOwner, onEdit, rowNumber }: { product: EditableProduct; isOwner: boolean; onEdit: (item: EditableProduct, trigger: HTMLButtonElement) => void; rowNumber: number }) {
   const { t, formatNumber } = useI18n();
   return (
     <article className="catalogue-card">
@@ -140,11 +145,11 @@ function CatalogueCard({ product, isOwner, onEdit, rowNumber }: { product: Edita
           <div><dt>{t('catalogue.price')}</dt><dd><PriceLabel product={product} /></dd></div>
           <div><dt>{t('catalogue.stock')}</dt><dd>{product.stockQuantity == null ? '—' : formatNumber(product.stockQuantity)}</dd></div>
         </dl>
-        {isOwner && <button className="text-button" aria-haspopup="dialog" onClick={event => onEdit(event.currentTarget)} type="button">{t('catalogue.edit')}</button>}
+        {isOwner && <button className="text-button" aria-haspopup="dialog" onClick={event => onEdit(product, event.currentTarget)} type="button">{t('catalogue.edit')}</button>}
       </div>
     </article>
   );
-}
+});
 
 function Status({ active }: { active: boolean }) { const { t } = useI18n(); return <span className={`catalogue-status${active ? ' is-active' : ''}`}>{active ? t('catalogue.active') : t('catalogue.inactive')}</span>; }
 function PriceLabel({ product }: { product: EditableProduct }) { const { formatNumber } = useI18n(); return product.price === null || product.price === undefined ? '—' : <>{formatNumber(product.price, { maximumFractionDigits: 2 })}{product.currency ? ` ${product.currency}` : ''}</>; }
