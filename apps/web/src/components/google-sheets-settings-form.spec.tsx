@@ -77,7 +77,12 @@ describe('GoogleSheetsSettingsForm', () => {
     expect(second).toHaveFocus();
     expect(second).toHaveAttribute('aria-invalid', 'true');
     expect(mock).toHaveBeenCalledTimes(3);
+    const first = screen.getByRole('combobox', { name: /Телефон/ });
+    fireEvent.change(first, { target: { value: 'payment_method' } });
+    expect(second).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.change(second, { target: { value: '' } });
+    fireEvent.change(first, { target: { value: 'customer_phone' } });
     fireEvent.click(submit);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(mock.mock.calls.at(-1)![0]).toBe('/api/settings/google-sheets/confirm');

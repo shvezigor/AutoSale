@@ -219,7 +219,15 @@ export function GoogleSheetsSettingsForm({ initial, googleConnected = true, auto
                     fields[i] = (event.target.value || null) as OrderField | null;
                     if (fields.includes('order_id')) setAddKey(false);
                     setReview({ ...review, fields });
-                    setIssues(clearFieldError(issues, name)); setError('');
+                    // Editing the first of two identical mappings also resolves the later field's error.
+                    let nextIssues = clearFieldError(issues, name);
+                    fields.forEach((value, index) => {
+                      const key = 'column' + index;
+                      if (nextIssues[key] === t('orderExport.duplicate') && (!value || fields.indexOf(value) === index)) {
+                        nextIssues = clearFieldError(nextIssues, key);
+                      }
+                    });
+                    setIssues(nextIssues); setError('');
                   }}>
                   <option value="">{t('orderExport.skip')}</option>
                   {orderFields.map(key => <option key={key} value={key}>{fieldLabel(key)}</option>)}
