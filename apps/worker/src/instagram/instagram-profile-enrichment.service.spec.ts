@@ -39,6 +39,7 @@ describe('InstagramProfileEnrichmentService', () => {
       '20260902130000_instagram_avatar_cleanup',
       '20260930124500_instagram_integration_rls',
       '20260930060000_instagram_assets_rls',
+      '20261105100000_tenant_founder_identity',
     ]) {
       await pool.query(await readFile(resolve(
         process.cwd(),

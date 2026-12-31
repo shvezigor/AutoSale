@@ -22,6 +22,7 @@ const MIGRATIONS = [
   '20260902130000_instagram_avatar_cleanup',
   '20260930124500_instagram_integration_rls',
   '20261025160000_conversation_triage',
+  '20261105100000_tenant_founder_identity',
 ] as const;
 
 describe('InstagramAvatarCleanupReconciler', () => {
