@@ -164,6 +164,13 @@ describe('ConversationsService', () => {
     await prisma.message.update({ where: { id: row.id }, data: { deliveryStatus: 'SENDING' } });
     await expect(media.instagramReply(ticket(otherTenantId))).rejects.toThrow(NotFoundException);
     await expect(media.instagramReply(ticket(tenantId))).resolves.toBeDefined();
+    // Existing photo replies may already have a second attachment from Meta's echo.
+    await prisma.attachment.create({ data: {
+      messageId: row.id, type: 'IMAGE', originalUrl: 'https://example.invalid/echo.jpg', copyStatus: 'PENDING',
+    } });
+    const history = await photoService.detail(tenantId, newestId);
+    expect(history.messages.find(m => m.id === row.id)?.attachments).toEqual(row.attachments);
+    expect((await send())[0]?.attachments).toEqual(row.attachments);
     await prisma.message.delete({ where: { id: row.id } });
     await prisma.product.delete({ where: { id: product.id } });
   });

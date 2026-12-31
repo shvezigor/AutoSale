@@ -6,7 +6,7 @@ import {
   type PrismaClient, withTenantTransaction,
 } from '@autosale/database';
 
-import { asksForConfirmedAvailability, asksForPrice, hasExactProductReference, selectCatalogueCandidates, selectRequestedModelSources } from './catalogue-candidates.js';
+import { asksForConfirmedAvailability, asksForPhoto, asksForPrice, hasExactProductReference, selectCatalogueCandidates, selectRequestedModelSources } from './catalogue-candidates.js';
 import { CatalogueRetrievalError, retrieveCatalogueCandidates } from './catalogue-retrieval.js';
 import { validateReplyDraft, type GeneratedReply } from './claim-validator.js';
 import { buildSafeReplyInput } from './input-sanitizer.js';
@@ -260,7 +260,19 @@ export class ReplyDraftProcessor {
         && sources.length > 1 && checked.reply.productIds.length === 1
         && !sources.some((source) => source.productId === checked.reply.productIds[0]
           && hasExactProductReference(source, context.safe.latestInbound, context.safe.recentContext));
-      const validated = checked.ok
+      // A photo is selected and sent separately by a manager. Never promise
+      // an attachment or answer an older availability question in its place.
+      const photoRequest = current.triggerSource === 'AUTOMATIC' && asksForPhoto(context.safe.latestInbound)
+        && !shippingNeedsCheck && !asksAboutStock && !asksForPrice(context.safe.latestInbound)
+        && sources.length === 1 && hasExactProductReference(sources[0]!, context.safe.latestInbound, []);
+      const validated = photoRequest
+        ? { ok: true as const, reply: {
+            outcome: 'CLARIFY' as const,
+            text: /[\u0400-\u04FF]/u.test(context.safe.latestInbound)
+              ? 'Які деталі показати на фото крупним планом?'
+              : 'Which details would you like to see in a close-up photo?',
+          } }
+        : checked.ok
         ? modelOffersUnconfirmedStock && current.triggerSource !== 'AUTOMATIC'
           ? { ok: false as const, code: 'UNGROUNDED_CLAIM' as const }
           : current.triggerSource === 'AUTOMATIC' && (shippingNeedsCheck || priceNeedsCheck || needsStockSafeFallback || arbitrarySingleProduct

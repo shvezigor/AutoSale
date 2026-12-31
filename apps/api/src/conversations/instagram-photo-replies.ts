@@ -97,7 +97,7 @@ export class InstagramPhotoReplies {
         const messages = photos.map(photo => {
           const row = previous.find(m => m.clientIdempotencyKey === photo.idempotencyKey);
           if (!row || row.conversationId !== conversationId || row.sentByUserId !== actor
-            || row.attachments[0]?.originalUrl !== original(photo.path)) throw new ConflictException();
+            || !row.attachments.some(item => item.originalUrl === original(photo.path))) throw new ConflictException();
           return row;
         });
         return { messages, created: false };

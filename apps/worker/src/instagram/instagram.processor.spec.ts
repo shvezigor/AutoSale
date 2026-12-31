@@ -372,6 +372,35 @@ describe('InstagramProcessor', () => {
     })).resolves.toMatchObject({ profileId: expect.any(String) });
   });
 
+  it('keeps only the local catalogue snapshot on a photo echo and its replay', async () => {
+    copy.mockReset();
+    processIfTriggered.mockReset();
+    const timestamp = new Date();
+    const participantId = 'fictional-photo-echo';
+    const mid = 'mid.catalogue.photo';
+    const conversation = await prisma.conversation.create({ data: {
+      tenantId, channel: 'INSTAGRAM', externalConversationId: participantId, participantId, lastMessageAt: timestamp,
+    } });
+    const message = await prisma.message.create({ data: {
+      tenantId, conversationId: conversation.id, channel: 'INSTAGRAM', externalMessageId: 'local:' + randomUUID(),
+      direction: 'OUTBOUND', senderId: 'page', sourceTimestamp: timestamp, clientIdempotencyKey: randomUUID(),
+      providerMessageId: mid, deliveryStatus: 'SENT',
+      attachments: { create: { type: 'IMAGE', originalUrl: 'catalogue:fictional/photo', copyStatus: 'COPIED' } },
+    } });
+    const payload = echoPayload(participantId, mid, '', timestamp);
+    Object.assign(payload.entry[0]!.messaging[0]!, {
+      message: { mid, is_echo: true, attachments: [{ type: 'image', payload: { url: 'https://example.invalid/echo.jpg' } }] },
+    });
+    const event = await prisma.webhookEvent.create({ data: { tenantId, provider: 'META', externalEventId: mid, payload } });
+    const processor = new InstagramProcessor(prisma, { copy }, { processIfTriggered });
+    await processor.process(tenantId, event.id);
+    await processor.process(tenantId, event.id);
+    expect(await prisma.attachment.count({ where: { messageId: message.id } })).toBe(1);
+    expect(copy).not.toHaveBeenCalled();
+    expect(processIfTriggered).not.toHaveBeenCalled();
+    expect(await prisma.message.findUnique({ where: { id: message.id } })).toMatchObject({ rawEventId: event.id });
+  });
+
   it('checks a reconciled outbound Meta echo for an order trigger', async () => {
     processIfTriggered.mockReset();
     const timestamp = new Date('2026-09-07T12:00:00.000Z');

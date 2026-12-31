@@ -103,6 +103,12 @@ describe('selectCatalogueCandidates', () => {
       .toEqual(['DOOR-1']);
   });
 
+  it('resets stock context for a photo request but preserves an explicit combined request', () => {
+    expect(asksForConfirmedAvailability('Покажіть фото DOOR-7', ['Що є в наявності?'])).toBe(false);
+    expect(asksForConfirmedAvailability('Please show photos of DOOR-7', ['In stock?'])).toBe(false);
+    expect(asksForConfirmedAvailability('Покажіть фото DOOR-7, чи є в наявності?', [])).toBe(true);
+  });
+
   it('does not carry an old availability request into a new explicit price question', () => {
     const latestInbound = 'Яка ціна DOOR-1?';
     const recentContext = ['Чи є DOOR-1 в наявності?'];

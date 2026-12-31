@@ -172,6 +172,16 @@ export class SocialInboundIngestionService {
           });
         }
 
+        // Each local Instagram photo is its own message. Meta echoes the same
+        // JPEG at a different URL. Keep our snapshot and only acknowledge delivery.
+        if (reconciled && normalized.channel === 'INSTAGRAM' && message.clientIdempotencyKey
+          && message.text === null && await transaction.attachment.findFirst({
+            where: { messageId: message.id, type: 'IMAGE', originalUrl: { startsWith: 'catalogue:' } },
+            select: { id: true },
+          })) {
+          return { messageId: message.id, wasCreated, catalogueEcho: true, attachments: [] };
+        }
+
         if (normalized.attachments.length > 0) {
           const existingAttachments = await transaction.attachment.findMany({
             where: {
@@ -256,7 +266,7 @@ export class SocialInboundIngestionService {
       const shouldEvaluateOrder = normalized.direction === 'INBOUND'
         ? Boolean(normalized.text?.trim())
         : persisted.wasCreated || normalized.channel === 'INSTAGRAM';
-      if (shouldEvaluateOrder) {
+      if (shouldEvaluateOrder && !persisted.catalogueEcho) {
         await withTenantTransaction(this.prisma, event.tenantId, (transaction) =>
           assertTenantAcceptingMutations(transaction, event.tenantId, 'ORDER_RECOGNITION'));
         await this.orders?.processIfTriggered(event.tenantId, persisted.messageId);

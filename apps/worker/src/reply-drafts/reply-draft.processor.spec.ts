@@ -69,6 +69,23 @@ describe('ReplyDraftProcessor', () => {
     });
   }
 
+  it('answers an explicit photo request without inheriting an older stock question', async () => {
+    const { tenantId, conversationId, anchorId, draftId, eventId } = await seed();
+    await prisma.message.create({ data: {
+      tenantId, conversationId, rawEventId: eventId, channel: 'INSTAGRAM', externalMessageId: randomUUID(), direction: 'INBOUND',
+      senderId: 'fictional-customer', text: 'Чи є у наявності?', sourceTimestamp: new Date(Date.now() - 60_000),
+    } });
+    await prisma.message.update({ where: { id: anchorId }, data: { text: 'Покажіть фото дверей DOOR-7' } });
+    await prisma.aiReplyDraft.update({ where: { id: draftId }, data: { triggerSource: 'AUTOMATIC', createdByUserId: null } });
+    const generate = vi.fn().mockRejectedValue(new ReplyModelInvalidResponseError());
+    const processor = new ReplyDraftProcessor(prisma, { generate });
+    expect(await processor.process({ tenantId, draftId })).toBe('READY');
+    const draft = await prisma.aiReplyDraft.findUniqueOrThrow({ where: { id: draftId } });
+    expect(draft.generatedText).toMatch(/фото/iu);
+    expect(draft.generatedText).not.toMatch(/наявн|залишк|надісла/iu);
+    expect(draft.sourceSnapshot).toHaveLength(1);
+  });
+
   it('stores one grounded ready draft and does not spend twice', async () => {
     const seedData = await seed();
     const generate = generator(seedData.productId);

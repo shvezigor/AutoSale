@@ -676,6 +676,10 @@ function mapMessage(message: {
   attachments: Array<{ id: string; type: string; originalUrl: string; copyStatus: string }>;
 }, connectionActive: boolean): ConversationMessage {
   const isOutbound = message.direction === 'OUTBOUND';
+  // Older catalogue sends may already have a second copy from the Meta echo.
+  const snapshot = isOutbound && message.text === null
+    ? message.attachments.find(item => item.type === 'IMAGE' && item.originalUrl.startsWith('catalogue:'))
+    : undefined;
   const retryAllowed = connectionActive &&
     message.deliveryStatus === 'FAILED' &&
     (message.deliveryErrorCode === 'INSTAGRAM_RATE_LIMITED' ||
@@ -686,7 +690,7 @@ function mapMessage(message: {
     senderId: message.senderId,
     text: message.text,
     sourceTimestamp: message.sourceTimestamp.toISOString(),
-    attachments: message.attachments.map(mapAttachment),
+    attachments: (snapshot ? [snapshot] : message.attachments).map(mapAttachment),
     delivery: isOutbound && message.deliveryStatus
       ? {
           status: message.deliveryStatus,

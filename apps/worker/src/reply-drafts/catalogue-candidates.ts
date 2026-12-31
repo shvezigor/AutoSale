@@ -200,8 +200,12 @@ function asksForOptions(latestInbound: string, recentContext: readonly string[])
 export function asksForConfirmedAvailability(latestInbound: string, recentContext: readonly string[]): boolean {
   const pattern = /наявн|залишк|є\s+(?:зараз\s+)?(?:у\s+вас|в\s+продажу)|in stock|availability|available|stock left/iu;
   if (pattern.test(normalize(latestInbound))) return true;
-  if (asksForPrice(latestInbound)) return false;
+  if (asksForPrice(latestInbound) || asksForPhoto(latestInbound)) return false;
   return pattern.test(normalize(recentContext.slice(-3).join(' ')));
+}
+
+export function asksForPhoto(value: string): boolean {
+  return /(?:^|[^\p{L}])(?:фото(?:графі[юяїй])?|світлин[ауи]?|зображення|photos?|pictures?|images?)(?!\p{L})/iu.test(value);
 }
 
 export function asksForPrice(latestInbound: string): boolean {
