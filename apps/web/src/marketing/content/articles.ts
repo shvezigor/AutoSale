@@ -1,4 +1,21 @@
 import type { Locale } from '../routing/locales';
+import { chooseCrm } from './guides/choose-instagram-crm';
+import { sheetOrCrm } from './guides/crm-vs-google-sheets';
+import { handover } from './guides/instagram-inbox-shift-handover';
+import { testAi } from './guides/ai-sales-assistant-test';
+import { aiTime } from './guides/measure-ai-sales-time-saved';
+import { conversion } from './guides/instagram-direct-sales-conversion';
+import { followUp } from './guides/instagram-dm-sales-follow-up';
+import { sku } from './guides/product-sku-colour-size';
+import { stock } from './guides/inventory-reorder-point';
+import { duplicates } from './guides/prevent-duplicate-orders';
+
+export const topics = [
+  { id: 'crm', uk: 'CRM і команда', en: 'CRM and teamwork' },
+  { id: 'ai', uk: 'AI для продажів', en: 'AI for sales' },
+  { id: 'direct', uk: 'Продажі в Direct', en: 'Selling in DMs' },
+  { id: 'orders', uk: 'Товари й замовлення', en: 'Products and orders' },
+] as const;
 
 type Section = {
   title: string;
@@ -15,7 +32,7 @@ type Guide = {
   next: { path: string; label: string };
 };
 
-type Article = { slug: string; published: string; updated: string } & Record<Locale, Guide>;
+export type Article = { topic: typeof topics[number]['id']; slug: string; published: string; updated: string } & Record<Locale, Guide>;
 
 export const blogCopy = {
   uk: {
@@ -24,7 +41,7 @@ export const blogCopy = {
     breadcrumb: 'Шлях до статті',
     title: 'Продажі в Instagram',
     seoTitle: 'Продажі в Instagram і облік замовлень',
-    description: 'Як відповідати в Direct, перевіряти замовлення з AI та вести облік у Google Таблицях. Приклади листування й шаблон для магазину.',
+    description: 'Як вибрати CRM, перевірити AI-менеджера та вести облік замовлень. Приклади діалогів у Direct, розрахунки для магазину й шаблон Google Таблиць.',
     related: 'Читайте також',
     updated: 'Оновлено',
     published: 'Опубліковано',
@@ -35,7 +52,7 @@ export const blogCopy = {
     breadcrumb: 'Breadcrumb',
     title: 'Selling on Instagram',
     seoTitle: 'Instagram sales and order tracking guides',
-    description: 'Learn how to reply to DMs, review orders with AI and track sales in Google Sheets. Includes sample conversations and a spreadsheet template.',
+    description: 'Choose a CRM, test an AI sales assistant and track Instagram orders. Explore DM replies, worked examples and a Google Sheets template.',
     related: 'Related guides',
     updated: 'Updated',
     published: 'Published',
@@ -43,8 +60,19 @@ export const blogCopy = {
 };
 
 export const articles: Article[] = [
+  chooseCrm,
+  sheetOrCrm,
+  handover,
+  testAi,
+  aiTime,
+  conversion,
+  followUp,
+  sku,
+  stock,
+  duplicates,
   {
     slug: 'instagram-orders-google-sheets',
+    topic: 'orders',
     published: '2026-12-31',
     updated: '2026-12-31',
     uk: {
@@ -124,6 +152,7 @@ export const articles: Article[] = [
   },
   {
     slug: 'instagram-direct-sales-replies',
+    topic: 'direct',
     published: '2026-12-31',
     updated: '2026-12-31',
     uk: {
@@ -205,6 +234,7 @@ export const articles: Article[] = [
   },
   {
     slug: 'how-to-automate-instagram-orders',
+    topic: 'ai',
     published: '2026-09-18',
     updated: '2026-12-31',
     uk: {

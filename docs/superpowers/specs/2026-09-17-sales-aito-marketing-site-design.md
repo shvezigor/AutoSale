@@ -9,7 +9,7 @@ Build a bilingual, search-optimized marketing website for Sales AITO at `https:/
 
 The product is positioned as an autonomous AI sales operator for social commerce, not as another generic CRM. Sales AITO is intended to automate the order lifecycle: receive a customer message, conduct a sales conversation, identify products, collect order details, create the order, trigger fulfillment actions, create shipping documents, and contact a supplier when stock is unavailable.
 
-The website must distinguish current product capabilities from planned ones. At launch, Instagram order processing, manager review, the product catalogue, and Google Sheets integration are current capabilities. Facebook, Threads, TikTok, Viber, postal operators, supplier messaging, and further autonomous actions are presented as in development or roadmap items until they are production-ready.
+The public website lists only available capabilities. Show Instagram order processing, manager review, catalogue checks and Google Sheets. Omit planned and in-development integrations from page content, metadata, FAQ and demos.
 
 ## 2. Audience and Positioning
 
@@ -24,7 +24,7 @@ Supporting positioning principles:
 - lead with business outcomes rather than model or AI terminology;
 - show an end-to-end order workflow rather than a list of disconnected features;
 - communicate controlled autonomy, with human review where required;
-- label every integration as available, in development, or planned;
+- list only available integrations;
 - avoid claims that depend on capabilities not yet released;
 - present Sales AITO as an operating layer that can expand across channels, delivery services, suppliers, CRM, accounting, and payment systems.
 
@@ -97,14 +97,14 @@ The approved home-page sequence is:
 3. **Current proof strip** — Instagram, AI order recognition, manager control, and Google Sheets.
 4. **Order lifecycle** — receive the request, conduct the conversation, create the order, and trigger fulfillment.
 5. **AITO at work** — show that AI performs controlled business actions rather than only generating text.
-6. **Integration status** — clearly separate available, in-development, and roadmap integrations.
+6. **Integration status** — show only available integrations.
 7. **Use cases and trust** — explain fit for social shops and growing sales teams, supported by verifiable product evidence.
 8. **Pricing preview** — introduce the approved Start, Growth, and Scale plans and 30-day trial.
 9. **FAQ** — answer adoption, control, integration, data, and availability questions.
 10. **Final CTA** — start free or book a demo.
 11. **Footer** — product, resources, company, legal, language, and sign-in links.
 
-The approved starting hypothesis is a 30-day trial, Start at 599 UAH/month, Growth at 1,999 UAH/month, and Scale at 2,999 UAH/month. Exact order, channel, user, and catalogue limits come from `docs/product/2026-09-17-sales-aito-monetization.md`. These are validation prices; changes require updating the monetization artifact and pricing specification before implementation.
+The approved starting hypothesis is a 30-day trial, Start at 350 UAH/month, Growth at 1,000 UAH/month, and Scale at 1,500 UAH/month. Public cards show orders, users and products. Channel limits stay internal. Exact order, channel, user, and catalogue limits come from `docs/product/2026-09-17-sales-aito-monetization.md`. These are validation prices; changes require updating the monetization artifact and pricing specification before implementation.
 
 ## 6. Information Architecture
 
@@ -114,7 +114,7 @@ Initial public page families:
 |---|---|
 | Home | Explain the promise and drive registration or demo conversion |
 | Platform | Explain the complete order lifecycle and control model |
-| AI capabilities | Explain conversation handling, extraction, order creation, and planned autonomous actions |
+| AI capabilities | Explain conversation handling, extraction, order creation, and manager review |
 | Integrations | Show all integrations with honest availability states |
 | Solutions | Address the needs of social shops, small teams, and growing e-commerce operations |
 | Pricing | Explain plans, trial, usage boundaries, and upgrade path |
@@ -271,7 +271,7 @@ Keyword targets and editorial priorities will be based on current Ukrainian and 
 
 ### Instagram sales guides (31 December 2026)
 
-The home links to the blog from the order workflow. The AI operator page demonstrates a message with missing delivery details, then offers a worked example and demo. The blog lists guides on order tracking, replies and manager review. Each localized article includes a visible date, a link to the publisher, related reading and a contextual product link. Keep the original automation URL stable. Serve the two fictional order tracker CSVs as public downloads under the locale blog paths. Do not send lead events or require registration for downloads.
+The home links to the blog from the order workflow. The AI operator page demonstrates a message with missing delivery details, then offers a worked example and demo. The bilingual blog groups 13 guides under CRM and teamwork, AI for sales, selling in DMs, and products and orders. A topic link jumps to the corresponding section. Related reading includes the other guides in that section. Each localized article includes a visible date, a link to the publisher, related reading and a contextual product link. Keep the original automation URL stable. Serve the two fictional order tracker CSVs as public downloads under the locale blog paths. Do not send lead events or require registration for downloads.
 
 ## 12. Performance and Accessibility
 
@@ -298,7 +298,7 @@ Performance acceptance should target green Core Web Vitals under realistic mobil
 - Demo-form validation is specific, localized, and non-destructive to entered values.
 - Demo notification failure is operationally visible and retryable while the saved lead remains successful.
 - A missing marketing route uses a branded localized 404 with paths back to the platform, pricing, and home pages.
-- Planned integrations display a descriptive status and available alternatives, not dead action buttons.
+- Omit unlaunched integrations from the public directory and home.
 
 ## 14. Testing Strategy
 
@@ -391,4 +391,4 @@ The marketing site may describe the product direction, but unavailable functiona
 
 ## December 2026 registration path
 
-Home and pricing render the same four plan limits, with annual totals on pricing only. Use registrationPath for all home, pricing and header registration links. The registration page reads a supported language and optional plan from the URL even on reload. Show the localized trial offer and first trigger before the form. A known plan adds an interest summary and a return link to localized pricing. Unknown or repeated choices show the generic offer. Keep conversion events anonymous and account creation independent of pricing.
+Home and pricing render the same three public limits (orders, users and products), with annual totals on pricing only. Use registrationPath for all home, pricing and header registration links. The registration page reads a supported language and optional plan from the URL even on reload. Show the localized trial offer and first trigger before the form. A known plan adds an interest summary and a return link to localized pricing. Unknown or repeated choices show the generic offer. Keep conversion events anonymous and account creation independent of pricing.

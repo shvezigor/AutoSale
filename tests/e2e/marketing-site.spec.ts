@@ -192,18 +192,39 @@ for (const locale of ['uk', 'en'] as const) {
       for (const name of ['Start', 'Growth', 'Scale']) {
         await page.goto(`/${locale}${source}`);
         const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
-        await expect(card.getByRole('listitem')).toHaveCount(source ? 5 : 4);
+        await expect(card.getByRole('listitem')).toHaveCount(source ? 4 : 3);
+        const prices = { Start: 350, Growth: 1000, Scale: 1500 };
+        const numberFormat = locale === 'uk' ? 'uk-UA' : 'en-US';
+        const price = prices[name as keyof typeof prices];
+        await expect(card.locator('strong').first()).toContainText(price.toLocaleString(numberFormat));
+        if (source) {
+          await expect(card.getByRole('listitem').last()).toContainText(Math.round(price * 12 * .8).toLocaleString(numberFormat));
+          await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', new RegExp(price.toLocaleString(numberFormat)));
+        }
+        await expect(page.locator(source ? 'main' : '.marketing-pricing-preview')).not.toContainText(/канал|channel/i);
         await card.getByRole('link').click();
         await expect(page.locator('.registration-offer__plan')).toContainText(name);
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
         await expect(page.locator('.registration-offer__plan')).toContainText(name);
+        await expect(page.locator('.registration-offer')).not.toContainText(/канал|channel/i);
         await expect(page.locator('.registration-offer a')).toHaveAttribute('href', `/${locale}/pricing`);
         await expect(page.locator('.registration-offer')).toContainText(locale === 'uk' ? 'Без картки' : 'No card required');
       }
     });
   }
 }
+
+test('publishes only available integrations in both languages', async ({ page }) => {
+  for (const locale of ['uk', 'en']) {
+    for (const path of ['', '/integrations']) {
+      await page.goto('/' + locale + path);
+      const directory = page.locator(path ? '.integration-directory' : '.integration-list');
+      await expect(directory.getByRole('heading')).toHaveText(['Instagram', 'Google Sheets']);
+      await expect(page.locator('main')).not.toContainText(/Facebook|TikTok|Viber|Threads|у розробці|у планах|roadmap|in development/i);
+    }
+  }
+});
 
 test('keeps the English plan through errors and sends only account fields on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

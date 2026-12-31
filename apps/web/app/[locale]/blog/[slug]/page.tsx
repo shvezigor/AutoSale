@@ -94,7 +94,7 @@ export default async function Page({ params }: Props) {
             <Link href={localizedPath(locale, copy.next.path)}>{copy.next.label}&nbsp;<span aria-hidden="true">→</span></Link>
             <aside>
               <h2>{blog.related}</h2>
-              {articles.filter(other => other.slug !== slug).map(other => (
+              {articles.filter(other => other.topic === article.topic && other.slug !== slug).map(other => (
                 <Link key={other.slug} href={localizedPath(locale, '/blog/' + other.slug)}>{other[locale].title}</Link>
               ))}
             </aside>

@@ -11,9 +11,13 @@ import { marketingMetadata } from '../../../src/marketing/seo/metadata';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return locale === 'uk'
-    ? marketingMetadata(locale, '/pricing', 'Тарифи Sales AITO', '30 днів безкоштовно. Тарифи Start 599 грн, Growth 1999 грн і Scale 2999 грн на місяць.')
-    : marketingMetadata(locale, '/pricing', 'Sales AITO pricing', 'A 30-day free trial. Start at 599 UAH, Growth at 1,999 UAH and Scale at 2,999 UAH per month.');
+  const uk = locale === 'uk';
+  const prices = pricingPlans.map(plan =>
+    `${plan.name} — ${plan.monthlyUah.toLocaleString(uk ? 'uk-UA' : 'en-US')} ${uk ? 'грн' : 'UAH'}`
+  ).join(', ');
+  return uk
+    ? marketingMetadata(locale, '/pricing', 'Тарифи для Instagram-магазинів', `30 днів безкоштовно. ${prices} на місяць. Порівняйте ліміти замовлень, товарів і користувачів.`)
+    : marketingMetadata(locale, '/pricing', 'Pricing for Instagram shops', `Try 30 days free. ${prices} per month. Compare order, product and user limits.`);
 }
 
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
@@ -40,9 +44,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         >{uk ? 'Почати 30 днів' : 'Start 30 days'}</PlanInterestLink>
       </article>)}</div>
       <div className="pricing-terms">
-        <p>{uk
-          ? 'Зараз можна підключити Instagram. Експорт у Google Sheets не зараховується до ліміту каналів. Заплановані канали та канали в розробці поки недоступні на всіх тарифах.'
-          : 'Instagram is the sales channel available today. Google Sheets exports do not count as a channel. Plan limits do not unlock channels in development or on the roadmap.'}</p>
         <p>{uk
           ? 'За річної оплати ви заощаджуєте 20%. Реєстрація не активує платний тариф автоматично. Щоб узгодити підключення з командою, залиште заявку на демо.'
           : 'Save 20% with annual billing. Signing up does not activate a paid plan. Request a demo to arrange access with our team.'}</p>

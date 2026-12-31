@@ -16,7 +16,7 @@ describe('authentication forms', () => {
   it.each(['uk', 'en'] as const)('shows the selected plan and trial terms in %s', (locale) => {
     renderAuth(<RegisterForm submit={vi.fn()} planId="growth" />, locale);
     expect(screen.getByText(/Growth/)).toBeVisible();
-    expect(screen.getByText(locale === 'uk' ? /імпорту каталогу/ : /importing your catalogue/)).toBeVisible();
+    expect(screen.getByText(locale === 'uk' ? /імпорт каталогу/ : /importing your catalogue/)).toBeVisible();
     expect(screen.getByRole('link', { name: locale === 'uk' ? 'Змінити тариф' : 'Change plan' }))
       .toHaveAttribute('href', `/${locale}/pricing`);
   });

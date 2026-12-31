@@ -31,12 +31,12 @@ An order counts toward usage once when Sales AITO creates the canonical tenant o
 | Plan | Monthly price | Included processed orders | Connected sales channels | Users | Active catalogue products |
 |---|---:|---:|---:|---:|---:|
 | Trial | Free for 30 days | 50 | 1 | 3 | 2,000 |
-| Start | 599 UAH | 300 | 1 | 3 | 2,000 |
-| Growth | 1,999 UAH | 1,500 | Up to 3 available channels | 10 | 10,000 |
-| Scale | 2,999 UAH | 5,000 | All available channels | 25 | 50,000 |
+| Start | 350 UAH | 300 | 1 | 3 | 2,000 |
+| Growth | 1,000 UAH | 1,500 | Up to 3 available channels | 10 | 10,000 |
+| Scale | 1,500 UAH | 5,000 | All available channels | 25 | 50,000 |
 | Enterprise | Custom | Contracted | Contracted | Contracted | Contracted |
 
-Only production-ready channels count as plan benefits. A plan comparison may show future capabilities in a separate roadmap section but may not imply that they are already included and usable.
+Channel limits remain internal. Omit them and any future integrations from public plan descriptions, comparison tables and notes. Annual prices after the 20% discount are 3,360, 9,600 and 14,400 UAH.
 
 Annual billing receives a 20% discount. Tax display, invoice format, accepted payment methods, and the payment provider require a separate billing implementation decision before checkout is built.
 
@@ -73,7 +73,7 @@ Build now for pricing communication:
 
 Validate before implementing billing enforcement:
 
-- customer willingness to pay at 599 / 1,999 / 2,999 UAH;
+- customer willingness to pay at 350 / 1,000 / 1,500 UAH;
 - typical monthly order volume and catalogue size by segment;
 - average AI and infrastructure cost per processed order;
 - which features cause upgrade intent;
@@ -114,4 +114,4 @@ Because payment processing is not yet implemented, a demo request, signed pilot 
 
 ## Public offer clarification, December 2026
 
-The card-free 30-day trial begins at the first sales channel connection or completed catalogue import, whichever happens first. Start, Growth and Scale list one, up to three and all available sales channels respectively. Only released channels count. Instagram is available today and Sheets exports are separate. Registration indicates interest only. The pricing page links to the demo request to discuss paid activation with the team.
+The card-free 30-day trial begins at the first sales channel connection or completed catalogue import, whichever happens first. Public pricing compares monthly orders, users and catalogue products. Refer to Instagram by name when explaining the trial trigger. Registration indicates interest only. The pricing page links to the demo request to discuss paid activation with the team.

@@ -27,20 +27,18 @@ const homeCopy = {
     ],
     aiTitle: 'Як працює AI для продажів в Instagram',
     aiText: 'Покупець просить замінити одну з двох футболок. Менеджер звіряє розмір, колір і кількість із діалогом перед підтвердженням замовлення.',
-    now: 'Працює зараз',
+    now: 'Робота із замовленням',
     nowItems: ['Розпізнавання замовлень з Instagram', 'Каталог і перевірка товарів', 'Ручне підтвердження складних випадків', 'Експорт у Google Sheets'],
-    next: 'Наступний рівень автоматизації',
-    nextItems: ['Live-валідація Facebook Messenger, далі Threads, TikTok і Viber', 'Автоматичні відповіді в діалозі', 'Накладні поштових служб', 'Повідомлення постачальнику про відсутній товар'],
-    integrationsTitle: 'Один процес для всіх каналів',
-    integrationsText: 'Чітко показуємо, що доступно вже сьогодні, а що команда додає далі.',
+    integrationsTitle: 'Instagram і Google Таблиці',
+    integrationsText: 'Звіряйте замовлення з діалогом у Direct і передавайте підтверджені дані в таблицю.',
     pricingTitle: '30 днів, щоб перевірити на власних замовленнях',
     perMonth: 'грн / місяць',
     planCta: 'Почати безкоштовно',
     pricingLink: 'Порівняти тарифи',
     faqTitle: 'Коротко про головне',
     faq: [
-      ['Чи це лише для Instagram?', 'Зараз можна підключити Instagram. Ми тестуємо Facebook Messenger, а Threads, TikTok і Viber ще в розробці.'],
-      ['AI відправляє замовлення без контролю?', 'Зараз менеджер може перевіряти складні випадки. Рівень автоматизації зростатиме разом із надійністю правил і даних.'],
+      ['Що можна підключити до Sales AITO?', 'Instagram для роботи зі зверненнями та Google Таблиці для експорту підтверджених замовлень.'],
+      ['Хто перевіряє замовлення?', 'Менеджер звіряє розпізнані дані з діалогом і виправляє неточності перед підтвердженням.'],
       ['Коли починаються безкоштовні 30 днів?', trialStart.uk],
       ['Чи можна увійти в кабінет із цього сайту?', 'Так. Кнопка входу веде до наявного кабінету Sales AITO.'],
     ],
@@ -63,20 +61,18 @@ const homeCopy = {
     ],
     aiTitle: 'How AI supports Instagram sales',
     aiText: 'A shopper wants to swap one of two shirts. The manager checks the size, colour and quantity against the conversation before confirming the order.',
-    now: 'Available now',
+    now: 'Order workflow',
     nowItems: ['Instagram order recognition', 'Catalogue and product validation', 'Human review for uncertain cases', 'Google Sheets export'],
-    next: 'Next automation layer',
-    nextItems: ['Live validation for Facebook Messenger, then Threads, TikTok and Viber', 'Autonomous customer replies', 'Postal service shipping labels', 'Supplier messages for unavailable products'],
-    integrationsTitle: 'One process across every channel',
-    integrationsText: 'A clear view of what is available now and what the team is building next.',
+    integrationsTitle: 'Instagram and Google Sheets',
+    integrationsText: 'Check each order against the original DM and export confirmed details to your spreadsheet.',
     pricingTitle: '30 days to prove it with your own orders',
     perMonth: 'UAH / month',
     planCta: 'Start free',
     pricingLink: 'Compare plans',
     faqTitle: 'The essentials',
     faq: [
-      ['Is this only for Instagram?', 'You can connect Instagram today. We are testing Facebook Messenger. Threads, TikTok and Viber are still in development.'],
-      ['Does AI send orders without control?', 'Managers can review uncertain cases today. Automation will increase as rules and data prove reliable.'],
+      ['What can I connect to Sales AITO?', 'Connect Instagram for conversations and Google Sheets for confirmed orders.'],
+      ['Who reviews the order?', 'A manager checks the details against the conversation and corrects any mistakes before approval.'],
       ['When does the trial begin?', trialStart.en],
       ['Can I access the workspace from this site?', 'Yes. The sign-in action opens the existing Sales AITO workspace.'],
     ],
@@ -98,7 +94,6 @@ function WorkflowIcon({ step }: { step: number }) {
 export function HomePage({ locale, headlineFont }: { locale: Locale; headlineFont?: string }) {
   const copy = homeCopy[locale];
   const site = siteCopy[locale];
-  const highlightedIntegrations = integrations.slice(0, 6);
 
   return (
     <main id="main-content" className="marketing-home">
@@ -157,10 +152,6 @@ export function HomePage({ locale, headlineFont }: { locale: Locale; headlineFon
               <h3><span className="capability-signal capability-signal--live" aria-hidden="true" />{copy.now}</h3>
               <ul>{copy.nowItems.map((item) => <li key={item}>{item}</li>)}</ul>
             </div>
-            <div>
-              <h3><span className="capability-signal capability-signal--next" aria-hidden="true" />{copy.next}</h3>
-              <ul>{copy.nextItems.map((item) => <li key={item}>{item}</li>)}</ul>
-            </div>
           </div>
         </div>
       </section>
@@ -172,7 +163,7 @@ export function HomePage({ locale, headlineFont }: { locale: Locale; headlineFon
             <p>{copy.integrationsText}</p>
           </div>
           <div className="integration-list">
-            {highlightedIntegrations.map((integration) => (
+            {integrations.map((integration) => (
               <article key={integration.id}>
                 <div><h3>{integration.name}</h3><StatusBadge locale={locale} status={integration.status} /></div>
                 <p>{integration.summary[locale]}</p>
@@ -180,7 +171,7 @@ export function HomePage({ locale, headlineFont }: { locale: Locale; headlineFon
             ))}
           </div>
           <Link className="text-link text-link--dark" href={localizedPath(locale, '/integrations')}>
-            {locale === 'uk' ? 'Усі інтеграції та статуси' : 'All integrations and statuses'} <span aria-hidden="true">→</span>
+            {locale === 'uk' ? 'Як працюють інтеграції' : 'How the integrations work'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>

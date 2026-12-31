@@ -18,7 +18,7 @@ export const contentPages: Record<'platform' | 'ai' | 'solutions' | 'about', Rec
           { title: 'Контроль винятків', body: 'Невпевнені розпізнавання залишаються менеджеру, а рутинні кроки автоматизуються.' },
           { title: 'Готові дані', body: 'Підтверджене замовлення переходить у Google Sheets без повторного введення.' },
         ] },
-        { title: 'Побудовано для поступової автономності', body: 'Архітектура розширюється на нові канали, поштові служби та взаємодію з постачальниками без зміни основного процесу.' },
+        { title: 'Перевірка перед експортом', body: 'Звірте товар, кількість і дані доставки з повідомленнями покупця. Виберіть, як бачити підтверджені замовлення в Google Таблицях — одним рядком на замовлення або окремо за кожною позицією.' },
       ],
     },
     en: {
@@ -31,7 +31,7 @@ export const contentPages: Record<'platform' | 'ai' | 'solutions' | 'about', Rec
           { title: 'Exception control', body: 'Uncertain recognition stays with a manager while routine steps are automated.' },
           { title: 'Ready data', body: 'A confirmed order moves to Google Sheets without duplicate entry.' },
         ] },
-        { title: 'Built for progressive autonomy', body: 'The architecture can add channels, postal services and supplier workflows without replacing the core process.' },
+        { title: 'Review before export', body: 'Check items, quantities and delivery details against the conversation. Export confirmed orders to Google Sheets with one row per order or a row for each item.' },
       ],
     },
   },
@@ -69,7 +69,7 @@ export const contentPages: Record<'platform' | 'ai' | 'solutions' | 'about', Rec
         { title: 'Коли Sales AITO дає найбільшу цінність', body: 'Платформа створена для бізнесів, де щодня надходить від десяти замовлень і одна людина вже не може надійно тримати весь контекст.', items: [
           { title: 'Instagram-магазини', body: 'Діалоги, каталог і підтвердження замовлень в одному потоці.' },
           { title: 'Команди продажів', body: 'Менше ручного копіювання й зрозумілий стан кожного звернення.' },
-          { title: 'Бренди, що ростуть', body: 'Основа для додавання каналів без окремого процесу на кожну соцмережу.' },
+          { title: 'Бренди, що ростуть', body: 'Експорт підтверджених замовлень у Google Таблиці для обліку продажів.' },
           { title: 'Операції з каталогом', body: 'Перевірка товарів і варіантів до створення замовлення.' },
         ] },
       ],
@@ -81,7 +81,7 @@ export const contentPages: Record<'platform' | 'ai' | 'solutions' | 'about', Rec
         { title: 'Where Sales AITO creates the most value', body: 'The platform is designed for businesses receiving ten or more daily orders where one person can no longer hold all the context reliably.', items: [
           { title: 'Instagram stores', body: 'Conversations, catalogue and order approval in one flow.' },
           { title: 'Sales teams', body: 'Less manual copying and a clear state for every enquiry.' },
-          { title: 'Growing brands', body: 'A foundation for adding channels without a separate process for each network.' },
+          { title: 'Growing brands', body: 'Export confirmed orders to Google Sheets to track sales.' },
           { title: 'Catalogue operations', body: 'Product and variant validation before an order is created.' },
         ] },
       ],
@@ -89,19 +89,19 @@ export const contentPages: Record<'platform' | 'ai' | 'solutions' | 'about', Rec
   },
   about: {
     uk: {
-      title: 'Sales AITO будує автономний операційний шар для продажів',
+      title: 'Про Sales AITO та роботу з Instagram-магазинами',
       description: 'Ми починаємо з реальної проблеми українського social commerce: замовлення є, але їх обробка досі залежить від ручної роботи.',
       sections: [
-        { title: 'Наш принцип', body: 'Автоматизація має забирати рутину, не приховуючи ризики. Тому ми спочатку створюємо надійний контрольований процес, а потім підвищуємо автономність.' },
-        { title: 'Україна сьогодні, інші ринки завтра', body: 'Перші інтеграції та сценарії враховують український ринок. Мовна й продуктова архітектура вже готова до подальшого міжнародного розширення.' },
+        { title: 'Наш принцип', body: 'AI знаходить дані замовлення в діалозі. Менеджер перевіряє деталі перед підтвердженням.' },
+        { title: 'Для українських магазинів', body: 'У Sales AITO можна працювати українською або англійською. Ціни на тарифи вказані у гривнях.' },
       ],
     },
     en: {
-      title: 'Sales AITO is building the autonomous operating layer for sales',
+      title: 'About Sales AITO and the shops we serve',
       description: 'We start with a practical Ukrainian social commerce problem: orders exist, but processing still depends on repetitive manual work.',
       sections: [
-        { title: 'Our principle', body: 'Automation should remove repetitive work without hiding risk. We first build a reliable controlled process, then increase autonomy.' },
-        { title: 'Ukraine today, more markets tomorrow', body: 'The first integrations and workflows fit the Ukrainian market. The language and product architecture are ready for international expansion.' },
+        { title: 'Our principle', body: 'AI extracts order details from conversations. A manager checks those details before confirming the order.' },
+        { title: 'Built for Ukrainian shops', body: 'Sales AITO is available in Ukrainian and English. Plan prices are listed in Ukrainian hryvnias.' },
       ],
     },
   },

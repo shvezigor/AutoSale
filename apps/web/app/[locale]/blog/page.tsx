@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { articles, blogCopy } from '../../../src/marketing/content/articles';
+import { articles, blogCopy, topics } from '../../../src/marketing/content/articles';
 import { isLocale, localizedPath } from '../../../src/marketing/routing/locales';
 import { marketingMetadata } from '../../../src/marketing/seo/metadata';
 
@@ -26,21 +26,29 @@ export default async function Page({ params }: Props) {
         <div className="marketing-shell content-hero__inner">
           <h1>{copy.title}</h1>
           <p>{copy.description}</p>
+          <nav className="topic-links" aria-label={locale === 'uk' ? 'Теми статей' : 'Guide topics'}>
+            {topics.map(topic => <a key={topic.id} href={'#' + topic.id}>{topic[locale]}</a>)}
+          </nav>
         </div>
       </header>
       <div className="content-section">
-        <div className="marketing-shell article-list">
-          {articles.map(article => (
-            <article key={article.slug}>
-              <h2>
-                <Link href={localizedPath(locale, `/blog/${article.slug}`)}>
-                  {article[locale].title} <span aria-hidden="true">→</span>
-                </Link>
-              </h2>
-              <p>{article[locale].description}</p>
-            </article>
-          ))}
-        </div>
+        {topics.map(topic => (
+          <section className="marketing-shell blog-topic" key={topic.id} id={topic.id}>
+            <h2>{topic[locale]}</h2>
+            <div className="article-list">
+              {articles.filter(article => article.topic === topic.id).map(article => (
+                <article key={article.slug}>
+                  <h3>
+                    <Link href={localizedPath(locale, '/blog/' + article.slug)}>
+                      {article[locale].title} <span aria-hidden="true">→</span>
+                    </Link>
+                  </h3>
+                  <p>{article[locale].description}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </main>
   );

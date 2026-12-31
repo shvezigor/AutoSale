@@ -9,7 +9,7 @@ export type Integration = {
   summary: LocalizedValue<string>;
 };
 
-export const integrations: Integration[] = [
+const registry: Integration[] = [
   { id: 'instagram', name: 'Instagram', status: 'available', summary: { uk: 'Діалоги й замовлення в одному робочому потоці.', en: 'Conversations and orders in one workflow.' } },
   { id: 'google-sheets', name: 'Google Sheets', status: 'available', summary: { uk: 'Експорт підтверджених замовлень у вашу таблицю.', en: 'Export confirmed orders to your spreadsheet.' } },
   { id: 'facebook', name: 'Facebook', status: 'in-development', summary: { uk: 'Вхідні повідомлення сторінки проходять контрольовану перевірку перед запуском.', en: 'Inbound Page messages are in controlled validation before launch.' } },
@@ -20,3 +20,5 @@ export const integrations: Integration[] = [
   { id: 'ukrposhta', name: 'Укрпошта', status: 'roadmap', summary: { uk: 'Створення відправлень без повторного введення.', en: 'Create shipments without re-entering data.' } },
   { id: 'suppliers', name: 'Supplier workflows', status: 'roadmap', summary: { uk: 'AI сам повідомляє постачальника, якщо товару немає.', en: 'AI notifies a supplier when an item is unavailable.' } },
 ];
+
+export const integrations = registry.filter(item => item.status === 'available');
