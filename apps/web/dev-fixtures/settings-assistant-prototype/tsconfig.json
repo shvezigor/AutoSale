@@ -18,6 +18,7 @@
       "node"
     ],
     "paths": {
+      "zod": ["./node_modules/zod/v3/index.d.ts"],
       "react": [
         "./node_modules/@types/react"
       ],

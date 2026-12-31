@@ -9,7 +9,15 @@ const settings = { react: initial(), a2ui: initial() };
 export default defineConfig({
   root,
   esbuild: { jsx: 'automatic' },
-  resolve: { alias: { 'next/navigation': path.join(root, '../ai-provider-failure/next-navigation.ts') }, dedupe: ['react', 'react-dom'] },
+  resolve: {
+    alias: [
+      { find: 'next/navigation', replacement: path.join(root, '../ai-provider-failure/next-navigation.ts') },
+      // A2UI's runtime schema builder still uses ZodEffects. Keep the compatibility
+      // entry point local to this fixture and match only bare imports.
+      { find: /^zod$/, replacement: 'zod/v3' },
+    ],
+    dedupe: ['react', 'react-dom'],
+  },
   server: { host: '127.0.0.1', port: 4188, strictPort: true, fs: { allow: [path.resolve(root, '../../../..')] } },
   build: { manifest: true },
   plugins: [{ name: 'fictional-settings-only', configureServer(server) {

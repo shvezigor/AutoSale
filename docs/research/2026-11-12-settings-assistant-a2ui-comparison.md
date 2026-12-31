@@ -2,6 +2,10 @@
 
 **Date:** 2026-11-12. **Scope:** owner-authorized isolated prototype, not a production assistant release.
 
+## Dependency maintenance on 31 December 2026
+
+The original experiment below records the versions used in November. The [current fixture](../../apps/web/dev-fixtures/settings-assistant-prototype/README.md) uses renderer 0.17.2, web_core 0.19.0 and Vite 7.3.8. The variant controls now sit above the cards so they no longer cover proposals. All 12 Chromium checks passed on fictional data, including confirmation, cancellation, reload and simulated 403, 409 and 503 recovery. Screenshots at 375, 768 and 1440 px were inspected after the correction. Local evidence is under `artifacts/security-20261231-aito/`. Production assistant status is unchanged.
+
 ## Question and experiment
 
 Does A2UI materially improve the first Sales AITO settings-assistant scenario compared with an explicit React confirmation card?

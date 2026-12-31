@@ -79,7 +79,7 @@ test('localized validation, keyboard submission and variant URL', async ({ page 
 test('responsive browser evidence and keyboard confirmation', async ({ page }) => {
   await page.getByRole('button', { name: 'Перевіряти кожне замовлення', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Перевірка кожного замовлення' })).toHaveCount(2);
-  for (const width of [320, 768, 1024, 1440]) {
+  for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1080 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: path.resolve(process.env.PROTOTYPE_EVIDENCE_DIR ?? 'test-results', `settings-assistant-${width}.png`), fullPage: true });
