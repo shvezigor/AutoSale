@@ -19,5 +19,6 @@ it('distinguishes the price, total, payment and waybill from order status', () =
   const fields = ['unit_price','total_amount','currency','payment_method','payment_status','tracking_number'];
   expect(suggestFields(['Ціна за одиницю','Сума замовлення','Валюта','Метод оплати','Статус оплати','№ ТТН'])).toEqual(fields);
   expect(suggestFields(['Unit price','Order total','Currency','Payment method','Payment status','Tracking number'])).toEqual(fields);
+  expect(suggestFields(['Сума позиції', 'Загальна сума'])).toEqual(['line_total', 'total_amount']);
   expect(suggestFields(['Як розрахувався покупець'], ['payment_method'])).toEqual(['payment_method']);
 });

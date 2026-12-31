@@ -67,6 +67,29 @@ describe('GoogleSheetsSyncProcessor', () => {
     expect(upsertRow.mock.calls[2]![0].values[5]).toBe('');
   });
 
+  it('writes quantities and snapshot amounts as numbers per item, with one grand total', async () => {
+    const fields = ['order_id','sku','quantity','unit_price','line_total','total_amount','currency'];
+    const order = { id: 'id', publicNumber: 'QA', status: 'APPROVED', items: [
+      { catalogId: 'A', quantity: 2, unitPriceSnapshot: 1.25, lineTotalSnapshot: 2.50 },
+      { catalogId: 'B', quantity: 3, unitPriceSnapshot: 2, lineTotalSnapshot: 6 },
+    ], commercialTerms: { pricingStatus: 'READY', totalAmount: 8.5, currency: 'UAH' } };
+    const prisma = {
+      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ orderId: 'id', tenantId }),
+        update: vi.fn().mockResolvedValue({ updatedAt: new Date() }), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      order: { findUniqueOrThrow: vi.fn().mockResolvedValue(order) },
+      googleSheetsDestination: { findUniqueOrThrow: vi.fn().mockResolvedValue({ requiredHeaders: {
+        version: 1, headerRow: 1, rowMode: 'item', headers: fields, fields,
+      } }) },
+      $queryRaw: vi.fn(), $transaction: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation(async run => run(prisma));
+    const upsertRow = vi.fn().mockResolvedValue({ rowNumber: 2 });
+    await new GoogleSheetsSyncProcessor(prisma as never, { upsertRow } as never).process(tenantId, 'e');
+    expect(upsertRow).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      values: ['QA','A',2,1.25,2.5,8.5,'UAH'], additionalRows: [['QA','B',3,2,6,'','UAH']],
+    }));
+  });
+
   it('keeps a safe failure state before rethrowing a retryable error', async () => {
     const update = vi.fn().mockResolvedValue({ count: 1, updatedAt: new Date() });
     const prisma = {

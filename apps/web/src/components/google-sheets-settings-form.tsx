@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { columnLabel, orderFields, type OrderField } from '../../../../packages/contracts/src/order-export';
+import { columnLabel, orderFields, orderTemplateFields, itemTemplateFields, type ExportRowMode, type OrderField } from '../../../../packages/contracts/src/order-export';
 import { mutatingFetch } from '../auth/csrf-fetch';
 import { useI18n } from '../i18n/i18n-provider';
 import { GooglePickerButton, type GooglePickerSelection } from './google-picker-button';
@@ -14,6 +14,7 @@ export interface GoogleSheetsSettings {
   spreadsheetId: string | null;
   sheetName: string;
   headerRow?: number;
+  rowMode?: ExportRowMode;
   status: string;
   requiredHeaders: string[];
   lastValidatedAt: string | null;
@@ -22,14 +23,14 @@ export interface GoogleSheetsSettings {
 
 type Tab = { sheetId: number; title: string };
 type Selection = { spreadsheetId: string; sheetName: string; tabs: Tab[]; copy?: boolean };
-type Review = { headers: string[]; fields: (OrderField | null)[]; source: 'empty' | 'saved' | 'template' | 'ai' | 'local' };
+type Review = { rowMode?: ExportRowMode; headers: string[]; fields: (OrderField | null)[]; source: 'empty' | 'saved' | 'template' | 'ai' | 'local' };
 const example: Record<OrderField, string> = {
   order_id: 'AS-1042', created_at: '12.05.2026, 14:30', updated_at: '12.05.2026, 14:35', approved_at: '12.05.2026, 14:35',
   customer_name: 'Олена Тестова', customer_phone: '+380 XX XXX XX XX', status: 'APPROVED', channel: 'INSTAGRAM',
   instagram_username: 'demo_shop', product_name: 'Лампа', sku: 'SKU-07', quantity: '2', delivery_city: 'Луцьк',
   delivery_branch: '12', address: 'вул. Тестова, 5', conversation_id: '…f24b', confidence: '0.98',
   items: 'SKU-07 × 2', manager_note: '—',
-  unit_price: '250,50', total_amount: '501,00', currency: 'UAH',
+  line_total: '501,00', unit_price: '250,50', total_amount: '501,00', currency: 'UAH',
   payment_method: 'Готівка', payment_status: 'Оплачено', tracking_number: '00123456789012',
 };
 
@@ -59,12 +60,13 @@ export function GoogleSheetsSettingsForm({ initial, googleConnected = true, auto
   const [issues, setIssues] = useState<FieldErrors<string>>({});
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
+  const [rowMode, setRowMode] = useState<ExportRowMode>('order');
   const [addKey, setAddKey] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const rowInput = useRef<HTMLInputElement>(null);
   const target = selection ?? (settings.spreadsheetId ? { spreadsheetId: settings.spreadsheetId, sheetName: settings.sheetName } : null);
   const examples = locale === 'en' ? { ...example, product_name: 'Lamp', payment_method: 'Cash',
-    payment_status: 'Paid', unit_price: '250.50', total_amount: '501.00' } : example;
+    payment_status: 'Paid', line_total: '501.00', unit_price: '250.50', total_amount: '501.00' } : example;
   const fieldLabel = (key: OrderField) => t(`orderExport.${key}`);
   useEffect(() => { onSettingsChange?.(settings); }, [settings, onSettingsChange]);
   useEffect(() => {
@@ -93,6 +95,7 @@ export function GoogleSheetsSettingsForm({ initial, googleConnected = true, auto
       const result = await request<Review>('preview', {
         spreadsheetId: dest.spreadsheetId, sheetName: dest.sheetName, headerRow, useAI,
       });
+      setRowMode(result.rowMode ?? (dest.spreadsheetId === settings.spreadsheetId && dest.sheetName === settings.sheetName && result.source !== 'empty' ? settings.rowMode : undefined) ?? 'order');
       setReview(result);
       setAddKey(false);
     } catch (reason) { problem(reason); }
@@ -144,7 +147,7 @@ export function GoogleSheetsSettingsForm({ initial, googleConnected = true, auto
     try {
       const result = await request<GoogleSheetsSettings>('confirm', {
         spreadsheetId: target.spreadsheetId, sheetName: target.sheetName, headerRow: Number(row),
-        layout: { version: 1, headerRow: Number(row), headers, fields }, initialize: review.source === 'empty', addKey,
+        layout: { version: 1, rowMode, headerRow: Number(row), headers, fields }, initialize: review.source === 'empty', addKey,
       });
       setSettings(result);
       setSelection(null);
@@ -174,6 +177,10 @@ export function GoogleSheetsSettingsForm({ initial, googleConnected = true, auto
         target="_blank" rel="noopener noreferrer">{t('orderExport.openCopy')}</a>}
       {settings.spreadsheetId && <div className="data-selection-summary"><span>{settings.status === 'ACTIVE'
         ? t('orderExport.current') : t('googleSettings.sheetSelected')}</span><strong>{settings.sheetName}</strong></div>}
+      {settings.spreadsheetId && !selection && !excel && <div className="export-mode-summary">
+        <span>{t(settings.rowMode === 'item' ? 'orderExport.itemMode' : 'orderExport.orderMode')}</span>
+        <button type="button" className="text-button" disabled={pending} onClick={() => void inspect()}>{t('orderExport.changeMode')}</button>
+      </div>}
       {target && !excel && <div className="export-target">
         {selection && <FormField id="export-tab" label={t('googleSettings.tabName')}>
           <select disabled={pending} value={selection.sheetName} onChange={e => {
@@ -202,6 +209,25 @@ export function GoogleSheetsSettingsForm({ initial, googleConnected = true, auto
           <button className="icon-button" type="button" aria-label={t('orderExport.cancel')} disabled={pending}
             onClick={() => dialog.current?.close()}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header>
         <div className="export-scroll">
+          <fieldset className="export-mode" disabled={pending}>
+            <legend>{t('orderExport.mode')}</legend>
+            <div className="export-mode-options">
+              {(['order', 'item'] as const).map(mode =>
+                <label key={mode} className={rowMode === mode ? 'is-selected' : ''}>
+                  <input type="radio" name="rowMode" checked={rowMode === mode} value={mode}
+                    onChange={() => {
+                      setRowMode(mode);
+                      if (isTemplate) {
+                        const template = mode === 'item' ? itemTemplateFields : orderTemplateFields;
+                        setReview({ ...review, headers: [...template], fields: [...template] });
+                      }
+                    }} />
+                  {t(mode === 'item' ? 'orderExport.itemMode' : 'orderExport.orderMode')}
+                </label>)}
+            </div>
+            <p aria-live="polite">{t(rowMode === 'item' ? 'orderExport.itemHint' : 'orderExport.orderHint')}
+              {rowMode === 'item' && !review.fields.includes('line_total') && ' ' + t('orderExport.lineHint')}</p>
+          </fieldset>
           <p className="export-help">{t(`orderExport.${review.source}`)}</p>
           {!isTemplate && !review.fields.includes('order_id') && !review.headers.includes('order_id') && review.headers.length < 256 &&
             <label className="export-check"><input type="checkbox" disabled={pending} checked={addKey} onChange={e => {

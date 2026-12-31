@@ -186,7 +186,7 @@ export class GoogleSheetsAdapter {
     if (!write.ok) throw new Error('Cannot add order key');
   }
 
-  async upsertRow(input: { layout?: ExportLayout; spreadsheetId: string; sheetName: string; orderId: string; legacyOrderIds?: string[]; values: Array<string | number | null> }): Promise<GoogleSheetsUpsertResult> {
+  async upsertRow(input: { layout?: ExportLayout; spreadsheetId: string; sheetName: string; orderId: string; legacyOrderIds?: string[]; values: Array<string | number | null>; additionalRows?: Array<Array<string | number | null>> }): Promise<GoogleSheetsUpsertResult> {
     const token = await this.auth.getAccessToken();
     const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(input.spreadsheetId)}/values/`;
     const quotedSheet = `'${input.sheetName.replaceAll("'", "''")}'`;
@@ -203,13 +203,54 @@ export class GoogleSheetsAdapter {
     const acceptedOrderIds = new Set([input.orderId, ...(input.legacyOrderIds ?? [])]);
     const matches = idsBody.values?.flatMap((row, i) =>
       i >= (layout?.headerRow ?? 1) && acceptedOrderIds.has(String(row[0] ?? '')) ? [i] : []) ?? [];
-    if (matches.length > 1) throw new Error('EXPORT_DUPLICATE_ORDER');
+    const rows = [input.values, ...(input.additionalRows ?? [])];
+    const byItem = layout?.rowMode === 'item';
+    if (!byItem && matches.length > 1) throw new Error('EXPORT_DUPLICATE_ORDER');
+    if ((!byItem && rows.length > 1) || rows.some(row => row.length !== input.values.length ||
+      (byItem && row[keyIndex] !== input.orderId))) throw new Error('EXPORT_MAPPING_INVALID');
+    if (matches.length && matches.length !== rows.length) throw new Error('EXPORT_ITEM_ROWS_CHANGED');
     const rowIndex = matches[0] ?? -1;
     const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
     // RAW null skips a cell, including existing values and formulas in unassigned columns.
-    const cells = input.values.map((value, i) => !layout || layout.fields[i] ? value : null);
-    const body = JSON.stringify({ values: [cells] });
+    const values = rows.map(row => row.map((value, i) => !layout || layout.fields[i] ? value : null));
+    const cells = values[0]!;
+    const body = JSON.stringify({ values });
     const lastColumn = columnName(input.values.length);
+
+    if (matches.length > 1 && layout) {
+      // Rows can be sorted. Preflight the entire group, including formulas, before one write.
+      const ranges = matches.map(i => quotedSheet + '!A' + (i + 1) + ':' + lastColumn + (i + 1));
+      const current: unknown[][] = [];
+      const endpoint = base.slice(0, -1);
+      for (let start = 0; start < ranges.length;) {
+        const query = new URLSearchParams({ valueRenderOption: 'FORMULA' });
+        do { query.append('ranges', ranges[start++]!); } while (start < ranges.length && query.toString().length < 1500);
+        const read = await this.fetchFn(endpoint + ':batchGet?' + query, { headers });
+        if (!read.ok) throw new Error('Cannot verify order rows');
+        const payload = await read.json() as { valueRanges?: { values?: unknown[][] }[] };
+        for (const part of payload.valueRanges ?? []) current.push(part.values?.[0] ?? []);
+      }
+      if (current.length !== ranges.length) throw new Error('EXPORT_ITEM_ROWS_CHANGED');
+      const sku = layout.fields.indexOf('sku');
+      const remaining = new Set(values.keys());
+      const data = current.map((row, index) => {
+        if (!acceptedOrderIds.has(String(row[keyIndex] ?? ''))) throw new Error('EXPORT_PROTECTED_ROW');
+        const candidates = [...remaining].filter(i => sku < 0 || String(values[i]![sku] ?? '') === String(row[sku] ?? ''));
+        const line = candidates.find(i => layout.fields.every((field, col) =>
+          (field !== 'quantity' && field !== 'unit_price' && field !== 'items') ||
+          String(values[i]![col] ?? '') === String(row[col] ?? ''))) ?? candidates[0];
+        if (line === undefined) throw new Error('EXPORT_ITEM_ROWS_CHANGED');
+        remaining.delete(line);
+        const next = values[line]!;
+        if (row.some((value, i) => next[i] != null && String(value).startsWith('='))) throw new Error('EXPORT_PROTECTED_ROW');
+        return { range: ranges[index]!, values: [next] };
+      });
+      const write = await this.fetchFn(endpoint + ':batchUpdate', {
+        method: 'POST', headers, body: JSON.stringify({ valueInputOption: 'RAW', data }),
+      });
+      if (!write.ok) throw new Error('Google Sheets API returned HTTP ' + write.status);
+      return { action: 'updated', rowNumber: rowIndex + 1 };
+    }
 
     if (rowIndex >= 1) {
       const rowNumber = rowIndex + 1;

@@ -1,6 +1,6 @@
 import { assertTenantAcceptingMutations, TenantLifecycleFrozenError, type PrismaClient, withTenantTransaction } from '@autosale/database';
 import type { GoogleSheetsAdapter } from '@autosale/integrations';
-import { defaultOrderFields, orderTemplateFields, exportLayoutSchema, sameHeaders, type ExportLayout } from '@autosale/contracts';
+import { defaultOrderFields, orderTemplateFields, itemTemplateFields, exportLayoutSchema, sameHeaders, type ExportLayout } from '@autosale/contracts';
 import { suggestFields, type OrderMapper } from './order-column-mapping.js';
 import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
 
@@ -64,8 +64,9 @@ export class GoogleSheetsSettingsService {
     const saved = exportLayoutSchema.safeParse(existing?.requiredHeaders);
     if (existing?.spreadsheetId === input.spreadsheetId && existing.sheetName === input.sheetName &&
         saved.success && saved.data.headerRow === input.headerRow && sameHeaders(headers, saved.data.headers)) {
-      return { headers, fields: saved.data.fields, source: 'saved' };
+      return { headers, fields: saved.data.fields, rowMode: saved.data.rowMode ?? 'order', source: 'saved' };
     }
+    if (sameHeaders(headers, itemTemplateFields)) return { headers, fields: [...itemTemplateFields], source: 'template' };
     if (sameHeaders(headers, orderTemplateFields)) return { headers, fields: [...orderTemplateFields], source: 'template' };
     if (sameHeaders(headers, requiredHeaders)) return { headers, fields: requiredHeaders, source: 'template' };
     let proposal;
@@ -78,14 +79,15 @@ export class GoogleSheetsSettingsService {
 
   async confirm(tenantId: string, input: Destination & { layout: ExportLayout; addKey: boolean; initialize: boolean }) {
     const { layout, headerRow, spreadsheetId, sheetName, initialize, addKey } = input;
+    const template = layout.rowMode === 'item' ? itemTemplateFields : orderTemplateFields;
     if (layout.headerRow !== headerRow || !layout.fields.some(f => f && f !== 'manager_note' && f !== 'order_id') ||
       (addKey && (layout.fields.at(-1) !== 'order_id' || layout.headers.at(-1) !== 'order_id')) ||
-      (initialize && (addKey || !sameHeaders(layout.headers, orderTemplateFields) ||
-        !sameHeaders(layout.fields.map(v => v ?? ''), orderTemplateFields) || headerRow !== 1))) throw new BadRequestException('Invalid layout');
+      (initialize && (addKey || !sameHeaders(layout.headers, template) ||
+        !sameHeaders(layout.fields.map(v => v ?? ''), template) || headerRow !== 1))) throw new BadRequestException('Invalid layout');
     const { sheets, credentialRef, headers } = await this.access(tenantId, input);
     if (initialize) {
       if (headers.some(h => h.trim()) || await sheets.hasOrderData?.(input)) throw new ConflictException();
-      await sheets.initializeHeaderIfEmpty({ spreadsheetId, sheetName, headers: [...orderTemplateFields] });
+      await sheets.initializeHeaderIfEmpty({ spreadsheetId, sheetName, headers: [...template] });
     } else if (addKey) {
       if (!sameHeaders(headers, layout.headers.slice(0, -1)) || headers.includes('order_id') || !sheets.addOrderKey) throw new ConflictException();
       try { await sheets.addOrderKey({ spreadsheetId, sheetName, headerRow, column: layout.headers.length }); }
@@ -163,7 +165,7 @@ export class GoogleSheetsSettingsService {
 
   private map(row: { spreadsheetId: string; sheetName: string; status: string; requiredHeaders: unknown; lastValidatedAt: Date | null; errorSummary: string | null }) {
     const layout = exportLayoutSchema.safeParse(row.requiredHeaders);
-    return { spreadsheetId: row.spreadsheetId, sheetName: row.sheetName, status: row.status, headerRow: layout.success ? layout.data.headerRow : 1, requiredHeaders: Array.isArray(row.requiredHeaders) ? row.requiredHeaders : requiredHeaders, lastValidatedAt: row.lastValidatedAt?.toISOString() ?? null, errorSummary: row.errorSummary };
+    return { spreadsheetId: row.spreadsheetId, sheetName: row.sheetName, status: row.status, rowMode: layout.success ? layout.data.rowMode ?? 'order' : 'order', headerRow: layout.success ? layout.data.headerRow : 1, requiredHeaders: Array.isArray(row.requiredHeaders) ? row.requiredHeaders : requiredHeaders, lastValidatedAt: row.lastValidatedAt?.toISOString() ?? null, errorSummary: row.errorSummary };
   }
 
   private async verifyOAuthBinding(tenantId: string, spreadsheetId: string, sheetName: string): Promise<string | null> {

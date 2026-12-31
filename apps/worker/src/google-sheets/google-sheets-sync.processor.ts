@@ -65,14 +65,19 @@ export class GoogleSheetsSyncProcessor {
         ? await this.oauthSheets(tenantId, destination.credentialRef)
         : this.sheets;
       if (!sheets) throw new Error('Google connection is not configured');
-      const values = mapRow(headers, order, new Map(products.map((product) => [product.sku, product.name])));
+      const names = new Map(products.map(product => [product.sku, product.name]));
+      const byItem = context.layout.rowMode === 'item';
+      const rows = byItem && order.items.length
+        ? order.items.map((item, i) => mapRow(headers, { ...order, items: [item] }, names, i))
+        : [mapRow(headers, order, names)];
       const result = await sheets.upsertRow({
         layout: context.layout,
         spreadsheetId: destination.spreadsheetId,
         sheetName: destination.sheetName,
         orderId: order.publicNumber,
         legacyOrderIds: [order.id],
-        values,
+        values: rows[0]!,
+        ...(rows.length > 1 ? { additionalRows: rows.slice(1) } : {}),
       });
       await withTenantTransaction(this.prisma, tenantId, async tx => {
         const data = { rowNumber: result.rowNumber, lastSyncedAt: new Date(), errorSummary: null };
@@ -127,16 +132,16 @@ const exportRelations = {
 
 type ExportOrder = Prisma.OrderGetPayload<{ include: typeof exportRelations }>;
 
-function mapRow(headers: string[], order: ExportOrder, productNames: Map<string, string>): Array<string | number | null> {
+function mapRow(headers: string[], order: ExportOrder, productNames: Map<string, string>, lineIndex?: number): Array<string | number | null> {
   const terms = order.commercialTerms;
   const total = terms?.pricingStatus === 'READY' && terms.currency ? terms.totalAmount?.toFixed(2) : undefined;
   const payments = (order.payments ?? []).filter(p => !p.cancelledAt);
   const paid = total ? calculateOrderPaymentSummary(total, payments.map(p => ({
     amount: p.amount.toFixed(2), cancelledAt: null,
   }))) : null;
-  const prices = order.items.map(item => item.unitPriceSnapshot?.toFixed(2) ?? '');
+
   // RAW empty strings clear mapped values on cancellation. Null is reserved for untouched cells.
-  const price = prices.length === 1 && prices[0] ? Number(prices[0]) : prices.join('; ');
+  const money = (values: string[]) => values.length === 1 && values[0] ? Number(values[0]) : values.join('; ');
   const extraction = (order.extraction ?? {}) as Extraction;
   const items = order.items.map((item) => `${item.catalogId ?? ''} × ${item.quantity}${[item.color, item.size].filter(Boolean).map((value) => `, ${value}`).join('')}`).join('; ');
   const fields: Record<string, string | number | null> = {
@@ -146,13 +151,17 @@ function mapRow(headers: string[], order: ExportOrder, productNames: Map<string,
     phone: extraction.customer?.phone ?? null, customer_phone: extraction.customer?.phone ?? null, instagram_username: extraction.customer?.instagramUsername ?? null,
     city: extraction.delivery?.city ?? null, delivery_city: extraction.delivery?.city ?? null, address: extraction.delivery?.address ?? null,
     nova_poshta_branch: extraction.delivery?.novaPoshtaBranch ?? null, delivery_branch: extraction.delivery?.novaPoshtaBranch ?? null,
-    sku: order.items.map((item) => item.catalogId).filter(Boolean).join('; '),
-    product_name: order.items.map((item) => item.catalogId ? productNames.get(item.catalogId) ?? '' : '').filter(Boolean).join('; '),
-    unit_price: price, total_amount: total ? Number(total) : '', currency: terms?.currency ?? '',
+    sku: order.items.map((item) => item.catalogId ?? '').join('; '),
+    product_name: order.items.map((item) => item.catalogId ? productNames.get(item.catalogId) ?? '' : '').join('; '),
+    unit_price: money(order.items.map(item => item.unitPriceSnapshot?.toFixed(2) ?? '')),
+    line_total: money(order.items.map(item => item.lineTotalSnapshot?.toFixed(2) ?? '')),
+    // Keep the grand total numeric and count it exactly once across the group.
+    total_amount: !lineIndex && total ? Number(total) : '', currency: terms?.currency ?? '',
     payment_method: [...new Set(payments.map(p => methodLabels[p.method]))].join('; '),
     payment_status: paid ? paymentLabels[paid.status] : '',
     tracking_number: order.shipments?.[0]?.trackingNumber ?? '',
-    quantity: order.items.map((item) => item.quantity).join('; '), items, manager_note: null,
+    quantity: lineIndex === undefined ? order.items.map(item => item.quantity).join('; ') : order.items[0]!.quantity,
+    items, manager_note: null,
     confidence: order.overallConfidence ?? null,
     approved_at: formatWorkspaceDate(order.approvedAt),
   };

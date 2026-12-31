@@ -1,3 +1,16 @@
+.export-mode-summary { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+.export-mode { min-inline-size: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.export-mode legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.export-mode-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr)); gap: 8px; margin-bottom: 8px; }
+.export-mode-options label {
+  display: flex; align-items: center; gap: 8px; padding: 12px; min-height: 48px;
+  color: var(--ink); border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  font-size: 14px; font-weight: 600; line-height: 1.4;
+}
+.export-mode-options label.is-selected { border-color: var(--accent); background: var(--surface); }
+.export-mode-options input[type="radio"] {
+  appearance: auto; flex: none; margin: 0; padding: 0; width: 18px; height: 18px; min-height: 18px; accent-color: var(--accent);
+}
 .export-config { display: grid; gap: 16px; min-width: 0; }
 .export-config p, .export-dialog p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .export-config .data-selection-summary { margin: 0; }

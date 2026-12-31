@@ -8,7 +8,7 @@ type Change = { orderId: string; kind: 'payment' | 'pricing' } | { shipmentId: s
 export async function refreshOrderExport(tx: Prisma.TransactionClient, tenantId: string, change: Change) {
   const columns = change.kind === 'shipment' ? ['tracking_number']
     : change.kind === 'payment' ? ['payment_method', 'payment_status']
-    : ['unit_price', 'total_amount', 'currency', 'payment_status'];
+    : ['unit_price', 'line_total', 'total_amount', 'currency', 'payment_status'];
   const orderId = change.kind === 'shipment'
     ? Prisma.sql`(SELECT order_id FROM shipments WHERE tenant_id = ${tenantId}::uuid AND id = ${change.shipmentId}::uuid)`
     : Prisma.sql`${change.orderId}::uuid`;

@@ -70,6 +70,9 @@ describe('GoogleSheetsSettingsForm', () => {
     open();
     await screen.findByRole('dialog');
     expect(screen.getByText('Old')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Один рядок на замовлення' })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: 'Один рядок на товар' }));
+    expect(mock).toHaveBeenCalledTimes(3);
     const second = screen.getByRole('combobox', { name: /Вартість/ });
     const submit = screen.getByRole('button', { name: 'Підтвердити експорт' });
     fireEvent.change(second, { target: { value: 'customer_phone' } });
@@ -87,7 +90,7 @@ describe('GoogleSheetsSettingsForm', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(mock.mock.calls.at(-1)![0]).toBe('/api/settings/google-sheets/confirm');
     expect(JSON.parse(mock.mock.calls.at(-1)![1].body)).toMatchObject({
-      spreadsheetId: 'orders-sheet', sheetName: 'Замовлення', layout: { headers, fields: ['customer_phone', null, 'order_id'] },
+      spreadsheetId: 'orders-sheet', sheetName: 'Замовлення', layout: { rowMode: 'item', headers, fields: ['customer_phone', null, 'order_id'] },
     });
   });
 });

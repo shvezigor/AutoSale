@@ -366,6 +366,36 @@ describe('reviewed order layouts', () => {
     await expect(make(fn).upsertRow(options)).rejects.toThrow('EXPORT_PROTECTED_ROW');
     expect(fn.mock.calls.every(call => !call[1].method)).toBe(true);
   });
+  const group = { ...options, layout: { ...options.layout, rowMode: 'item' as const,
+    fields: ['sku' as const, null, 'order_id' as const] },
+    values: ['A','ignore','AS-1'], additionalRows: [['B','skip','AS-1']] };
+  it('appends the complete group once, preserving skipped columns', async () => {
+    const fn = vi.fn().mockResolvedValueOnce(result([options.layout.headers]))
+      .mockResolvedValueOnce(result([[],[],['Номер']])).mockResolvedValueOnce(result([]));
+    await expect(make(fn).upsertRow(group)).resolves.toMatchObject({ action: 'appended', rowNumber: 4 });
+    expect(JSON.parse(fn.mock.calls[2]![1].body).values).toEqual([['A',null,'AS-1'],['B',null,'AS-1']]);
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+  const existing = (last: string) => vi.fn().mockResolvedValueOnce(result([options.layout.headers]))
+    .mockResolvedValueOnce(result([[],[],[],['AS-1'],['AS-2'],['AS-1']]))
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ valueRanges: [
+      { values: [['B','=C1','AS-1']] }, { values: [[last,'note','AS-1']] },
+    ] }) }).mockResolvedValueOnce(result([]));
+  it('updates sorted, non-contiguous rows by SKU in a single batch', async () => {
+    const fn = existing('A');
+    await expect(make(fn).upsertRow(group)).resolves.toEqual({ action: 'updated', rowNumber: 4 });
+    expect(JSON.parse(fn.mock.calls[3]![1].body)).toEqual({ valueInputOption: 'RAW', data: [
+      { range: "'2025'!A4:C4", values: [['B',null,'AS-1']] },
+      { range: "'2025'!A6:C6", values: [['A',null,'AS-1']] },
+    ] });
+  });
+  it('rejects partial groups, foreign SKUs and protected cells without any writes', async () => {
+    const partial = vi.fn().mockResolvedValueOnce(result([options.layout.headers])).mockResolvedValueOnce(result([[],[],[],['AS-1']]));
+    for (const fn of [partial, existing('X'), existing('=A2')]) {
+      await expect(make(fn).upsertRow(group)).rejects.toThrow();
+      expect(fn.mock.calls.every(call => !call[1].method)).toBe(true);
+    }
+  });
   it('does not append again if the ID is duplicated', async () => {
     const fn = vi.fn().mockResolvedValueOnce(result([options.layout.headers]))
       .mockResolvedValueOnce(result([[], [], [], ['AS-1'], ['AS-1']]));

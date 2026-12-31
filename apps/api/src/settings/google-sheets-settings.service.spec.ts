@@ -95,7 +95,7 @@ describe('order export review', () => {
     const sheets = { readHeader: vi.fn().mockResolvedValue(headers), addOrderKey: vi.fn() };
     const mapper = vi.fn().mockResolvedValue(['customer_name','order_id',null,'customer_phone']);
     const service = new GoogleSheetsSettingsService(prisma as never, sheets as never, {}, undefined, undefined, mapper);
-    return { service, upsert, mapper, sheets };
+    return { service, upsert, mapper, sheets, prisma };
   }
   it('keeps the current destination until confirmation and rejects stale headers', async () => {
     const { service, upsert, mapper, sheets } = setup();
@@ -123,6 +123,19 @@ describe('order export review', () => {
     sheets.readHeader.mockResolvedValueOnce(headers).mockResolvedValueOnce(layout.headers);
     await expect(service.confirm('demo', input)).resolves.toMatchObject({ status: 'ACTIVE' });
     expect(sheets.addOrderKey).toHaveBeenCalledWith({ ...target, column: 5 });
+  });
+
+  it('remembers per-item mode after confirming and defaults old layouts to one row per order', async () => {
+    const { service, prisma, upsert } = setup();
+    const layout = { version: 1 as const, headerRow: 3, headers,
+      fields: ['customer_name' as const, 'order_id' as const, null, 'line_total' as const] };
+    prisma.googleSheetsDestination.findUnique.mockResolvedValue({ ...target, requiredHeaders: layout });
+    await expect(service.get('demo')).resolves.toMatchObject({ rowMode: 'order' });
+    await expect(service.confirm('demo', { ...target, initialize: false, addKey: false,
+      layout: { ...layout, rowMode: 'item' } })).resolves.toMatchObject({ rowMode: 'item' });
+    prisma.googleSheetsDestination.findUnique.mockResolvedValue(upsert.mock.calls[0]![0].create);
+    await expect(service.get('demo')).resolves.toMatchObject({ rowMode: 'item' });
+    await expect(service.preview('demo', { ...target, useAI: true })).resolves.toMatchObject({ rowMode: 'item', source: 'saved' });
   });
 
   it('falls back without making a write when AI is disabled or unavailable', async () => {

@@ -5,11 +5,13 @@ export const defaultOrderFields = [
   'sku', 'product_name', 'quantity', 'delivery_city', 'delivery_branch', 'manager_note', 'confidence', 'updated_at',
 ] as const;
 export const orderTemplateFields = [...defaultOrderFields, 'unit_price', 'total_amount', 'currency', 'payment_method', 'payment_status', 'tracking_number'] as const;
-export const orderFields = [...orderTemplateFields, 'instagram_username', 'address', 'items', 'approved_at'] as const;
+export const itemTemplateFields = [...orderTemplateFields, 'line_total'] as const;
+export const orderFields = [...itemTemplateFields, 'instagram_username', 'address', 'items', 'approved_at'] as const;
 export type OrderField = typeof orderFields[number];
 export const orderFieldsSchema = z.array(z.enum(orderFields).nullable()).min(1).max(256);
 export const exportLayoutSchema = z.object({
   version: z.literal(1),
+  rowMode: z.enum(['order', 'item']).optional(),
   headerRow: z.number().int().min(1).max(1000),
   headers: z.array(z.string().max(256)).min(1).max(256),
   fields: orderFieldsSchema,
@@ -19,6 +21,7 @@ export const exportLayoutSchema = z.object({
     used.includes('order_id') && fields.every((f,i) => !f || headers[i]?.trim());
 });
 export type ExportLayout = z.infer<typeof exportLayoutSchema>;
+export type ExportRowMode = NonNullable<ExportLayout['rowMode']>;
 export function sameHeaders(a: readonly string[], b: readonly string[]) {
   return a.length === b.length && a.every((s,i) => b[i] === s);
 }
