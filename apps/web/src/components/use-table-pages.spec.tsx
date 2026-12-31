@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { useTablePages } from './use-table-pages';
+import { createRef, StrictMode, type RefObject } from 'react';
+import { useTablePages, type TableBookmark } from './use-table-pages';
 
 const first = [{ id: 'a' }, { id: 'b' }];
 const keyOf = (row: { id: string }) => row.id;
@@ -20,14 +21,15 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); callbacks.clear(); fetchPage.mockReset(); });
 
-function Fixture({ url = '/orders?search=A%26B&status=APPROVED&paymentStatus=PAID&shipmentStatus=DELIVERED&procurementStatus=READY' }) {
-  const { records, cards, rows, pagination } = useTablePages({
-    initial: first, url, endpoint: url.startsWith('/orders') ? '/orders/rows' : '/api/catalogue',
+type Memory = RefObject<TableBookmark<{ id: string }> | null>;
+function Fixture({ memory = null, initial = first, url = '/orders?search=A%26B&status=APPROVED&paymentStatus=PAID&shipmentStatus=DELIVERED&procurementStatus=READY' }: { memory?: Memory | null; initial?: typeof first; url?: string }) {
+  const { records, cards, rows, pagination, remember } = useTablePages({
+    initial, memory, url, endpoint: url.startsWith('/orders') ? '/orders/rows' : '/api/catalogue',
     total: 5, page: 1, pageSize: 2, sort: 'customer', direction: 'asc', keyOf,
   });
   return <>
-    <div ref={records}><table><tbody>{rows.map(row => <tr key={row.id}><td>{row.id}</td></tr>)}</tbody></table></div>
-    <div ref={cards}>{rows.map(row => <article key={row.id}>{row.id}</article>)}</div>
+    <div ref={records}><table><tbody>{rows.map(row => <tr key={row.id} onClick={e => remember(e.currentTarget)}><td>{row.id}</td></tr>)}</tbody></table></div>
+    <div ref={cards}>{rows.map(row => <article key={row.id} onClick={e => remember(e.currentTarget)}>{row.id}</article>)}</div>
     {pagination.retry && <button onClick={pagination.retry}>Retry</button>}
   </>;
 }
@@ -69,4 +71,63 @@ it('discards an outstanding response when the query changes', async () => {
   expect(fetchPage.mock.calls[0]![1].signal.aborted).toBe(true);
   await act(async () => finish(incoming(2, ['old'])));
   expect(screen.queryByText('old')).toBeNull();
+});
+
+it('restores the loaded order window and horizontal scroll on return, then consumes it', async () => {
+  const memory = createRef<TableBookmark<{ id: string }>>();
+  const view = render(<Fixture memory={memory} />);
+  fetchPage.mockResolvedValueOnce(incoming(2, ['c', 'd']));
+  await act(async () => trigger('tr:last-child'));
+  screen.getByRole('table').parentElement!.scrollLeft = 70;
+  const row = screen.getAllByRole('row')[3]!;
+  vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -280, 100, 40));
+  fireEvent.click(row);
+  view.unmount();
+  fetchPage.mockImplementation(() => Promise.resolve(incoming(2, ['c', 'updated'])));
+  const returned = render(<StrictMode><Fixture memory={memory} /></StrictMode>);
+  const table = screen.getByRole('table').parentElement!;
+  expect(table.scrollTop).toBe(280);
+  expect(table.scrollLeft).toBe(70);
+  expect(screen.getAllByRole('row')).toHaveLength(4);
+  expect(memory.current).toBeNull();
+  await act(async () => {});
+  expect(screen.getAllByRole('row')[3]).toHaveTextContent('updated');
+  returned.unmount();
+  render(<Fixture memory={memory} />);
+  expect(screen.getAllByRole('row')).toHaveLength(2);
+});
+
+it('restores mobile catalogue cards after a save and keeps them on a failed refresh until retry', async () => {
+  const scroll = vi.fn();
+  vi.stubGlobal('scrollBy', scroll);
+  const view = render(<Fixture url="/catalogue" />);
+  fetchPage.mockResolvedValueOnce(incoming(2, ['c', 'd'])).mockResolvedValueOnce(incoming(3, ['e']));
+  await act(async () => trigger('article:last-child'));
+  await act(async () => trigger('article:last-child'));
+  const card = screen.getAllByRole('article')[4]!;
+  vi.spyOn(card.parentElement!, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+  vi.spyOn(card, 'getBoundingClientRect').mockReturnValueOnce(new DOMRect(0, 230, 100, 50)).mockReturnValue(new DOMRect(0, 300, 100, 50));
+  fireEvent.click(card);
+  fetchPage.mockResolvedValueOnce(incoming(2, ['c', 'd'])).mockResolvedValueOnce(new Response(null, { status: 503 }));
+  view.rerender(<Fixture url="/catalogue" initial={first.slice()} />);
+  expect(scroll).toHaveBeenCalledWith({ top: 70, behavior: 'instant' });
+  const retry = await screen.findByText('Retry');
+  expect(screen.getAllByRole('article')[4]).toHaveTextContent('e');
+  fetchPage.mockResolvedValueOnce(incoming(3, ['edited']));
+  await act(async () => fireEvent.click(retry));
+  expect(screen.getAllByRole('article')[4]).toHaveTextContent('edited');
+  expect(fetchPage).toHaveBeenCalledTimes(5);
+});
+
+it('does not restore an unrelated search or reuse a stale bookmark', async () => {
+  const memory = createRef<TableBookmark<{ id: string }>>();
+  const view = render(<Fixture memory={memory} />);
+  fetchPage.mockResolvedValueOnce(incoming(2, ['c', 'd']));
+  await act(async () => trigger('tr:last-child'));
+  fireEvent.click(screen.getAllByRole('row')[2]!);
+  view.unmount();
+  render(<Fixture memory={memory} url="/orders?search=changed" />);
+  expect(memory.current).toBeNull();
+  expect(screen.getAllByRole('row')).toHaveLength(2);
+  expect(fetchPage).toHaveBeenCalledTimes(1);
 });

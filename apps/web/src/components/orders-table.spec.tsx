@@ -42,7 +42,7 @@ const order: ManagerOrder = {
 afterEach(() => { cleanup(); push.mockReset(); replace.mockReset(); });
 
 describe('OrdersTable', () => {
-  it('links an appended order back to its own filtered page in both layouts', async () => {
+  it('links an appended order back to the original filtered list in both layouts', async () => {
     const callbacks: (() => void)[] = [];
     vi.stubGlobal('IntersectionObserver', class {
       constructor(private callback: IntersectionObserverCallback) {}
@@ -61,7 +61,7 @@ describe('OrdersTable', () => {
       expect(request).toHaveBeenCalledTimes(1);
       const links = screen.getAllByRole('link').filter(link => link.getAttribute('href')?.startsWith('/orders/extra?'));
       expect(links).toHaveLength(2);
-      for (const link of links) expect(decodeURIComponent(link.getAttribute('href')!)).toBe('/orders/extra?returnTo=/orders?search=TEST&sort=customer&page=2&pageSize=10');
+      for (const link of links) expect(decodeURIComponent(link.getAttribute('href')!)).toBe('/orders/extra?returnTo=/orders?search=TEST&sort=customer&pageSize=10');
       expect(screen.getByRole('status')).toHaveTextContent('1–11 із 11');
     } finally { vi.unstubAllGlobals(); }
   });

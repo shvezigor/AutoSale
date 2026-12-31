@@ -35,7 +35,7 @@ export type EditableProduct = {
   updatedAt?: string | undefined;
 };
 
-type ProductEditorProps = { product?: EditableProduct; onClose: () => void };
+type ProductEditorProps = { product?: EditableProduct; onClose: () => void; onSaved?: () => void };
 const controls = ['sku', 'name', 'price', 'currency', 'stockQuantity', 'category', 'brand', 'color', 'size', 'aliases', 'description'] as const;
 type ProductField = typeof controls[number];
 type SaveState = 'idle' | 'saving' | 'error';
@@ -50,7 +50,7 @@ function savedPhotos(urls: string[] = []): EditorPhoto[] {
   return urls.map((value, id) => ({ id, value }));
 }
 
-export function ProductEditor({ product, onClose }: ProductEditorProps) {
+export function ProductEditor({ product, onClose, onSaved }: ProductEditorProps) {
   const router = useRouter();
   const initial = { ...emptyProduct, ...product };
   const [form, setForm] = useState(initial);
@@ -150,6 +150,7 @@ export function ProductEditor({ product, onClose }: ProductEditorProps) {
 
       setState('idle');
       toast.show({ type: 'success', title: editing ? t('catalogue.changesSavedToast') : t('catalogue.addedToast') });
+      onSaved?.();
       onClose();
       router.refresh();
     } catch {
