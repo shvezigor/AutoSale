@@ -1,5 +1,5 @@
 import type { ConversationListResponse } from '../../../../packages/contracts/src/conversations';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ refreshConversationList: vi.fn(), refreshConversationStatusCounts: vi.fn() }));
@@ -21,9 +21,90 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   api.refreshConversationList.mockReset();
+  navigation.pathname = '/conversations/' + initial[0]!.id;
 });
 
 describe('LiveConversationList', () => {
+  function openThread(index = 3, scrollTop = 160) {
+    navigation.pathname = '/conversations';
+    const items = Array.from({ length: 5 }, (_, index) => ({
+      ...initial[0]!, id: 'demo-' + index, participantName: 'Fictional ' + index,
+    }));
+    const tree = (query = '') => <ConversationTriageProvider initialPage={{ items, nextCursor: null }}
+      initialCounts={{ ACTIVE: 5, CLOSED: 0, INACTIVE: 0 }}><LiveConversationList query={query} /></ConversationTriageProvider>;
+    const view = render(tree());
+    const list = screen.getByRole('navigation');
+    const link = screen.getAllByRole('link')[index]!;
+    let visible = true;
+    Object.defineProperty(list, 'clientHeight', { get: () => visible ? 180 : 0 });
+    list.scrollTop = scrollTop;
+    for (const row of Array.from(list.children)) {
+      const rect = () => new DOMRect(0, Array.from(list.children).indexOf(row) * 80 - list.scrollTop, 300, 80);
+      vi.spyOn(row, 'getBoundingClientRect').mockImplementation(rect);
+      vi.spyOn(row.querySelector('a')!, 'getBoundingClientRect').mockImplementation(rect);
+    }
+    function navigate(path: string, shown: boolean, query = '') {
+      navigation.pathname = path;
+      visible = shown;
+      view.rerender(tree(query));
+    }
+    document.addEventListener('click', event => event.preventDefault(), { once: true });
+    fireEvent.click(link);
+    return { items, list, link, navigate };
+  }
+
+  it('restores the selected link at the same offset after the mobile list was hidden', async () => {
+    vi.useFakeTimers();
+    const { items, list, link, navigate } = openThread();
+    navigate('/conversations/demo-3', false);
+    list.scrollTop = 0;
+    api.refreshConversationList.mockResolvedValue({ items: [{ ...items[0], id: 'new' }, ...items], nextCursor: null });
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    navigate('/conversations', true);
+    expect(list.scrollTop).toBe(240);
+    expect(link.getBoundingClientRect().top).toBe(80);
+    expect(link).toHaveFocus();
+  });
+
+  it('restores focus on a partly visible first chat after a mobile loading boundary', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    try {
+      const { list, link, navigate } = openThread(0, 40);
+      navigate('/conversations/demo-0', true);
+      list.scrollTop = 0;
+      navigate('/conversations', true);
+      expect(list.scrollTop).toBe(40);
+      expect(link).toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the reading position if a reply promotes the opened chat to the top', async () => {
+    vi.useFakeTimers();
+    const { items, list, navigate } = openThread();
+    navigate('/conversations/demo-3', false);
+    list.scrollTop = 0;
+    api.refreshConversationList.mockResolvedValue({ items: [items[3], ...items.filter((_, i) => i !== 3)], nextCursor: null });
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    navigate('/conversations', true);
+    expect(list.scrollTop).toBe(240);
+  });
+
+  it('respects a newer desktop scroll and discards the bookmark after a search change', () => {
+    const { list, navigate, link } = openThread();
+    navigate('/conversations/demo-3', true);
+    list.scrollTop = 89;
+    navigate('/conversations', true);
+    expect(list.scrollTop).toBe(89);
+    document.addEventListener('click', event => event.preventDefault(), { once: true });
+    fireEvent.click(link);
+    navigate('/conversations/demo-3', false);
+    list.scrollTop = 0;
+    navigate('/conversations', true, 'Fictional');
+    expect(list.scrollTop).toBe(0);
+  });
+
   it('refreshes previews and ordering without a page reload', async () => {
     vi.useFakeTimers();
     api.refreshConversationList.mockResolvedValue({

@@ -45,7 +45,7 @@ function InboxContent({ children }: { children: ReactNode }) {
 export function ConversationBackLink() {
   const { status } = useConversationTriage();
   const { t } = useI18n();
-  return <Link className="inbox-back icon-button" prefetch={false} href={`/conversations?status=${status.toLowerCase()}`} aria-label={t('conversations.listLabel')}>
+  return <Link className="inbox-back icon-button" prefetch={false} scroll={false} href={`/conversations?status=${status.toLowerCase()}`} aria-label={t('conversations.listLabel')}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>
   </Link>;
 }

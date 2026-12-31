@@ -10,10 +10,11 @@ import { useI18n } from '../i18n/i18n-provider';
 interface ConversationListProps {
   conversations: ConversationListResponse['items'];
   listRef?: Ref<HTMLElement>;
+  onOpen?: (link: HTMLAnchorElement) => void;
   status?: string;
   selectedId?: string | undefined;
 }
-export function ConversationList({ conversations, selectedId, status, listRef }: ConversationListProps) {
+export function ConversationList({ conversations, selectedId, status, listRef, onOpen }: ConversationListProps) {
   const { formatDate, t } = useI18n();
   if (conversations.length === 0) {
     return <p className="empty-list">{t('conversations.emptyList')}</p>;
@@ -39,6 +40,11 @@ export function ConversationList({ conversations, selectedId, status, listRef }:
           <div className="conversation-row-actions" key={conversation.id}>
             <Link
               prefetch={false}
+              scroll={false}
+              onClick={event => {
+                if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                onOpen?.(event.currentTarget);
+              }}
               className="conversation-row"
               data-selected={conversation.id === selectedId}
               aria-current={conversation.id === selectedId ? 'page' : undefined}

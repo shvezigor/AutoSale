@@ -71,6 +71,12 @@ No permanent delete or Meta inbox deletion; no automatic status change on delive
 
 ## Browser refresh and rendering
 
+### Returning to the conversation list
+
+The shared inbox layout keeps the search, selected status and loaded pages during navigation. A normal row activation records the link and its position inside the list. If the chat hides the list, both the back arrow and browser Back restore this offset and keyboard focus without scrolling the document. When a reply promotes the opened chat to the top or a move removes it, preserve a neighboring row at its previous offset, falling back to the prior scroll position. On wide screens, leave the visible sidebar at its latest position even if the manager continued scrolling while the chat was open. Search or status changes discard the bookmark. It exists only in the mounted inbox. No additional API requests or persistent storage are needed.
+
+### List paging
+
 The unfiltered list preloads the next 50 conversations when the last row approaches within 960 CSS pixels of the scroll container's lower edge. IntersectionObserver pauses in hidden documents. Load more is also available manually, including in filtered views and browsers without IntersectionObserver. A failed page keeps the existing rows and offers Retry for that status. Automatic paging resumes after a successful retry. Keep the footer outside the scroll container. Only one append per status can run at a time. A background poll cannot discard a page appended during its request.
 
 When the first page is unchanged, the next four short polls can reuse loaded older pages. Every fifth poll (normally 15 seconds), a changed first page, a status switch or a mutation refresh rechecks the expanded window for membership changes. Status menus share a per-ID version index. Browser acceptance should exercise delayed pages, interrupted loading, search and the final partial page at phone, tablet and desktop widths with fictional conversations.
