@@ -293,7 +293,7 @@ describe('ConversationsService', () => {
     expect(first.items[0]).toMatchObject({
       participantName: 'Олена Коваль',
       participantUsername: 'olena.koval',
-      participantAvatarUrl: expect.stringMatching(/^\/api\/media\/instagram-profiles\/.+\/avatar\?v=avatar-v1$/),
+      participantAvatarUrl: expect.stringMatching(/^\/api\/media\/participants\/.+\/avatar\?v=avatar-v1$/),
     });
     expect(first.items[1]).toMatchObject({
       participantName: null,
@@ -346,7 +346,7 @@ describe('ConversationsService', () => {
       channel: 'INSTAGRAM',
       participantName: 'Олена Коваль',
       participantUsername: 'olena.koval',
-      participantAvatarUrl: expect.stringContaining('/api/media/instagram-profiles/'),
+      participantAvatarUrl: expect.stringContaining('/api/media/participants/'),
       messages: [{ text: 'Повідомлення 2' }],
     });
   });

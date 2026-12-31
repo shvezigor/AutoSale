@@ -1,5 +1,5 @@
 import type { ConversationListResponse } from '../../../../packages/contracts/src/conversations';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./conversation-triage-context', () => ({ conversationStatuses: ['ACTIVE', 'INACTIVE', 'CLOSED'], useConversationTriage: () => ({ confirmedStatus: (_id: string, initial: unknown) => initial, pendingIds: new Set(), recoveryIds: new Set(), moveConversation: vi.fn(), error: '', announcement: '' }) }));
@@ -21,6 +21,16 @@ const fixtureSummary: ConversationListResponse['items'][number] = {
 afterEach(cleanup);
 
 describe('ConversationList', () => {
+  it('falls back on image failure and retries when the version changes', () => {
+    const { rerender } = render(<ConversationList conversations={[fixtureSummary]} />);
+    fireEvent.error(screen.getByRole('img', { name: 'Фото профілю Олена' }));
+    expect(screen.getByText('О', { selector: '.avatar' })).toBeVisible();
+    expect(screen.queryByRole('img', { name: 'Фото профілю Олена' })).toBeNull();
+    const url = '/api/media/participants/profile-a/avatar?v=v2';
+    rerender(<ConversationList conversations={[{ ...fixtureSummary, participantAvatarUrl: url }]} />);
+    expect(screen.getByRole('img', { name: 'Фото профілю Олена' })).toHaveAttribute('src', url);
+  });
+
   it('keeps a flag intact in the avatar when no profile photo is available', () => {
     render(<ConversationList conversations={[{ ...fixtureSummary, participantName: '🇺🇦', participantAvatarUrl: null }]} />);
     expect(screen.getByText('🇺🇦', { selector: '.avatar' })).toBeVisible();

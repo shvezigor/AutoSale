@@ -53,9 +53,9 @@ describe('MediaController', () => {
     expect(load).toHaveBeenCalledWith(tenantId, attachmentId);
   });
 
-  it('serves a tenant-scoped cached profile avatar from an authenticated route', async () => {
+  it.each(['participants', 'instagram-profiles'])('serves a tenant-scoped cached avatar from %s', async (route) => {
     await request(app!.getHttpServer())
-      .get(`/api/media/instagram-profiles/${attachmentId}/avatar?v=checksum`)
+      .get(`/api/media/${route}/${attachmentId}/avatar?v=checksum`)
       .expect(200)
       .expect('Content-Type', /image\/jpeg/)
       .expect('Cache-Control', /private/);

@@ -2,7 +2,7 @@
 
 import type { ConversationDetailResponse } from '../../../../packages/contracts/src/conversations';
 import { Fragment, memo } from 'react';
-import { initials } from './conversation-initials';
+import { ConversationAvatar } from './conversation-avatar';
 import { useI18n } from '../i18n/i18n-provider';
 
 export const MessageThread = memo(function MessageThread({
@@ -30,7 +30,7 @@ export const MessageThread = memo(function MessageThread({
     const gap = Date.parse(message.sourceTimestamp) - Date.parse(previous.sourceTimestamp);
     return gap >= 0 && gap <= 5 * 60_000;
   });
-  const avatar = initials(conversation.participantName || conversation.participantUsername || channel);
+  const avatarName = conversation.participantName || conversation.participantUsername || channel;
   return (
     <ol className="message-thread" aria-label={t('conversations.messageHistory')}>
       {conversation.messages.map((message, index) => {
@@ -46,9 +46,7 @@ export const MessageThread = memo(function MessageThread({
           </time></li>}
         <li className="message-row" data-direction={message.direction} data-joined={joinsPrevious[index]} data-continues={Boolean(continues)}>
           {message.direction === 'INBOUND' && !continues && (
-            conversation.participantAvatarUrl
-              ? <img className="avatar" src={conversation.participantAvatarUrl} alt="" loading="lazy" />
-              : <span className="avatar" aria-hidden="true">{avatar}</span>
+            <ConversationAvatar name={avatarName} src={conversation.participantAvatarUrl} alt="" />
           )}
           <article className="message-bubble" title={time}>
             <span className="sr-only">{message.direction === 'INBOUND' ? t('conversations.incoming') : t('conversations.outgoing')}</span>

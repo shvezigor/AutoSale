@@ -1,4 +1,4 @@
-import { initials } from '../../../../src/components/conversation-initials';
+import { ConversationAvatar } from '../../../../src/components/conversation-avatar';
 import { getConversation, getConversationOrder } from '../../../../src/api/conversations';
 import { getServerSession } from '../../../../src/auth/session';
 import { ConversationStatusMenu } from '../../../../src/components/conversation-status-menu';
@@ -40,9 +40,8 @@ export default async function ConversationDetailPage({ params }: { params: Promi
       <section className="conversation-panel">
         <header className="conversation-header">
           <ConversationBackLink />
-          {conversation.participantAvatarUrl
-            ? <img className="avatar large" src={conversation.participantAvatarUrl} alt={t('conversations.profilePhoto', { name })} />
-            : <span className="avatar large" aria-hidden="true">{initials(name)}</span>}
+          <ConversationAvatar large name={name} src={conversation.participantAvatarUrl}
+            alt={t('conversations.profilePhoto', { name })} />
           <span className="conversation-header-identity"><h2 title={name}>{name}</h2><small title={accountLabel}>{accountLabel}</small></span>
           <OrderDetailsButton />
           <ConversationStatusMenu id={id} name={name} workflowStatus={conversation.workflowStatus} statusVersion={conversation.statusVersion} detail />

@@ -10,7 +10,7 @@ import { MediaService } from './media.service.js';
 export class MediaController {
   constructor(@Inject(MediaService) private readonly media: MediaService) {}
 
-  @Get('instagram-profiles/:id/avatar')
+  @Get(['participants/:id/avatar', 'instagram-profiles/:id/avatar'])
   @RequireMembership('MANAGER')
   @Header('Cache-Control', 'private, max-age=3600')
   @Header('X-Content-Type-Options', 'nosniff')

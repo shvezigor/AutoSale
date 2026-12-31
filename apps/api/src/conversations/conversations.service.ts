@@ -811,7 +811,7 @@ function profileAvatarUrl(profile: {
 } | null): string | null {
   if (!profile?.avatarStorageKey) return null;
   const version = encodeURIComponent(profile.avatarChecksum ?? `r${profile.refreshVersion}`);
-  return `/api/media/instagram-profiles/${profile.id}/avatar?v=${version}`;
+  return `/api/media/participants/${profile.id}/avatar?v=${version}`;
 }
 
 function encodeCursor(cursor: ConversationCursor): string {

@@ -142,6 +142,10 @@ Automated tests cover:
 
 Browser acceptance uses a fixture connection first. Real Meta acceptance is completed after the Meta application grants the required messaging role and permissions: send one reply from AutoSale, observe it once in Instagram and once in AutoSale, then send the configured confirmation phrase and verify one order-recognition run.
 
+### Participant avatars
+
+The list, thread and header use ConversationAvatar. Missing images and loading errors show the participant's initials. A new versioned URL gets a new load attempt. The authenticated, tenant-scoped endpoint is /api/media/participants/:id/avatar. Existing /api/media/instagram-profiles/:id/avatar links retain identical access controls and private cache headers.
+
 ## Catalogue photos
 
 The Instagram composer offers a separate, explicit photo action in the standard 24-hour window. The manager selects one active product and up to five photos. Sending keeps the text draft intact. Each photo has its own message, status and idempotency key. Provider arrival order is not guaranteed. No HUMAN_AGENT fallback, automatic sends, or order trigger for image delivery.
@@ -152,4 +156,5 @@ The Instagram composer offers a separate, explicit photo action in the standard 
 - One selected photo produces one local message. When the Instagram echo matches its provider ID, acknowledge delivery but do not copy the returned media again or start order recognition. Older messages with both a catalogue snapshot and its echo show only the snapshot. Ordinary Instagram attachments remain unchanged.
 - A photo request supersedes an earlier stock question. A single exact product reference in a photo-only automatic request gets a follow-up about photo details without claiming a file has been sent. Explicit stock, price and shipping-date checks still apply. The text draft and the manager's photo action remain independent.
 - A controlled live Direct test confirmed the exact SKU suggestion and one image on the recipient side. The test exposed duplicate previews and unrelated availability text. Regression coverage lives in instagram.processor.spec.ts, conversations.service.spec.ts and reply-draft.processor.spec.ts.
+- Live follow-up with a temporary SKU and two distinct illustrations confirmed the automatic photo clarification, correct suggestion, one upload selection, two delivered Direct images and two single-attachment messages after reload. Direct displayed the pair in reverse order. Do not rely on arrival order.
 - Roll out worker before API and web. No schema change. Test with an inbound message from an authorized Instagram account and confirm receipt separately from the API response. Never message a real customer for acceptance.

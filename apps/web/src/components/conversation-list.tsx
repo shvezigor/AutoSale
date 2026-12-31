@@ -1,7 +1,7 @@
 'use client';
 
 import type { ConversationListResponse } from '../../../../packages/contracts/src/conversations';
-import { initials } from './conversation-initials';
+import { ConversationAvatar } from './conversation-avatar';
 import Link from 'next/link';
 import { ConversationStatusMenu } from './conversation-status-menu';
 import { useI18n } from '../i18n/i18n-provider';
@@ -42,9 +42,8 @@ export function ConversationList({ conversations, selectedId, status }: Conversa
               aria-current={conversation.id === selectedId ? 'page' : undefined}
               href={`/conversations/${conversation.id}${status ? `?status=${status.toLowerCase()}` : ""}`}
             >
-              {conversation.participantAvatarUrl
-                ? <img className="avatar" src={conversation.participantAvatarUrl} alt={t('conversations.profilePhoto', { name })} width={40} height={40} loading="lazy" decoding="async" />
-                : <span className="avatar" aria-hidden="true">{initials(name)}</span>}
+              <ConversationAvatar name={name} src={conversation.participantAvatarUrl}
+                alt={t('conversations.profilePhoto', { name })} />
               <span className="conversation-copy">
                 <span className="conversation-line">
                   <strong title={name}>{name}</strong>
