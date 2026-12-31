@@ -91,7 +91,7 @@ export default async function Page({ params }: Props) {
                 {section.download && <a download href={section.download.href}>{section.download.label}</a>}
               </section>
             ))}
-            <Link href={localizedPath(locale, copy.next.path)}>{copy.next.label} <span aria-hidden="true">→</span></Link>
+            <Link href={localizedPath(locale, copy.next.path)}>{copy.next.label}&nbsp;<span aria-hidden="true">→</span></Link>
             <aside>
               <h2>{blog.related}</h2>
               {articles.filter(other => other.slug !== slug).map(other => (

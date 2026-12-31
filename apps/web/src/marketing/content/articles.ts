@@ -275,7 +275,7 @@ export const articles: Article[] = [
           ],
         },
       ],
-      next: { path: '/features/ai-sales-operator', label: 'See how AI extracts Instagram order details' },
+      next: { path: '/features/ai-sales-operator', label: 'How the AI operator works' },
     },
   },
 ];
