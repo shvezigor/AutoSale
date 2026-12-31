@@ -144,6 +144,7 @@ function mapRow(headers: string[], order: ExportOrder, productNames: Map<string,
   const money = (values: string[]) => values.length === 1 && values[0] ? Number(values[0]) : values.join('; ');
   const extraction = (order.extraction ?? {}) as Extraction;
   const items = order.items.map((item) => `${item.catalogId ?? ''} × ${item.quantity}${[item.color, item.size].filter(Boolean).map((value) => `, ${value}`).join('')}`).join('; ');
+  const names = order.items.map(item => item.catalogId ? productNames.get(item.catalogId)?.trim() : undefined);
   const fields: Record<string, string | number | null> = {
     order_id: order.publicNumber, status: order.status, customer_name: extraction.customer?.name ?? null,
     created_at: formatWorkspaceDate(order.createdAt), updated_at: formatWorkspaceDate(order.updatedAt),
@@ -152,7 +153,7 @@ function mapRow(headers: string[], order: ExportOrder, productNames: Map<string,
     city: extraction.delivery?.city ?? null, delivery_city: extraction.delivery?.city ?? null, address: extraction.delivery?.address ?? null,
     nova_poshta_branch: extraction.delivery?.novaPoshtaBranch ?? null, delivery_branch: extraction.delivery?.novaPoshtaBranch ?? null,
     sku: order.items.map((item) => item.catalogId ?? '').join('; '),
-    product_name: order.items.map((item) => item.catalogId ? productNames.get(item.catalogId) ?? '' : '').join('; '),
+    product_name: names.some(Boolean) ? names.map(name => name || '—').join('; ') : '',
     unit_price: money(order.items.map(item => item.unitPriceSnapshot?.toFixed(2) ?? '')),
     line_total: money(order.items.map(item => item.lineTotalSnapshot?.toFixed(2) ?? '')),
     // Keep the grand total numeric and count it exactly once across the group.
