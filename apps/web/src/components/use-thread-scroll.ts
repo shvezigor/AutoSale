@@ -11,6 +11,7 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
   const memory = useContext(ThreadReadingMemory);
   const restoring = useRef<ReadingPosition | null>(null);
   const position = useRef<ReadingPosition | null>(null);
+  const restored = useRef<{ row: HTMLElement; offset: number; top: number } | null>(null);
   const history = useRef(conversation);
   const threadRef = useRef<HTMLDivElement>(null);
   const olderRef = useRef<HTMLButtonElement>(null);
@@ -32,6 +33,7 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
 
   const jump = () => {
     restoring.current = null;
+    restored.current = null;
     position.current = null;
     keepThreadAtBottom.current = true;
     followLatest();
@@ -41,6 +43,8 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
   const onScroll = () => {
     const thread = threadRef.current;
     if (!thread || !thread.clientHeight || restoring.current) return;
+    if (restored.current?.top === thread.scrollTop) return;
+    restored.current = null;
     const bottom = thread.scrollHeight - thread.clientHeight;
     const gap = bottom - thread.scrollTop;
     // Media can grow before ResizeObserver delivers its callback.
@@ -57,6 +61,7 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
 
   useLayoutEffect(() => {
     const thread = threadRef.current;
+    restored.current = null;
     restoring.current = memory?.get(id) ?? null;
     keepThreadAtBottom.current = !restoring.current;
     position.current = null;
@@ -67,7 +72,8 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
       request.current = null;
       anchor.current = null;
       if (!memory || restoring.current) return;
-      const saved = thread?.clientHeight ? readingPosition(thread) ?? position.current : position.current;
+      // The route can already be reflowing into the list layout during cleanup.
+      const saved = position.current ?? (thread?.clientHeight ? readingPosition(thread) : null);
       if (keepThreadAtBottom.current || !saved) memory.delete(id);
       else {
         const { messages, olderCursor } = history.current;
@@ -135,6 +141,7 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
         thread.scrollTop = row.offsetTop - saved.offset;
         lastBottom.current = thread.scrollHeight - thread.clientHeight;
         position.current = saved;
+        restored.current = { row, offset: saved.offset, top: thread.scrollTop };
         keepThreadAtBottom.current = lastBottom.current - thread.scrollTop < 96;
         setShowLatest(lastBottom.current - thread.scrollTop > Math.max(160, thread.clientHeight / 2));
       } else keepThreadAtBottom.current = true;
@@ -151,7 +158,16 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
   useLayoutEffect(() => {
     const thread = threadRef.current;
     if (!thread || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(followLatest);
+    const observer = new ResizeObserver(() => {
+      // Mobile text can rewrap after the initial layout. Follow the restored
+      // row only until the reader moves, never override a pending user scroll.
+      const target = restored.current;
+      if (target && !keepThreadAtBottom.current && target.top === thread.scrollTop && thread.contains(target.row)) {
+        thread.scrollTop = target.row.offsetTop - target.offset;
+        target.top = thread.scrollTop;
+        lastBottom.current = thread.scrollHeight - thread.clientHeight;
+      } else followLatest();
+    });
     observer.observe(thread);
     const list = thread.querySelector('.message-thread');
     if (list) observer.observe(list);

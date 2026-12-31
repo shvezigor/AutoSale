@@ -113,6 +113,38 @@ describe('SocialReplyComposer', () => {
     expect(view.container.querySelector('.thread-latest')).toBeNull();
   });
 
+  it('keeps the last visible row through a mobile layout change on exit and re-entry', ({ onTestFinished }) => {
+    onTestFinished(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+    threadGeometry();
+    let resize = () => {};
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private notify: () => void) {}
+      observe(node: Element) { if (node.classList.contains('thread-scroll')) resize = this.notify; }
+      disconnect() {}
+    });
+    const tree = (id: string) => <ThreadReadingProvider>{composer(sample(id, 0, 12))}</ThreadReadingProvider>;
+    const view = render(tree('A'));
+    const thread = () => screen.getByRole('region', { name: 'Повідомлення' });
+    thread().scrollTop = 254;
+    fireEvent.scroll(thread());
+    // Route changes can rewrap the message rows before layout cleanup.
+    let shift = 100;
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function(this: HTMLElement) {
+      return this.parentElement ? Array.from(this.parentElement.children).indexOf(this) * 80 + shift : 0;
+    });
+    view.rerender(tree('B'));
+    view.rerender(tree('A'));
+    expect(thread().scrollTop).toBe(354);
+    fireEvent.scroll(thread());
+    shift = 0;
+    act(() => resize());
+    expect(thread().scrollTop).toBe(254);
+    thread().scrollTop = 90;
+    fireEvent.scroll(thread());
+    act(() => resize());
+    expect(thread().scrollTop).toBe(90);
+  });
+
   it('recovers an evicted history by cursor, retaining the bookmark through a failed request', async ({ onTestFinished }) => {
     onTestFinished(() => { vi.restoreAllMocks(); });
     threadGeometry();
