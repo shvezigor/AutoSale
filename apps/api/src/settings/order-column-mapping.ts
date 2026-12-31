@@ -5,7 +5,8 @@ import { Queue, QueueEvents } from 'bullmq';
 const synonyms: Partial<Record<OrderField, string[]>> = {
   order_id: ['№ замовлення','номер замовлення','код замовлення','id замовлення','номер заказа','order number','order no','order #'],
   customer_name: ['піб','піб клієнта','одержувач','отримувач','покупець','клієнт','ім’я','ім’я клієнта','фіо','фио','клиент','customer','buyer','recipient','name'],
-  customer_phone: ['телефон','телефон клієнта','мобільний','номер телефону','тел','phone','mobile','телефон покупця'],
+  customer_phone: ['телефон','телефон клієнта','мобільний','номер телефону','тел','phone','mobile','телефон покупця',
+    'номер для зв’язку','контактний телефон','контактний номер','телефон отримувача','телефон одержувача','contact number'],
   product_name: ['назва товару','товар','найменування','товари','продукт','наименование','product','item'],
   quantity: ['шт','кількість','к-сть','количество','qty','count'],
   status: ['статус','статус замовлення','стан'], channel: ['джерело','канал','канал продажу','source'],
@@ -20,10 +21,20 @@ const normalize = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}№]
 const aliases = new Map(orderFields.flatMap(field =>
   [field, ...(synonyms[field] ?? [])].map(label => [normalize(label), field] as const)));
 
+function knownHeading(header: string): OrderField | null {
+  const exact = aliases.get(normalize(header));
+  if (exact) return exact;
+  // A bilingual label or abbreviation is safe only when all parts agree.
+  const parts = header.split(/[()/|]/u).map(normalize).filter(Boolean);
+  if (parts.length < 2) return null;
+  const field = aliases.get(parts[0]!);
+  return field && parts.every(part => aliases.get(part) === field) ? field : null;
+}
+
 export function suggestFields(headers: string[], ai?: unknown) {
   const parsed = orderFieldsSchema.safeParse(ai);
   const guessed = parsed.success && parsed.data.length === headers.length ? parsed.data : [];
-  const local = headers.map(h => aliases.get(normalize(h)) ?? null);
+  const local = headers.map(knownHeading);
   const used = new Set(local);
   return local.map((field, i) => {
     if (field) return local.indexOf(field) === i ? field : null;
@@ -45,7 +56,7 @@ export function orderMapper(redisUrl: string): OrderMapper {
     const queue = new Queue('order-columns', { connection, defaultJobOptions: { attempts: 1 } });
     const events = new QueueEvents('order-columns', { connection });
     try {
-      const key = createHash('sha256').update(JSON.stringify([tenantId, labels])).digest('hex');
+      const key = createHash('sha256').update(JSON.stringify(['v2', tenantId, labels])).digest('hex');
       const job = await queue.add('suggest', { tenantId, labels, operationId: randomUUID(), expires: Date.now() + 18_000 },
         { jobId: key, removeOnComplete: { age: 120, count: 30 }, removeOnFail: true });
       const fields = orderFieldsSchema.parse(await job.waitUntilFinished(events, 18_000));
