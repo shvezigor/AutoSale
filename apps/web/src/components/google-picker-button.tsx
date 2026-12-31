@@ -5,7 +5,7 @@ import { mutatingFetch } from '../auth/csrf-fetch';
 import { useI18n } from '../i18n/i18n-provider';
 import { localizeApiError } from '../i18n/error-message';
 
-export type GooglePickerSelection = { fileId: string; name: string };
+export type GooglePickerSelection = { fileId: string; name: string; excel?: boolean };
 export type GooglePickerLauncher = () => Promise<GooglePickerSelection | null>;
 
 export function GooglePickerButton({
@@ -54,7 +54,7 @@ export function GooglePickerButton({
         navigate(body.authorizationUrl);
         return;
       }
-      const selection = await (pickerLauncher ?? (() => openGooglePicker(t('googlePicker.defaultSheetName'))))();
+      const selection = await (pickerLauncher ?? (() => openGooglePicker(t('googlePicker.defaultSheetName'), intent === 'orders')))();
       if (selection) {
         setSelectedName(selection.name);
         onSelected(selection);
@@ -77,7 +77,7 @@ export function GooglePickerButton({
 
 let pickerScriptPromise: Promise<void> | null = null;
 
-async function openGooglePicker(defaultSheetName: string): Promise<GooglePickerSelection | null> {
+async function openGooglePicker(defaultSheetName: string, allowExcel: boolean): Promise<GooglePickerSelection | null> {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_PICKER_API_KEY;
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID;
   if (!apiKey || !clientId) throw new Error('Google Picker is not configured');
@@ -88,7 +88,7 @@ async function openGooglePicker(defaultSheetName: string): Promise<GooglePickerS
   if (typeof tokenBody.accessToken !== 'string') throw new Error('Google access token invalid');
 
   await loadPickerScript();
-  return await buildPicker(tokenBody.accessToken, apiKey, clientId.split('-')[0] ?? '', defaultSheetName);
+  return await buildPicker(tokenBody.accessToken, apiKey, clientId.split('-')[0] ?? '', defaultSheetName, allowExcel);
 }
 
 function loadPickerScript(): Promise<void> {
@@ -116,10 +116,10 @@ function loadPickerScript(): Promise<void> {
   return promise;
 }
 
-function buildPicker(accessToken: string, apiKey: string, appId: string, defaultSheetName: string): Promise<GooglePickerSelection | null> {
+function buildPicker(accessToken: string, apiKey: string, appId: string, defaultSheetName: string, allowExcel: boolean): Promise<GooglePickerSelection | null> {
   return new Promise((resolve) => {
     const view = new window.google.picker.DocsView()
-      .setMimeTypes('application/vnd.google-apps.spreadsheet')
+      .setMimeTypes('application/vnd.google-apps.spreadsheet' + (allowExcel ? ',application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : ''))
       .setSelectFolderEnabled(false);
     const builder = new window.google.picker.PickerBuilder()
       .setOAuthToken(accessToken)
@@ -129,7 +129,8 @@ function buildPicker(accessToken: string, apiKey: string, appId: string, default
         if (data.action === window.google.picker.Action.PICKED) {
           const document = data.docs?.[0];
           resolve(document && typeof document.id === 'string'
-            ? { fileId: document.id, name: typeof document.name === 'string' ? document.name : defaultSheetName }
+            ? { fileId: document.id, ...(allowExcel && (document.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+              || (!document.mimeType && /\.xlsx$/i.test(String(document.name)))) ? { excel: true } : {}), name: typeof document.name === 'string' ? document.name : defaultSheetName }
             : null);
         } else if (data.action === window.google.picker.Action.CANCEL) resolve(null);
       });
@@ -156,7 +157,7 @@ type GooglePickerBuilder = {
   setDeveloperKey(value: string): GooglePickerBuilder;
   setAppId(value: string): GooglePickerBuilder;
   addView(value: unknown): GooglePickerBuilder;
-  setCallback(value: (data: { action?: string; docs?: Array<{ id?: unknown; name?: unknown }> }) => void): GooglePickerBuilder;
+  setCallback(value: (data: { action?: string; docs?: Array<{ id?: unknown; name?: unknown; mimeType?: unknown }> }) => void): GooglePickerBuilder;
   build(): { setVisible(value: boolean): void };
 };
 

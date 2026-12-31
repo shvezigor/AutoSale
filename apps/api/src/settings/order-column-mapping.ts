@@ -1,0 +1,56 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { orderFields, orderFieldsSchema, type OrderField } from '@autosale/contracts';
+import { Queue, QueueEvents } from 'bullmq';
+
+const synonyms: Partial<Record<OrderField, string[]>> = {
+  order_id: ['№ замовлення','номер замовлення','код замовлення','id замовлення','номер заказа','order number','order no','order #'],
+  customer_name: ['піб','піб клієнта','одержувач','отримувач','покупець','клієнт','ім’я','ім’я клієнта','фіо','фио','клиент','customer','buyer','recipient','name'],
+  customer_phone: ['телефон','телефон клієнта','мобільний','номер телефону','тел','phone','mobile','телефон покупця'],
+  product_name: ['назва товару','товар','найменування','товари','продукт','наименование','product','item'],
+  quantity: ['шт','кількість','к-сть','количество','qty','count'],
+  status: ['статус','статус замовлення','стан'], channel: ['джерело','канал','канал продажу','source'],
+  delivery_city: ['місто','місто доставки','город','city'],
+  delivery_branch: ['відділення','відділення нп','відділення нової пошти','нп','склад нп','отделение','branch'],
+  address: ['адреса','адреса доставки','адрес'], sku: ['артикул','код товару','арт'],
+  created_at: ['дата','дата створення','дата замовлення','дата заказа','date','order date'],
+  updated_at: ['оновлено','дата оновлення'], approved_at: ['дата підтвердження'],
+  instagram_username: ['instagram','інстаграм','нік','нікнейм'], items: ['склад замовлення','позиції'],
+};
+const normalize = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}№]+/gu, '');
+const aliases = new Map(orderFields.flatMap(field =>
+  [field, ...(synonyms[field] ?? [])].map(label => [normalize(label), field] as const)));
+
+export function suggestFields(headers: string[], ai?: unknown) {
+  const parsed = orderFieldsSchema.safeParse(ai);
+  const guessed = parsed.success && parsed.data.length === headers.length ? parsed.data : [];
+  const local = headers.map(h => aliases.get(normalize(h)) ?? null);
+  const used = new Set(local);
+  return local.map((field, i) => {
+    if (field) return local.indexOf(field) === i ? field : null;
+    const candidate = guessed[i];
+    if (!headers[i]?.trim() || !candidate || used.has(candidate)) return null;
+    used.add(candidate);
+    return candidate;
+  });
+}
+
+export type OrderMapper = (tenantId: string, headers: string[]) => Promise<(OrderField | null)[]>;
+export function orderMapper(redisUrl: string): OrderMapper {
+  const url = new URL(redisUrl);
+  const connection = { host: url.hostname, port: Number(url.port || 6379), username: url.username || undefined,
+    password: url.password || undefined, tls: url.protocol === 'rediss:' ? {} : undefined };
+  return async (tenantId, headers) => {
+    // Only send the selected column labels. Mask likely contact data and formulas.
+    const labels = headers.map(s => /@|https?:|^\s*=|(?:\d[\s().+-]*){6}/i.test(s) ? '' : s.trim().slice(0, 72));
+    const queue = new Queue('order-columns', { connection, defaultJobOptions: { attempts: 1 } });
+    const events = new QueueEvents('order-columns', { connection });
+    try {
+      const key = createHash('sha256').update(JSON.stringify([tenantId, labels])).digest('hex');
+      const job = await queue.add('suggest', { tenantId, labels, operationId: randomUUID(), expires: Date.now() + 18_000 },
+        { jobId: key, removeOnComplete: { age: 120, count: 30 }, removeOnFail: true });
+      const fields = orderFieldsSchema.parse(await job.waitUntilFinished(events, 18_000));
+      if (fields.length !== headers.length) throw new Error('Unexpected column count');
+      return fields;
+    } finally { await Promise.allSettled([queue.close(), events.close()]); }
+  };
+}

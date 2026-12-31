@@ -40,7 +40,7 @@ export function DataIntegrationHub({
       id: 'orders-export' as const,
       name: t('settings.ordersExport'), description: t('settings.ordersExportDescription'),
       status: orders.status,
-      content: <GoogleSheetsSettingsForm embedded initial={sheets} googleConnected={googleConnected} autoOpenPicker={autoOpenOrders} onSettingsChange={setOrders} />,
+      content: <GoogleSheetsSettingsForm embedded initial={orders} googleConnected={googleConnected} autoOpenPicker={autoOpenOrders} onSettingsChange={setOrders} />,
     },
   ];
   const connectedCount = integrations.filter((integration) => integration.status === 'ACTIVE').length;

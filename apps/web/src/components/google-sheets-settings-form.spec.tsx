@@ -50,19 +50,39 @@ describe('GoogleSheetsSettingsForm', () => {
     expect(screen.queryByLabelText(/private key/i)).not.toBeInTheDocument();
   });
 
-  it('automatically saves and validates a spreadsheet with one tab', async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ spreadsheetId: 'orders-sheet', tabs: [{ sheetId: 7, title: 'Замовлення' }] }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ token: 'csrf-save' }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ spreadsheetId: 'orders-sheet', sheetName: 'Замовлення', status: 'PENDING', requiredHeaders: ['order_id'] }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ token: 'csrf-check' }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ valid: true, missingHeaders: [], status: 'ACTIVE', initialized: true }) });
-    vi.stubGlobal('fetch', fetchMock);
-    renderForm(<GoogleSheetsSettingsForm initial={{ spreadsheetId: null, sheetName: 'Orders', status: 'NOT_CONFIGURED', requiredHeaders: ['order_id'], lastValidatedAt: null, errorSummary: null }} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Обрати таблицю для замовлень' }));
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/settings/google-sheets', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ spreadsheetId: 'orders-sheet', sheetName: 'Замовлення' }) })));
-    await waitFor(() => expect(screen.getByText('Шаблон Sales AITO створено. Експорт активний.')).toBeInTheDocument());
+  it('reviews a tab before saving, validates duplicates, and sends only the approved mapping', async ({ onTestFinished }) => {
+    const proto = HTMLDialogElement.prototype;
+    const saved = { showModal: proto.showModal, close: proto.close };
+    proto.showModal = function () { this.open = true; };
+    proto.close = function () { this.open = false; this.dispatchEvent(new Event('close')); };
+    onTestFinished(() => { Object.assign(proto, saved); });
+    const headers = ['Телефон', 'Вартість', 'Номер замовлення'];
+    const reply = (data: unknown) => ({ ok: true, json: async () => data });
+    const mock = vi.fn()
+      .mockResolvedValueOnce(reply({ spreadsheetId: 'orders-sheet', tabs: [{ sheetId: 7, title: 'Замовлення' }] }))
+      .mockResolvedValueOnce(reply({ token: 'test' }))
+      .mockResolvedValueOnce(reply({ headers, fields: ['customer_phone', null, 'order_id'], source: 'ai' }))
+      .mockResolvedValueOnce(reply({ token: 'test' }))
+      .mockResolvedValueOnce(reply({ spreadsheetId: 'orders-sheet', sheetName: 'Замовлення', status: 'ACTIVE', requiredHeaders: [] }));
+    vi.stubGlobal('fetch', mock);
+    renderForm(<GoogleSheetsSettingsForm initial={{ spreadsheetId: 'old', sheetName: 'Old', status: 'ACTIVE', requiredHeaders: [], lastValidatedAt: null, errorSummary: null }} />);
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Обрати таблицю для замовлень' }));
+    open();
+    await screen.findByRole('dialog');
+    expect(screen.getByText('Old')).toBeInTheDocument();
+    const second = screen.getByRole('combobox', { name: /Вартість/ });
+    const submit = screen.getByRole('button', { name: 'Підтвердити експорт' });
+    fireEvent.change(second, { target: { value: 'customer_phone' } });
+    fireEvent.click(submit);
+    expect(second).toHaveFocus();
+    expect(second).toHaveAttribute('aria-invalid', 'true');
+    expect(mock).toHaveBeenCalledTimes(3);
+    fireEvent.change(second, { target: { value: '' } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(mock.mock.calls.at(-1)![0]).toBe('/api/settings/google-sheets/confirm');
+    expect(JSON.parse(mock.mock.calls.at(-1)![1].body)).toMatchObject({
+      spreadsheetId: 'orders-sheet', sheetName: 'Замовлення', layout: { headers, fields: ['customer_phone', null, 'order_id'] },
+    });
   });
 });

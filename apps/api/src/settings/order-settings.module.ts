@@ -10,6 +10,7 @@ import { ReplyStyleController } from './reply-style.controller.js';
 import { ReplyStyleService } from './reply-style.service.js';
 import { OrderSettingsService } from './order-settings.service.js';
 import { GoogleSheetsSettingsController } from './google-sheets-settings.controller.js';
+import { orderMapper } from './order-column-mapping.js';
 import { GoogleSheetsSettingsService } from './google-sheets-settings.service.js';
 import { GoogleFilesClient } from '../integrations/google-files.client.js';
 import { NotificationService } from '../notifications/notifications.service.js';
@@ -55,6 +56,8 @@ export class OrderSettingsModule {
               : undefined;
             const files = new GoogleFilesClient();
             const oauth = oauthTokens ? {
+              convertExcel: async (tenantId: string, connectionId: string, fileId: string) =>
+                files.convertExcel(await oauthTokens.getAccessToken(connectionId, tenantId), fileId),
               verifySpreadsheet: async (tenantId: string, connectionId: string, spreadsheetId: string) =>
                 files.inspectSpreadsheet(await oauthTokens.getAccessToken(connectionId, tenantId), spreadsheetId),
               sheetsForConnection: async (tenantId: string, connectionId: string) => new GoogleSheetsAdapter({
@@ -67,6 +70,7 @@ export class OrderSettingsModule {
               { oauthRequired: oauth !== undefined },
               oauth,
               notifications,
+              orderMapper(env.REDIS_URL),
             );
           },
         },

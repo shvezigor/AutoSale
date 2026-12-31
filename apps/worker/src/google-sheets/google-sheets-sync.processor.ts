@@ -2,6 +2,8 @@ import { assertTenantAcceptingMutations, type PrismaClient, TenantLifecycleFroze
 import type { GoogleSheetsAdapter } from '@autosale/integrations';
 import { WorkerNotificationService } from '../notifications/worker-notification.service.js';
 
+import { exportLayoutSchema } from '@autosale/contracts';
+
 type Extraction = { customer?: { name?: string | null; phone?: string | null; instagramUsername?: string | null }; delivery?: { city?: string | null; address?: string | null; novaPoshtaBranch?: string | null } };
 
 export class GoogleSheetsSyncProcessor {
@@ -31,24 +33,32 @@ export class GoogleSheetsSyncProcessor {
       return record;
     });
     if (!record) return 'IGNORED_FROZEN';
+    let attemptedLayoutAt: Date | undefined;
     let approvedBy: string | null = null;
     try {
       const context = await withTenantTransaction(this.prisma, tenantId, async (transaction) => {
         const order = await transaction.order.findUniqueOrThrow({
           where: { id: record.orderId },
-          include: { items: { orderBy: { createdAt: 'asc' } } },
+          include: { triggerMessage: { select: { channel: true } }, items: { orderBy: { createdAt: 'asc' } } },
         });
         const destination = await transaction.googleSheetsDestination.findUniqueOrThrow({ where: { tenantId } });
-        const headers = stringArray(destination.requiredHeaders);
+        if (destination.status && destination.status !== 'ACTIVE') throw new Error('EXPORT_NOT_ACTIVE');
+        const legacy = stringArray(destination.requiredHeaders);
+        const layout = exportLayoutSchema.parse(legacy.length
+          ? { version: 1, headerRow: 1, headers: legacy, fields: legacy.map(key =>
+            ({ phone: 'customer_phone', city: 'delivery_city', nova_poshta_branch: 'delivery_branch' } as Record<string, string>)[key] ?? key) }
+          : destination.requiredHeaders);
+        const headers = layout.fields.map(field => field ?? '');
         const products = headers.includes('product_name')
           ? await transaction.product.findMany({
             where: { tenantId, sku: { in: order.items.flatMap((item) => item.catalogId ? [item.catalogId] : []) } },
             select: { sku: true, name: true },
           })
           : [];
-        return { order, destination, headers, products };
+        return { order, destination, headers, products, layout };
       });
       const { order, destination, headers, products } = context;
+      attemptedLayoutAt = destination.updatedAt;
       approvedBy = typeof order.approvedBy === 'string' ? order.approvedBy : null;
       if (order.status !== 'APPROVED' && order.status !== 'AUTO_APPROVED') throw new Error('Only approved orders can be exported');
       const sheets = destination.credentialRef && this.oauthSheets
@@ -57,6 +67,7 @@ export class GoogleSheetsSyncProcessor {
       if (!sheets) throw new Error('Google connection is not configured');
       const values = mapRow(headers, order, new Map(products.map((product) => [product.sku, product.name])));
       const result = await sheets.upsertRow({
+        layout: context.layout,
         spreadsheetId: destination.spreadsheetId,
         sheetName: destination.sheetName,
         orderId: order.publicNumber,
@@ -69,6 +80,13 @@ export class GoogleSheetsSyncProcessor {
       }));
       return 'SUCCEEDED';
     } catch (error) {
+      if (attemptedLayoutAt && error instanceof Error && error.message === 'EXPORT_HEADERS_CHANGED') {
+        const updatedAt = attemptedLayoutAt;
+        await withTenantTransaction(this.prisma, tenantId, tx => tx.googleSheetsDestination.updateMany({
+          where: { tenantId, id: record.destinationId, status: 'ACTIVE', updatedAt },
+          data: { status: 'INVALID_HEADERS', errorSummary: 'EXPORT_HEADERS_CHANGED' },
+        }));
+      }
       const summary = error instanceof Error ? error.message.slice(0, 500) : 'Unknown Google Sheets synchronization error';
       await withTenantTransaction(this.prisma, tenantId, (transaction) => transaction.orderExport.update({
         where: { id: exportId }, data: { status: 'FAILED', errorSummary: summary },
@@ -79,13 +97,13 @@ export class GoogleSheetsSyncProcessor {
   }
 }
 
-function mapRow(headers: string[], order: { id: string; publicNumber: string; status: string; conversationId?: string; createdAt?: Date; updatedAt?: Date; approvedAt?: Date | null; overallConfidence?: number | null; extraction: unknown; items: Array<{ catalogId: string | null; quantity: number; color: string | null; size: string | null }> }, productNames: Map<string, string>): Array<string | number | null> {
+function mapRow(headers: string[], order: { triggerMessage?: { channel: string }; id: string; publicNumber: string; status: string; conversationId?: string; createdAt?: Date; updatedAt?: Date; approvedAt?: Date | null; overallConfidence?: number | null; extraction: unknown; items: Array<{ catalogId: string | null; quantity: number; color: string | null; size: string | null }> }, productNames: Map<string, string>): Array<string | number | null> {
   const extraction = (order.extraction ?? {}) as Extraction;
   const items = order.items.map((item) => `${item.catalogId ?? ''} × ${item.quantity}${[item.color, item.size].filter(Boolean).map((value) => `, ${value}`).join('')}`).join('; ');
   const fields: Record<string, string | number | null> = {
     order_id: order.publicNumber, status: order.status, customer_name: extraction.customer?.name ?? null,
     created_at: formatWorkspaceDate(order.createdAt), updated_at: formatWorkspaceDate(order.updatedAt),
-    channel: 'INSTAGRAM', conversation_id: order.conversationId ?? null,
+    channel: order.triggerMessage?.channel ?? 'INSTAGRAM', conversation_id: order.conversationId ?? null,
     phone: extraction.customer?.phone ?? null, customer_phone: extraction.customer?.phone ?? null, instagram_username: extraction.customer?.instagramUsername ?? null,
     city: extraction.delivery?.city ?? null, delivery_city: extraction.delivery?.city ?? null, address: extraction.delivery?.address ?? null,
     nova_poshta_branch: extraction.delivery?.novaPoshtaBranch ?? null, delivery_branch: extraction.delivery?.novaPoshtaBranch ?? null,

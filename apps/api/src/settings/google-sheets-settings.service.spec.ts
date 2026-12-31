@@ -84,3 +84,52 @@ describe('GoogleSheetsSettingsService OAuth destination', () => {
     });
   });
 });
+
+describe('order export review', () => {
+  const target = { spreadsheetId: 'orders1', sheetName: '2025', headerRow: 3 };
+  const headers = ['Клієнт','Свій код','Сума','Зв’язатися'];
+  function setup() {
+    const upsert = vi.fn().mockImplementation(({ create }) => create);
+    const prisma = { googleSheetsDestination: { findUnique: vi.fn().mockResolvedValue(null), upsert } };
+    const sheets = { readHeader: vi.fn().mockResolvedValue(headers), addOrderKey: vi.fn() };
+    const mapper = vi.fn().mockResolvedValue(['customer_name','order_id',null,'customer_phone']);
+    const service = new GoogleSheetsSettingsService(prisma as never, sheets as never, {}, undefined, undefined, mapper);
+    return { service, upsert, mapper, sheets };
+  }
+  it('keeps the current destination until confirmation and rejects stale headers', async () => {
+    const { service, upsert, mapper, sheets } = setup();
+    const preview = await service.preview('demo', { ...target, useAI: true });
+    expect(mapper).toHaveBeenCalledWith('demo',headers);
+    expect(preview.fields).toEqual(['customer_name','order_id',null,'customer_phone']);
+    expect(upsert).not.toHaveBeenCalled();
+    const input = { ...target, initialize: false, addKey: false,
+      layout: { version: 1 as const, headerRow: 3, headers, fields: preview.fields } };
+    sheets.readHeader.mockResolvedValueOnce([...headers].reverse());
+    await expect(service.confirm('demo',input)).rejects.toThrow();
+    expect(upsert).not.toHaveBeenCalled();
+    await expect(service.confirm('demo',input)).resolves.toMatchObject({ status: 'ACTIVE', headerRow: 3 });
+    expect(upsert.mock.calls[0]![0].create.requiredHeaders).toEqual(input.layout);
+  });
+  it('adds a missing order key only on confirmation and checks the changed header before saving', async () => {
+    const { service, sheets, upsert } = setup();
+    const layout = { version: 1 as const, headerRow: 3, headers: [...headers, 'order_id'],
+      fields: ['customer_name' as const, null, null, null, 'order_id' as const] };
+    await service.preview('demo', { ...target, useAI: false });
+    expect(sheets.addOrderKey).not.toHaveBeenCalled();
+    const input = { ...target, layout, initialize: false, addKey: true };
+    await expect(service.confirm('demo', input)).rejects.toThrow();
+    expect(upsert).not.toHaveBeenCalled();
+    sheets.readHeader.mockResolvedValueOnce(headers).mockResolvedValueOnce(layout.headers);
+    await expect(service.confirm('demo', input)).resolves.toMatchObject({ status: 'ACTIVE' });
+    expect(sheets.addOrderKey).toHaveBeenCalledWith({ ...target, column: 5 });
+  });
+
+  it('falls back without making a write when AI is disabled or unavailable', async () => {
+    const { service, mapper, upsert } = setup();
+    await service.preview('demo', { ...target, useAI: false });
+    expect(mapper).not.toHaveBeenCalled();
+    mapper.mockRejectedValueOnce(new Error());
+    await expect(service.preview('demo',{ ...target, useAI: true })).resolves.toMatchObject({ source: 'local', fields: ['customer_name',null,null,null] });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+});

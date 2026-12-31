@@ -5,7 +5,7 @@ import { GoogleAuth } from 'google-auth-library';
 
 import { GoogleOAuthAccessError } from './google-oauth-token-provider.js';
 import { matrixFromRows } from './catalogue-matrix.js';
-import type { RawCatalogueMatrix } from '@autosale/contracts';
+import { sameHeaders, type RawCatalogueMatrix, type ExportLayout } from '@autosale/contracts';
 
 interface AccessTokenProvider { getAccessToken(): Promise<string> }
 type FetchLike = (input: string, init: { headers: { authorization: string; 'content-type'?: string }; signal?: AbortSignal; method?: string; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
@@ -136,13 +136,22 @@ export class GoogleSheetsAdapter {
     return values;
   }
 
-  async readHeader(input: { spreadsheetId: string; sheetName: string }): Promise<string[]> {
+  async readHeader(input: { spreadsheetId: string; sheetName: string; headerRow?: number }): Promise<string[]> {
     const token = await this.auth.getAccessToken();
-    const range = encodeURIComponent(`'${input.sheetName.replaceAll("'", "''")}'!1:1`);
+    const range = encodeURIComponent(`'${input.sheetName.replaceAll("'", "''")}'!${input.headerRow ?? 1}:${input.headerRow ?? 1}`);
     const response = await this.fetchFn(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(input.spreadsheetId)}/values/${range}`, { headers: { authorization: `Bearer ${token}` } });
     if (!response.ok) throw new Error(`Google Sheets API returned HTTP ${response.status}`);
     const body = await response.json() as { values?: unknown[][] };
     return Array.isArray(body.values?.[0]) ? body.values[0].map(String) : [];
+  }
+
+  async hasOrderData(input: { spreadsheetId: string; sheetName: string }) {
+    const token = await this.auth.getAccessToken();
+    const range = encodeURIComponent("'" + input.sheetName.replaceAll("'", "''") + "'!1:100");
+    const result = await this.fetchFn('https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(input.spreadsheetId) +
+      '/values/' + range + '?valueRenderOption=FORMULA', { headers: { authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(12000) });
+    if (!result.ok) throw new Error('Cannot check empty tab');
+    return Boolean((await result.json() as { values?: unknown[] }).values?.length);
   }
 
   async initializeHeaderIfEmpty(input: { spreadsheetId: string; sheetName: string; headers: string[] }): Promise<boolean> {
@@ -163,27 +172,62 @@ export class GoogleSheetsAdapter {
     return true;
   }
 
-  async upsertRow(input: { spreadsheetId: string; sheetName: string; orderId: string; legacyOrderIds?: string[]; values: Array<string | number | null> }): Promise<GoogleSheetsUpsertResult> {
+  async addOrderKey(input: { spreadsheetId: string; sheetName: string; headerRow: number; column: number }) {
+    const token = await this.auth.getAccessToken();
+    const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(input.spreadsheetId) + '/values/';
+    const tab = "'" + input.sheetName.replaceAll("'", "''") + "'!";
+    const col = columnName(input.column);
+    const headers = { authorization: 'Bearer ' + token, 'content-type': 'application/json' };
+    const read = await this.fetchFn(base + encodeURIComponent(tab + col + ':' + col) + '?valueRenderOption=FORMULA', { headers });
+    if (!read.ok || ((await read.json()) as { values?: unknown[] }).values?.length) throw new Error('No empty order key column');
+    const write = await this.fetchFn(base + encodeURIComponent(tab + col + input.headerRow) + '?valueInputOption=RAW', {
+      method: 'PUT', headers, body: JSON.stringify({ values: [['order_id']] }),
+    });
+    if (!write.ok) throw new Error('Cannot add order key');
+  }
+
+  async upsertRow(input: { layout?: ExportLayout; spreadsheetId: string; sheetName: string; orderId: string; legacyOrderIds?: string[]; values: Array<string | number | null> }): Promise<GoogleSheetsUpsertResult> {
     const token = await this.auth.getAccessToken();
     const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(input.spreadsheetId)}/values/`;
     const quotedSheet = `'${input.sheetName.replaceAll("'", "''")}'`;
-    const idsResponse = await this.fetchFn(`${base}${encodeURIComponent(`${quotedSheet}!A:A`)}`, { headers: { authorization: `Bearer ${token}` } });
+    const layout = input.layout;
+    if (layout && !sameHeaders(await this.readHeader({ ...input, headerRow: layout.headerRow }), layout.headers)) {
+      throw new Error('EXPORT_HEADERS_CHANGED');
+    }
+    const keyIndex = layout ? layout.fields.indexOf('order_id') : 0;
+    if (keyIndex < 0 || (layout && layout.fields.length !== input.values.length)) throw new Error('EXPORT_MAPPING_INVALID');
+    const key = columnName(keyIndex + 1);
+    const idsResponse = await this.fetchFn(`${base}${encodeURIComponent(`${quotedSheet}!${key}:${key}`)}`, { headers: { authorization: `Bearer ${token}` } });
     if (!idsResponse.ok) throw new Error(`Google Sheets API returned HTTP ${idsResponse.status}`);
     const idsBody = await idsResponse.json() as { values?: unknown[][] };
     const acceptedOrderIds = new Set([input.orderId, ...(input.legacyOrderIds ?? [])]);
-    const rowIndex = idsBody.values?.findIndex((row) => acceptedOrderIds.has(String(row[0] ?? ''))) ?? -1;
+    const matches = idsBody.values?.flatMap((row, i) =>
+      i >= (layout?.headerRow ?? 1) && acceptedOrderIds.has(String(row[0] ?? '')) ? [i] : []) ?? [];
+    if (matches.length > 1) throw new Error('EXPORT_DUPLICATE_ORDER');
+    const rowIndex = matches[0] ?? -1;
     const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
-    const body = JSON.stringify({ values: [input.values] });
+    // RAW null skips a cell, including existing values and formulas in unassigned columns.
+    const cells = input.values.map((value, i) => !layout || layout.fields[i] ? value : null);
+    const body = JSON.stringify({ values: [cells] });
     const lastColumn = columnName(input.values.length);
 
     if (rowIndex >= 1) {
       const rowNumber = rowIndex + 1;
+      if (layout) {
+        const range = encodeURIComponent(`${quotedSheet}!A${rowNumber}:${lastColumn}${rowNumber}`);
+        const current = await this.fetchFn(base + range + '?valueRenderOption=FORMULA', { headers });
+        if (!current.ok) throw new Error('Cannot verify order row');
+        const row = (await current.json() as { values?: unknown[][] }).values?.[0] ?? [];
+        if (!acceptedOrderIds.has(String(row[keyIndex] ?? '')) ||
+          row.some((value, i) => cells[i] != null && String(value).startsWith('='))) throw new Error('EXPORT_PROTECTED_ROW');
+      }
       const response = await this.fetchFn(`${base}${encodeURIComponent(`${quotedSheet}!A${rowNumber}:${lastColumn}${rowNumber}`)}?valueInputOption=RAW`, { method: 'PUT', headers, body });
       if (!response.ok) throw new Error(`Google Sheets API returned HTTP ${response.status}`);
       return { action: 'updated', rowNumber };
     }
 
-    const response = await this.fetchFn(`${base}${encodeURIComponent(`${quotedSheet}!A:A`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: 'POST', headers, body });
+    const appendRange = layout ? `${quotedSheet}!A${layout.headerRow}:${lastColumn}` : `${quotedSheet}!A:A`;
+    const response = await this.fetchFn(`${base}${encodeURIComponent(appendRange)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: 'POST', headers, body });
     if (!response.ok) throw new Error(`Google Sheets API returned HTTP ${response.status}`);
     const result = await response.json() as { updates?: { updatedRange?: string } };
     return { action: 'appended', rowNumber: rowNumberFromRange(result.updates?.updatedRange) ?? (idsBody.values?.length ?? 1) + 1 };

@@ -42,6 +42,7 @@ import { createOpenAiOrderRecognizer } from './orders/openai-order-recognizer.js
 import { OrderRecognitionService } from './orders/order-recognition.service.js';
 import { TriggeredOrderProcessor } from './orders/triggered-order.processor.js';
 import { ProcurementBackfillReconciler } from './orders/procurement-backfill.reconciler.js';
+import { proposeOrderFields } from './google-sheets/order-column-mapper.js';
 import { GoogleSheetsSyncProcessor } from './google-sheets/google-sheets-sync.processor.js';
 import { CatalogueMappingProcessor } from './catalogue/catalogue-mapping.processor.js';
 import { createOpenAiColumnMapper } from './catalogue/openai-column-mapper.js';
@@ -183,6 +184,8 @@ async function bootstrap(): Promise<void> {
     password: redis.password || undefined,
     tls: redis.protocol === 'rediss:' ? {} : undefined,
   };
+  const orderColumns = new Worker('order-columns', job => proposeOrderFields(prisma, responses, env.OPENAI_MODEL, job.data),
+    { connection: redisConnection, concurrency: 2, limiter: { max: 15, duration: 60_000 } });
   const demoLeadQueue = new Queue('demo-leads', { connection: redisConnection });
   const demoLeadStore = new DemoLeadNotificationStore(prisma);
   const demoLeadSender = createDemoLeadEmailSender(env);
@@ -1266,6 +1269,7 @@ async function bootstrap(): Promise<void> {
     await worker.close();
     await instagramQueue.close();
     await instagramProfileQueue.close();
+    await orderColumns.close();
     await catalogueWorker.close();
     await catalogueQueue.close();
     await prisma.$disconnect();

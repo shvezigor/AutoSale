@@ -332,3 +332,44 @@ describe('GoogleSheetsAdapter', () => {
     });
   });
 });
+
+describe('reviewed order layouts', () => {
+  const options = { spreadsheetId: 'demo', sheetName: '2025', orderId: 'AS-1', values: ['Demo', 'ignore', 'AS-1'],
+    layout: { version: 1 as const, headerRow: 3, headers: ['Ім’я', 'Формула', 'Номер'],
+      fields: ['customer_name' as const, null, 'order_id' as const] } };
+  const result = (values: unknown[][]) => ({ ok: true, json: async () => ({ values }) });
+  const make = (fn: typeof fetch) => new GoogleSheetsAdapter({ getAccessToken: async () => 'demo' }, fn);
+  it('requires an unused column even below the header before adding an order key', async () => {
+    const location = { spreadsheetId: 'demo', sheetName: '2025', headerRow: 3, column: 4 };
+    const fn = vi.fn().mockResolvedValueOnce(result([[],[],[],['=A1']]))
+      .mockResolvedValueOnce(result([])).mockResolvedValueOnce(result([]));
+    await expect(make(fn).addOrderKey(location)).rejects.toThrow('No empty order key column');
+    expect(fn).toHaveBeenCalledTimes(1);
+    await make(fn).addOrderKey(location);
+    expect(decodeURIComponent(fn.mock.calls[2]![0])).toContain('!D3?valueInputOption=RAW');
+    expect(JSON.parse(fn.mock.calls[2]![1].body).values).toEqual([['order_id']]);
+  });
+  it('uses column C below row 3, skips unrelated formulas and writes literal values', async () => {
+    const fn = vi.fn().mockResolvedValueOnce(result([options.layout.headers]))
+      .mockResolvedValueOnce(result([[], [], ['Номер'], ['AS-1']]))
+      .mockResolvedValueOnce(result([['User','=2+2','AS-1']])).mockResolvedValueOnce(result([]));
+    await expect(make(fn).upsertRow(options)).resolves.toEqual({ action: 'updated', rowNumber: 4 });
+    expect(decodeURIComponent(fn.mock.calls[1]![0])).toContain('!C:C');
+    expect(fn.mock.calls[3]![0]).toContain('valueInputOption=RAW');
+    expect(JSON.parse(fn.mock.calls[3]![1].body).values[0]).toEqual(['Demo',null,'AS-1']);
+  });
+  it('stops before writing when columns move or a mapped cell contains a formula', async () => {
+    const fn = vi.fn().mockResolvedValueOnce(result([[...options.layout.headers].reverse()]))
+      .mockResolvedValueOnce(result([options.layout.headers])).mockResolvedValueOnce(result([[],[],[],['AS-1']]))
+      .mockResolvedValueOnce(result([['=A2', '', 'AS-1']]));
+    await expect(make(fn).upsertRow(options)).rejects.toThrow('EXPORT_HEADERS_CHANGED');
+    await expect(make(fn).upsertRow(options)).rejects.toThrow('EXPORT_PROTECTED_ROW');
+    expect(fn.mock.calls.every(call => !call[1].method)).toBe(true);
+  });
+  it('does not append again if the ID is duplicated', async () => {
+    const fn = vi.fn().mockResolvedValueOnce(result([options.layout.headers]))
+      .mockResolvedValueOnce(result([[], [], [], ['AS-1'], ['AS-1']]));
+    await expect(make(fn).upsertRow(options)).rejects.toThrow('EXPORT_DUPLICATE_ORDER');
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+});

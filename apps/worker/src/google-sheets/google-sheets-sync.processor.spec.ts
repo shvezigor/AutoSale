@@ -25,7 +25,7 @@ describe('GoogleSheetsSyncProcessor', () => {
     await new GoogleSheetsSyncProcessor(prisma as never, sheets as never).process(tenantId, 'export-1');
 
     expect(sheets.upsertRow).toHaveBeenCalledWith({
-      spreadsheetId: 'sheet-id', sheetName: 'Orders', orderId: 'AS-260918', legacyOrderIds: ['order-42'],
+      layout: expect.objectContaining({ headerRow: 1 }), spreadsheetId: 'sheet-id', sheetName: 'Orders', orderId: 'AS-260918', legacyOrderIds: ['order-42'],
       values: ['AS-260918', '18.09.2026, 22:10', 'Олена', '+380501112233', 'SKU-7 × 2, білий'],
     });
     expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ where: { id: 'export-1' }, data: expect.objectContaining({ status: 'SUCCEEDED', rowNumber: 5, errorSummary: null }) }));

@@ -21,18 +21,26 @@ test('owner sees the Google connection wizard without credential fields', async 
 test('live owner selects a private spreadsheet and validates order export', async ({ page }) => {
   test.skip(!runLiveGoogle || !testSpreadsheetName, 'Live Google acceptance is explicitly disabled');
 
-  await page.goto('/settings');
-  await expect(page.getByText('Google підключено')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Обрати Google таблицю' }).last().click();
+  // Use a dedicated workbook with a single visible tab and fictional order headings.
+  await page.goto('/settings?tab=data');
+  const exportSection = page.getByRole('button', { name: /Експорт замовлень/ });
+  await exportSection.click();
+  await page.getByRole('button', { name: 'Обрати таблицю для замовлень' }).click();
   const picker = page.frameLocator('iframe[src*="docs.google.com/picker"]');
   await picker.getByText(testSpreadsheetName!, { exact: true }).click();
   await picker.getByRole('button', { name: /select|обрати/i }).click();
 
-  await expect(page.getByText('Таблицю перевірено. Оберіть вкладку та збережіть.')).toBeVisible();
-  await page.getByRole('button', { name: 'Зберегти Google Sheets' }).click();
-  await page.getByRole('button', { name: 'Перевірити доступ' }).last().click();
-  await expect(page.getByText('Підключення активне')).toBeVisible();
+  const review = page.getByRole('dialog', { name: 'Перевірте колонки' });
+  await expect(review).toBeVisible({ timeout: 45_000 });
+  await expect(review.getByRole('combobox').first()).toBeVisible();
+  await review.getByRole('button', { name: 'Підтвердити експорт' }).click();
+  await expect(review).toBeHidden({ timeout: 30_000 });
+  await expect(exportSection).toContainText('Активне');
+  await page.reload();
+  await expect(exportSection).toContainText('Активне');
+  await exportSection.click();
+  await page.locator('#data-integration-orders-export-panel').getByRole('button', { name: 'Перевірити', exact: true }).click();
+  await expect(review).toBeVisible({ timeout: 30_000 });
 });
 
 test('revoked grant is shown as an actionable reconnect state', async ({ page }) => {
