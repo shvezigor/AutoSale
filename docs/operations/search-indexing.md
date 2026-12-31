@@ -130,3 +130,9 @@ After release `4849a628`, all 44 public locations returned HTTP 200 with distinc
 ## 2026-12-31 Five bilingual store solutions
 
 Release `4ccbc811` adds ten localized destinations reachable from the two existing solutions indexes. See the [Ukrainian keyword and competitor study](../research/2026-12-31-store-search.md) for the search terms and measurement limits. All 54 public URLs returned HTTP 200, unique titles and descriptions, a single H1, self-canonical and reciprocal language links. The sitemap contains 108 alternate links and retains 26 article modification dates. Google Search Console accepted the changed sitemap and showed success with 54 discovered pages after reload, up from 44. Index coverage, rankings and traffic have not yet been established for the ten new URLs.
+
+## 2026-12-31 CRM editorial expansion
+
+Web release `a948c910` added five practical guides to each of the two [research](../research/2026-12-31-store-search.md) themes. The localised blog sections `#store-crm` and `#instagram-crm` link to the ten guides. Each guide links to its four peers and its corresponding commercial page. Use these new paths to segment informational searches separately from commercial visits.
+
+All 74 public sitemap URLs returned HTTP 200, distinct titles and descriptions, a single H1, self-canonicals, indexable metadata and language alternates. The sitemap contains 148 language links and 46 dated article entries. The published article schema and breadcrumbs passed the browser checks. Search Console accepted the sitemap and showed success with 74 discovered pages after reload, up from 54. Discovery does not establish index coverage or rankings. Compare Ukrainian non-brand impressions, clicks and visits to the two CRM pages after a full reporting period.

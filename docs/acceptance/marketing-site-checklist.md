@@ -1,5 +1,11 @@
 # Marketing site acceptance record
 
+## 2026-12-31 online store and Instagram CRM guides
+
+Codex published web release `a948c910c0f53cbfe73412e97ce3f6bf86958796` (15:26 UTC, image `0a4d06b8f83d`) on sales-aito.com. Backup `20261231T152030Z` passed checksums, PostgreSQL listing and MinIO archive listing. Rollback image `autosale-web:before-crm-guides-20261231` was retained. A temporary Compose web replica served during replacement and was removed after the main container passed health checks. Six public blog probes returned 200 during replacement. API, web, worker, PostgreSQL, MinIO and Redis reported healthy. No schema change, live submission, account login or external provider callback was required or exercised. Off-host backup replication was not verified. GitHub Actions run 52990394148 could not start due to an account billing lock. The dependency audit retained 21 existing findings, including ten high and one critical, with dependencies unchanged.
+
+The rebased release passed web type checking, 45 focused unit tests and 25 browser tests on the exact image. All eight public guide and solution tests passed, including CRM page to guide to sibling to CRM, translations, downloads, unknown routes, disclosure keyboard controls, pricing and demo links. Inspected full-page Chromium captures at 375, 768 and 1440 CSS px of the twenty new URLs, both indexes and four localized CRM pages (78 screenshots). Headings, examples and related links wrapped correctly without horizontal overflow. No layout correction was necessary. Evidence is local under ignored `artifacts/crm-guides/live`.
+
 ## 2026-12-31 store solutions on sales-aito.com
 
 Web release `4ccbc811` (15:09 UTC, image `63e5a90c31a4`) added five commercial routes in each language and refreshed the existing solutions index. Backup `20261231T145907Z` passed SHA checks, PostgreSQL listing and storage archive listing. The rollback tag is `autosale-web:before-search-five-20261231`. Only web was replaced. HTTP 502 was observed during replacement at 15:08 UTC. The normal Compose operation finished and the home page returned 200 by 15:09:08. Health checks for web, API, worker, storage, Redis and PostgreSQL passed. GitHub Actions run 52987223393 did not start due to the account billing lock. Existing production dependency audit findings remain unresolved.
