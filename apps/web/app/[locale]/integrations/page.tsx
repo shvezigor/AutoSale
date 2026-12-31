@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { SolutionLink } from '../../../src/marketing/components/solution-link';
 import { StatusBadge } from '../../../src/marketing/components/status-badge';
 import { integrations } from '../../../src/marketing/content/integrations';
 import { isLocale, localizedPath } from '../../../src/marketing/routing/locales';
@@ -47,7 +48,10 @@ export default async function Page({ params }: Props) {
               <article key={item.id}>
                 <h2>{item.name}</h2>
                 <StatusBadge locale={locale} status={item.status} />
-                <p>{item.summary[locale]}</p>
+                <div>
+                  <p>{item.summary[locale]}</p>
+                  {item.solution && <SolutionLink locale={locale} slug={item.solution} />}
+                </div>
               </article>
             ))}
           </div>

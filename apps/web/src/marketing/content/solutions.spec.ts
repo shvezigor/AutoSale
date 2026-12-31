@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { findArticle } from './articles';
-import { findSolution, solutions } from './solutions';
+import { articles, findArticle } from './articles';
+import { findSolution, solutionLabels, solutions } from './solutions';
 
 describe('store solutions', () => {
+  it('gives each solution a contextual link from a bilingual guide', () => {
+    const slugs = articles.flatMap(article => {
+      const links = (locale: 'uk' | 'en') => article[locale].sections.flatMap(section => section.solution ?? []);
+      expect(links('en')).toEqual(links('uk'));
+      return links('uk');
+    });
+    expect([...new Set(slugs)].sort()).toEqual(Object.keys(solutionLabels).sort());
+    for (const slug of slugs) expect(findSolution(slug)).toBeDefined();
+  });
+
   it('keeps each commercial route distinct and its reading path complete', () => {
     expect(solutions.map(item => item.slug).sort()).toEqual([
       'ai-sales-manager', 'crm-instagram', 'crm-online-store', 'instagram-automation', 'order-management',

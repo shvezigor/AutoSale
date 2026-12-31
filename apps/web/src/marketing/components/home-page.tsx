@@ -6,6 +6,7 @@ import { pricingPlans, registrationPath, trialOffer, trialStart } from '../conte
 import { siteCopy } from '../content/site';
 import { localizedPath, type Locale } from '../routing/locales';
 import { PlanLimits } from './plan-limits';
+import { SolutionLink } from './solution-link';
 import { StatusBadge } from './status-badge';
 import { OrderStory } from './order-story';
 import { HeroArtwork } from './hero-artwork';
@@ -21,9 +22,9 @@ const homeCopy = {
     proofTitle: 'Від повідомлення до готового замовлення',
     proofText: 'Система вже поєднує Instagram, AI-розпізнавання, каталог товарів і Google Sheets у контрольований процес.',
     steps: [
-      ['01', 'Розуміє запит', 'Виділяє товар, кількість, контактні дані й адресу з живого діалогу.'],
-      ['02', 'Перевіряє замовлення', 'Зіставляє позиції з каталогом і показує, що потребує уваги менеджера.'],
-      ['03', 'Фіксує результат', 'Створює замовлення та експортує підтверджені дані без повторного введення.'],
+      ['01', 'Розуміє запит', 'Виділяє товар, кількість, контактні дані й адресу з живого діалогу.', 'ai-sales-manager'],
+      ['02', 'Перевіряє замовлення', 'Зіставляє позиції з каталогом і показує, що потребує уваги менеджера.', 'crm-online-store'],
+      ['03', 'Фіксує результат', 'Створює замовлення та експортує підтверджені дані без повторного введення.', 'instagram-automation'],
     ],
     aiTitle: 'Як працює AI для продажів в Instagram',
     aiText: 'Покупець просить замінити одну з двох футболок. Менеджер звіряє розмір, колір і кількість із діалогом перед підтвердженням замовлення.',
@@ -55,9 +56,9 @@ const homeCopy = {
     proofTitle: 'From first message to a ready order',
     proofText: 'The system already connects Instagram, AI recognition, your catalogue and Google Sheets in one controlled process.',
     steps: [
-      ['01', 'Understands intent', 'Extracts products, quantity, contact details and address from a natural conversation.'],
-      ['02', 'Validates the order', 'Matches items against the catalogue and surfaces anything that needs a manager.'],
-      ['03', 'Records the outcome', 'Creates an order and exports confirmed data without duplicate entry.'],
+      ['01', 'Understands intent', 'Extracts products, quantity, contact details and address from a natural conversation.', 'ai-sales-manager'],
+      ['02', 'Validates the order', 'Matches items against the catalogue and surfaces anything that needs a manager.', 'crm-online-store'],
+      ['03', 'Records the outcome', 'Creates an order and exports confirmed data without duplicate entry.', 'instagram-automation'],
     ],
     aiTitle: 'How AI supports Instagram sales',
     aiText: 'A shopper wants to swap one of two shirts. The manager checks the size, colour and quantity against the conversation before confirming the order.',
@@ -125,10 +126,14 @@ export function HomePage({ locale, headlineFont }: { locale: Locale; headlineFon
           </div>
           <OrderStory locale={locale} />
           <ol className="workflow-steps">
-            {copy.steps.map(([number, title, description]) => (
+            {copy.steps.map(([number, title, description, solution]) => (
               <li key={number}>
                 <span>{number}</span>
-                <div><h3>{title}</h3><p>{description}</p></div>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  <SolutionLink locale={locale} slug={solution} />
+                </div>
               </li>
             ))}
           </ol>
@@ -167,6 +172,7 @@ export function HomePage({ locale, headlineFont }: { locale: Locale; headlineFon
               <article key={integration.id}>
                 <div><h3>{integration.name}</h3><StatusBadge locale={locale} status={integration.status} /></div>
                 <p>{integration.summary[locale]}</p>
+                {integration.solution && <SolutionLink locale={locale} slug={integration.solution} />}
               </article>
             ))}
           </div>

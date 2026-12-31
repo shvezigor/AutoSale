@@ -12,6 +12,7 @@ export const sku: Article = {
     sections: [
       {
         title: 'Дайте окремий код кожному варіанту',
+        solution: 'crm-online-store',
         paragraphs: [
           'Артикул, або SKU, допомагає відрізнити одну товарну позицію від іншої. Просте правило для магазину одягу — якщо дві речі можна продати або поповнити незалежно, їм потрібні різні коди. П’ять однакових худі розміру M матимуть один артикул і кількість п’ять.',
           'У моделі H12 є два кольори й три розміри. Якщо виробник шиє всі комбінації, у каталозі потрібно шість позицій. Якщо молочного XL немає в асортименті, створюйте лише п’ять. Наявний варіант із нульовим залишком залишайте в каталозі.',
@@ -47,6 +48,7 @@ export const sku: Article = {
     sections: [
       {
         title: 'Give each variant its own code',
+        solution: 'crm-online-store',
         paragraphs: [
           'A stock keeping unit, or SKU, identifies a distinct product in your inventory. For clothing, ask whether two items can sell out or be replenished independently. If they can, assign different codes. Five identical medium hoodies share one SKU with a quantity of five.',
           'Style H12 comes in two colours and three sizes. If the supplier makes every combination, you need six records. If cream XL has never been part of the range, create five. Keep a variant you normally sell even when its current stock is zero.',

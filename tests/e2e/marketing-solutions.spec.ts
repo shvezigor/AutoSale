@@ -44,6 +44,32 @@ for (const locale of ['uk', 'en'] as const) {
     expect(missing.status() === 404 || (await missing.text()).includes('noindex')).toBe(true);
   });
 
+  test(`store links lead directly to matching solutions in ${locale}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const home = '/' + locale;
+    const paths = [
+      ['', solutions.map(entry => entry.slug)],
+      ['/integrations', ['crm-instagram', 'order-management']],
+      ['/blog/how-to-automate-instagram-orders', ['ai-sales-manager', 'instagram-automation']],
+      ['/blog/choose-instagram-crm', ['crm-instagram']],
+      ['/blog/product-sku-colour-size', ['crm-online-store']],
+      ['/blog/ai-sales-assistant-test', ['ai-sales-manager']],
+      ['/blog/measure-ai-sales-time-saved', ['instagram-automation']],
+      ['/blog/instagram-orders-google-sheets', ['order-management']],
+    ] as const;
+
+    for (const [path, slugs] of paths) {
+      for (const slug of slugs) {
+        await page.goto(home + path);
+        const link = page.locator(`main a.solution-link[href="${home}/${slug}"]`);
+        await expect(link).toBeVisible();
+        await link.click();
+        await expect(page).toHaveURL(home + '/' + slug);
+        await expect(page.locator('h1')).toHaveText(solutions.find(entry => entry.slug === slug)![locale].title);
+      }
+    }
+  });
+
   test(`CRM solutions link to their guides and back in ${locale}`, async ({ page }) => {
     for (const entry of solutions.filter(item => item.slug.startsWith('crm-'))) {
       const path = '/' + locale + '/' + entry.slug;

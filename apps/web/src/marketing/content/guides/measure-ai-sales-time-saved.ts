@@ -19,6 +19,7 @@ export const aiTime: Article = {
       },
       {
         title: 'Складіть дві подібні групи',
+        solution: 'instagram-automation',
         paragraphs: [
           'Для проби візьміть 20 ручних замовлень і 20 із допомогою AI. У кожній групі залиште однакову кількість простих покупок, замовлень із кількома позиціями та замін. Розподіліть роботу між тими самими менеджерами, щоб досвід одного працівника не визначив результат.',
           'Записуйте активний час, хвилини на виправлення й помилки, помічені після підтвердження. Включіть випадки, коли довелося весь запис створити вручну. Інакше найскладніші діалоги зникнуть зі звіту.',
@@ -54,6 +55,7 @@ export const aiTime: Article = {
       },
       {
         title: 'Build comparable groups',
+        solution: 'instagram-automation',
         paragraphs: [
           'Try 20 manual orders and 20 with AI assistance. Include the same mix of simple purchases, multi-item baskets and substitutions in each group. Use the same reps for both methods so one person’s experience does not determine the outcome.',
           'Record active minutes, time spent on corrections and mistakes discovered after confirmation. Include cases where the rep had to start over manually. Excluding those would remove the hardest conversations from the sample.',

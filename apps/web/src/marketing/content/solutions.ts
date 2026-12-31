@@ -14,7 +14,17 @@ type SolutionCopy = {
   questions: Pair[];
 };
 
-type Solution = { slug: string; guide: string; related: string } & Record<Locale, SolutionCopy>;
+export const solutionLabels = {
+  'crm-instagram': { uk: 'CRM для Instagram Direct', en: 'CRM for Instagram DMs' },
+  'crm-online-store': { uk: 'CRM для інтернет-магазину', en: 'CRM for online stores' },
+  'ai-sales-manager': { uk: 'AI-менеджер з продажу', en: 'AI sales assistant' },
+  'instagram-automation': { uk: 'Автоматизація Instagram', en: 'Instagram sales automation' },
+  'order-management': { uk: 'Облік замовлень', en: 'Order management' },
+};
+
+export type SolutionSlug = keyof typeof solutionLabels;
+
+type Solution = { slug: SolutionSlug; guide: string; related: SolutionSlug } & Record<Locale, SolutionCopy>;
 
 export const solutions: Solution[] = [
   {

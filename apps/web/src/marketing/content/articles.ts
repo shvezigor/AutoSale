@@ -1,4 +1,5 @@
 import type { Locale } from '../routing/locales';
+import type { SolutionSlug } from './solutions';
 import { chooseCrm } from './guides/choose-instagram-crm';
 import { sheetOrCrm } from './guides/crm-vs-google-sheets';
 import { handover } from './guides/instagram-inbox-shift-handover';
@@ -33,6 +34,7 @@ type Section = {
   title: string;
   paragraphs: string[];
   example?: string;
+  solution?: SolutionSlug;
   download?: { href: string; label: string };
 };
 
@@ -104,6 +106,7 @@ export const articles: Article[] = [
       sections: [
         {
           title: 'Що записувати в один рядок',
+          solution: 'order-management',
           paragraphs: [
             'Якщо менеджер відкриває таблицю, щоб перевірити оплату чи знайти номер накладної, відведіть один рядок на замовлення. Якщо комплектувальник рахує, скільки чорних футболок розміру M треба зібрати за день, зручніше мати окремий рядок для кожного артикулу.',
             'Шаблон нижче побудований за другим принципом. Імпортуйте CSV у новий аркуш Google Таблиць, виберіть кому як роздільник і закріпіть перший рядок. Після перевірки видаліть два рядки з номером DEMO-101.',
@@ -141,6 +144,7 @@ export const articles: Article[] = [
       sections: [
         {
           title: 'Decide what each row represents',
+          solution: 'order-management',
           paragraphs: [
             'If you open your sheet to look up payments or tracking numbers, one row per order keeps the list short. If you need to know how many black shirts in size M to pack today, give each distinct item its own row.',
             'The template uses one row per item. Import the CSV into a new Google Sheets tab, choose comma as the separator and freeze the header row. Remove the two DEMO-101 rows once you have tried the checks below.',
@@ -273,6 +277,7 @@ export const articles: Article[] = [
         },
         {
           title: 'Що має з’явитися в замовленні',
+          solution: 'ai-sales-manager',
           paragraphs: [
             'Правильний підсумок — одна чорна M й одна біла L. Слово «замініть» змінює склад покупки, загальна кількість залишається дві. Якщо в чернетці три речі, перевірте останнє повідомлення про заміну та виправте кількість до підтвердження.',
             'У Sales AITO AI розпізнає дані із повідомлень для перевірки менеджером. Порівняйте обидві позиції з каталогом. Якщо там є дві білі моделі L, надішліть покупцю фото або назви для вибору. Збіг кольору й розміру ще не визначає модель.',
@@ -287,6 +292,7 @@ export const articles: Article[] = [
         },
         {
           title: 'Як перевірити результат у таблиці',
+          solution: 'instagram-automation',
           paragraphs: [
             'Після підтвердження менеджером перевірте експорт у підключеній Google Таблиці. У форматі «Один рядок на товар» мають з’явитися два рядки зі спільним номером замовлення й кількістю 1 у кожному. Якщо ви рахуєте продажі за рядками, одна покупка помилково стане двома.',
             'Для першої перевірки візьміть однакову кількість схожих замовлень до і після запуску. Запишіть час від останнього уточнення до підтвердження та кількість виправлень. Окремо позначайте помилки в артикулах і в доставці. Так буде видно, чи варто спершу впорядкувати каталог, чи змінити запитання менеджера.',
@@ -307,6 +313,7 @@ export const articles: Article[] = [
         },
         {
           title: 'What should the order contain?',
+          solution: 'ai-sales-manager',
           paragraphs: [
             'You should have one black M and one white L. The word “swap” changes the mix and keeps the total at two. If the draft contains three items, check the last message about the change and correct the quantity before approval.',
             'In Sales AITO, AI extracts order details from messages for a manager to review. Compare both items with the catalogue. If two styles come in white L, send the buyer photos or product names to choose from. Colour and size alone cannot identify the style.',
@@ -321,6 +328,7 @@ export const articles: Article[] = [
         },
         {
           title: 'Check what arrives in Google Sheets',
+          solution: 'instagram-automation',
           paragraphs: [
             'After manager approval, open the connected spreadsheet. In one-row-per-item mode, look for two rows with the same order number and a quantity of 1 each. Counting rows as sales would double your order count.',
             'To evaluate the change, take equal samples of similar orders before and after automation. Record the time from the last clarification to approval and count corrections. Separate SKU errors from delivery errors. That tells you whether to improve catalogue entries or the questions your team asks first.',

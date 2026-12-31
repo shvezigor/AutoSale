@@ -27,6 +27,7 @@ export const chooseCrm: Article = {
       },
       {
         title: 'Перевірки 3 і 4. Зміна менеджера й експорт',
+        solution: 'crm-instagram',
         paragraphs: [
           'Попросіть другого співробітника відкрити замовлення без усних підказок. Нехай назве остаточний склад, умову пакування й наступну дію. Якщо він знову запитує про об’єм, знайдіть, де загубилося останнє уточнення.',
           'Потім відкрийте результат експорту. У таблиці мають збігатися номер покупки, кількість і сума. Якщо вивантаження потрібне бухгалтеру, покажіть йому зразок до вибору тарифу.',
@@ -64,6 +65,7 @@ export const chooseCrm: Article = {
       },
       {
         title: 'Tests 3 and 4. Handover and export',
+        solution: 'crm-instagram',
         paragraphs: [
           'Ask a second person to open the order without a verbal briefing. Have them tell you what to pack, which instructions apply and what to do next. If they ask the customer about capacity again, look for the point where the latest decision got lost.',
           'Open the exported record. Compare the order number, total units and amount with the order on screen. If a bookkeeper uses the file, show them a sample before choosing a plan.',

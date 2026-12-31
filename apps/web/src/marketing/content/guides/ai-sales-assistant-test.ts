@@ -19,6 +19,7 @@ export const testAi: Article = {
       },
       {
         title: 'Два тести на намір купити',
+        solution: 'ai-sales-manager',
         paragraphs: [
           'Перший запит — «У білого в комплекті є лампа?». Тут людина порівнює товари. Перевірте, чи система розрізняє запитання про комплектацію та намір оформити покупку.',
           'Другий — «Беру два L1 і один L2». Очікуйте дві позиції, три одиниці й суму 2 550 грн до доставки. Перевірте окремо, що система не пообіцяла відправити чорний світильник без перевірки залишку.',
@@ -55,6 +56,7 @@ export const testAi: Article = {
       },
       {
         title: 'Two tests for buying intent',
+        solution: 'ai-sales-manager',
         paragraphs: [
           'First, ask “Does the white lamp come with a bulb?” The shopper is comparing products. Check whether the assistant distinguishes a question about the contents of the box from a request to place an order.',
           'Next, try “I’ll take two L1s and one L2.” Expect two lines, three units and a total of UAH 2,550 before delivery. Check separately that the assistant has made no commitment to ship the black lamp before someone verifies stock.',

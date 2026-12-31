@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { SolutionLink } from '../../../../src/marketing/components/solution-link';
 import { articles, blogCopy, findArticle } from '../../../../src/marketing/content/articles';
 import { isLocale, localizedPath } from '../../../../src/marketing/routing/locales';
 import { marketingMetadata, origin } from '../../../../src/marketing/seo/metadata';
@@ -88,6 +89,7 @@ export default async function Page({ params }: Props) {
                 <h2>{section.title}</h2>
                 {section.paragraphs.map(body => <p key={body}>{body}</p>)}
                 {section.example && <blockquote>{section.example}</blockquote>}
+                {section.solution && <SolutionLink locale={locale} slug={section.solution} />}
                 {section.download && <a download href={section.download.href}>{section.download.label}</a>}
               </section>
             ))}

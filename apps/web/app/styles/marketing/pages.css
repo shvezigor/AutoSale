@@ -22,6 +22,28 @@
 .text-link span { transition: transform .18s ease; }
 .text-link:hover span { transform: translateX(4px); }
 .text-link--dark { color: #2f6510; }
+.marketing .solution-link {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  padding-block: 8px;
+  color: #2f6510;
+  font-weight: 750;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.marketing .solution-link:hover { text-decoration-thickness: 2px; }
+.workflow-steps li > div { display: flex; flex-direction: column; min-width: 0; }
+.workflow-steps p { flex: 1; }
+@media (min-width: 721px) and (max-width: 1000px) {
+  .workflow-steps li { flex-direction: column; gap: 12px; padding: 24px 16px 16px 0; }
+  .workflow-steps li + li { padding-left: 16px; }
+  .workflow-steps li > div { flex: 1; }
+}
+.workflow-steps + .text-link { margin-top: 16px; }
 .capability-columns { display: grid; gap: 18px; }
 .capability-columns > div { padding: 28px; border: 1px solid var(--m-border); border-radius: var(--m-radius-md); background: var(--m-surface); }
 .capability-columns h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; font-size: 17px; }
@@ -147,7 +169,7 @@
   .content-section h2 { font-size: clamp(24px, 6.8vw, 32px); line-height: 1.16; letter-spacing: -.03em; }
   .integration-directory article { grid-template-columns: 1fr auto; gap: 12px; padding: 16px; }
   .integration-directory h2 { font-size: 20px; }
-  .integration-directory p { grid-column: 1 / -1; }
+  .integration-directory article > div { grid-column: 1 / -1; }
   .demo-layout { gap: 16px; }
   .demo-form, .content-grid article, .article-list article, .pricing-card { padding: clamp(16px, 5vw, 24px); }
   .content-grid, .pricing-page-grid { margin-top: 24px; }
