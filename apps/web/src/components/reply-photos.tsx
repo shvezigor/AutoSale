@@ -105,8 +105,7 @@ function Picker({ id, recipient, anchor, suggestions, close, onSent }: Props & {
     setSending(true);
     setError('');
     try {
-      const photos = selected.slice().sort((a, b) => product.photos.indexOf(a.path) - product.photos.indexOf(b.path));
-      const messages = await sendReplyPhotos(id, { productId: product.id, updatedAt: product.updatedAt, anchorMessageId: openedFor, photos });
+      const messages = await sendReplyPhotos(id, { productId: product.id, updatedAt: product.updatedAt, anchorMessageId: openedFor, photos: selected });
       onSent(messages);
       close();
     } catch (cause) {
@@ -163,16 +162,18 @@ function Picker({ id, recipient, anchor, suggestions, close, onSent }: Props & {
         <p>{t('conversations.photoLimit')}</p>
         <div className="photo-grid">
           {product.photos.map((path, index) => {
-            const active = selected.some(p => p.path === path);
+            const position = selected.findIndex(p => p.path === path) + 1;
+            const active = position > 0;
             const unavailable = broken.includes(path);
             return <button type="button" key={path} className="secondary-button photo-option"
               aria-label={t('conversations.photoNumber', { number: index + 1 })} aria-pressed={active}
+              aria-description={active ? t('conversations.photoPosition', { number: position }) : undefined}
               disabled={unavailable || sending || (!active && selected.length >= 5)} onClick={() => toggle(path)}>
               {unavailable ? t('conversations.photoBroken') : <img alt="" loading="lazy" src={path + '?size=thumb'} onError={() => {
                 setBroken(prev => [...prev, path]);
                 setSelected(prev => prev.filter(item => item.path !== path));
               }} />}
-              <span aria-hidden="true">{active && '✓'}</span>
+              <span aria-hidden="true">{active && position}</span>
             </button>;
           })}
         </div>

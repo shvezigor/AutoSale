@@ -73,7 +73,7 @@ describe('SocialReplyComposer', () => {
     onTestFinished(() => { Object.assign(proto, methods); });
     const inbound = { ...pendingMessage, direction: 'INBOUND' as const, delivery: null };
     const product = { id: crypto.randomUUID(), name: 'Demo test', sku: 'SKU-DEMO',
-      updatedAt: new Date().toISOString(), photos: ['/api/catalogue/photos/' + crypto.randomUUID()] };
+      updatedAt: new Date().toISOString(), photos: [1, 2].map(() => '/api/catalogue/photos/' + crypto.randomUUID()) };
     const draft = { id: crypto.randomUUID(), conversationId: conversation.id, anchorMessageId: inbound.id,
       triggerSource: 'AUTOMATIC' as const, availableAt: product.updatedAt, status: 'READY' as const, outcome: 'ANSWER' as const,
       generatedText: 'Demo draft', finalText: null, sources: [{ productId: product.id, name: product.name, sku: product.sku,
@@ -88,12 +88,20 @@ describe('SocialReplyComposer', () => {
     fireEvent.click(await screen.findByText('Demo test', { selector: 'button strong' }));
     const submit = screen.getByRole('button', { name: 'Надіслати фото' });
     expect(submit).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Фото 1' }));
+    const first = screen.getByRole('button', { name: 'Фото 1' });
+    const second = screen.getByRole('button', { name: 'Фото 2' });
+    fireEvent.click(first);
+    fireEvent.click(second);
+    fireEvent.click(first);
+    expect(second).toHaveTextContent('1');
+    fireEvent.click(first);
+    expect(first).toHaveTextContent('2');
+    expect(first).toHaveAttribute('aria-description', 'Порядок надсилання — 2');
     expect(api.sendReplyPhotos).not.toHaveBeenCalled();
     fireEvent.click(submit);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(api.sendReplyPhotos).toHaveBeenCalledWith(chat.id, { productId: product.id, updatedAt: product.updatedAt,
-      anchorMessageId: inbound.id, photos: [{ path: product.photos[0], idempotencyKey: expect.any(String) }] });
+      anchorMessageId: inbound.id, photos: [1, 0].map(index => ({ path: product.photos[index], idempotencyKey: expect.any(String) })) });
     expect(api.sendConversationMessage).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: 'Відповідь' })).toHaveValue('Demo draft');
   });

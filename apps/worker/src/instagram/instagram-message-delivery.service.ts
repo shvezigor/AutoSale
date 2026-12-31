@@ -42,37 +42,57 @@ export class InstagramMessageDeliveryService {
   async process(job: InstagramMessageDeliveryJob): Promise<InstagramMessageDeliveryResult> {
     const startedAt = this.now();
     const leaseId = randomUUID();
-    const claimed = await withTenantTransaction(this.prisma, job.tenantId, (transaction) => transaction.message.updateMany({
-      where: {
-        id: job.messageId,
-        tenantId: job.tenantId,
-        channel: 'INSTAGRAM',
-        direction: 'OUTBOUND',
-        AND: [
-          {
-            OR: [
-              { deliveryStatus: 'PENDING', nextDeliveryAttemptAt: { lte: startedAt } },
-              { deliveryStatus: 'SENDING', deliveryLeaseExpiresAt: { lte: startedAt } },
-            ],
-          },
-          {
-            OR: [
-              { deliveryLeaseId: null },
-              { deliveryLeaseExpiresAt: { lte: startedAt } },
-            ],
-          },
-        ],
-      },
-      data: {
-        deliveryStatus: 'SENDING',
-        deliveryAttempts: { increment: 1 },
-        deliveryLeaseId: leaseId,
-        deliveryLeaseExpiresAt: new Date(startedAt.getTime() + LEASE_MS),
-        nextDeliveryAttemptAt: null,
-        lastDeliveryAttemptAt: startedAt,
-        deliveryErrorCode: null,
-      },
-    }));
+    const claimed = await withTenantTransaction(this.prisma, job.tenantId, async (transaction) => {
+      // Photos are committed together in selection order. BullMQ may start their jobs
+      // concurrently. Leave later photos due for the reconciler, even during a 429 backoff.
+      const localPhoto = {
+        tenantId: job.tenantId, channel: 'INSTAGRAM', direction: 'OUTBOUND',
+        text: null, clientIdempotencyKey: { not: null },
+      } as const;
+      const photo = await transaction.message.findFirst({
+        where: { ...localPhoto, id: job.messageId },
+        select: { conversationId: true },
+      });
+      if (photo) {
+        const next = await transaction.message.findFirst({
+          where: { ...localPhoto, conversationId: photo.conversationId, deliveryStatus: { in: ['PENDING', 'SENDING'] } },
+          orderBy: [{ sourceTimestamp: 'asc' }, { id: 'asc' }],
+          select: { id: true },
+        });
+        if (next?.id !== job.messageId) return { count: 0 };
+      }
+      return transaction.message.updateMany({
+        where: {
+          id: job.messageId,
+          tenantId: job.tenantId,
+          channel: 'INSTAGRAM',
+          direction: 'OUTBOUND',
+          AND: [
+            {
+              OR: [
+                { deliveryStatus: 'PENDING', nextDeliveryAttemptAt: { lte: startedAt } },
+                { deliveryStatus: 'SENDING', deliveryLeaseExpiresAt: { lte: startedAt } },
+              ],
+            },
+            {
+              OR: [
+                { deliveryLeaseId: null },
+                { deliveryLeaseExpiresAt: { lte: startedAt } },
+              ],
+            },
+          ],
+        },
+        data: {
+          deliveryStatus: 'SENDING',
+          deliveryAttempts: { increment: 1 },
+          deliveryLeaseId: leaseId,
+          deliveryLeaseExpiresAt: new Date(startedAt.getTime() + LEASE_MS),
+          nextDeliveryAttemptAt: null,
+          lastDeliveryAttemptAt: startedAt,
+          deliveryErrorCode: null,
+        },
+      });
+    });
     if (claimed.count !== 1) return 'IGNORED';
 
     const message = await withTenantTransaction(this.prisma, job.tenantId, (transaction) => transaction.message.findFirst({

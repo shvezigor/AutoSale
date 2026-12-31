@@ -313,6 +313,40 @@ describe('InstagramMessageDeliveryService', () => {
     expect(processIfTriggered).not.toHaveBeenCalled();
   });
 
+  it('holds later photos without spending attempts while a predecessor is due, sending or retrying', async () => {
+    const pair = [await seedMessage(), await seedMessage()];
+    for (const [index, id] of pair.entries()) {
+      await prisma.message.update({ where: { id }, data: {
+        text: null, sourceTimestamp: new Date(+now + index), sentByUserId: actorUserId,
+        attachments: { create: { id, type: 'IMAGE', copyStatus: 'COPIED', originalUrl: 'catalogue:' + id } },
+      } });
+    }
+    const first = { tenantId, messageId: pair[0]! };
+    const second = { tenantId, messageId: pair[1]! };
+    let time = +now;
+    const links = new InstagramPhotoLinks(Buffer.alloc(32), 'https://example.test');
+    const sendImage = vi.fn()
+      .mockImplementationOnce(async () => {
+        await expect(worker.process(second)).resolves.toBe('IGNORED');
+        throw new MetaInstagramError(429, 4, true, null, 'SEND');
+      })
+      .mockResolvedValueOnce({ messageId: 'mid.ordered1', recipientId: 'buyer' })
+      .mockResolvedValueOnce({ messageId: 'mid.ordered2', recipientId: 'buyer' });
+    const worker = new InstagramMessageDeliveryService(prisma, { sendText, sendImage }, cipher,
+      { processIfTriggered }, () => new Date(time), links);
+    await expect(worker.process(second)).resolves.toBe('IGNORED');
+    await expect(worker.process(first)).resolves.toBe('RETRY');
+    await expect(worker.process(second)).resolves.toBe('IGNORED');
+    await expect(prisma.message.findUniqueOrThrow({ where: { id: second.messageId } })).resolves.toMatchObject({
+      deliveryAttempts: 0, deliveryStatus: 'PENDING',
+    });
+    time += 5000;
+    await expect(worker.process(first)).resolves.toBe('SENT');
+    await expect(worker.process(second)).resolves.toBe('SENT');
+    expect(sendImage.mock.calls.map(args => links.read(new URL(args[2]).searchParams.get('ticket')!,
+      new Date(time))?.attachmentId)).toEqual([first.messageId, first.messageId, second.messageId]);
+  });
+
   function service(): InstagramMessageDeliveryService {
     return new InstagramMessageDeliveryService(
       prisma,

@@ -133,8 +133,9 @@ describe('ConversationsService', () => {
   it('only queues active tenant photos, preserves a snapshot and deduplicates replays', async () => {
     const url = 'https://example.test';
     const path = '/api/catalogue/photos/' + randomUUID();
+    const other = '/api/catalogue/photos/' + randomUUID();
     const product = await prisma.product.create({ data: {
-      tenantId, sku: 'test-picture', name: 'Demo', aliases: [], imageUrls: [url + path, 'https://other.test' + path],
+      tenantId, sku: 'test-picture', name: 'Demo', aliases: [], imageUrls: [url + path, 'https://other.test' + path, url + other],
     } });
     const chat = await service.detail(tenantId, newestId);
     const anchorMessageId = chat.messages.findLast(m => m.direction === 'INBOUND')!.id;
@@ -143,9 +144,9 @@ describe('ConversationsService', () => {
     const photoService = new ConversationsService(prisma, queue, channelGate as never,
       new InstagramPhotoReplies(prisma, storage as never, url));
     const result = await photoService.photoProducts(tenantId, newestId, { page: 1 });
-    expect(result.items.find(p => p.id === product.id)?.photos).toEqual([path]);
+    expect(result.items.find(p => p.id === product.id)?.photos).toEqual([path, other]);
     const input = { productId: product.id, updatedAt: product.updatedAt.toISOString(), anchorMessageId,
-      photos: [{ path, idempotencyKey: randomUUID() }] };
+      photos: [other, path].map(path => ({ path, idempotencyKey: randomUUID() })) };
     const send = (value = input) => photoService.sendPhotos(tenantId, actorUserId, newestId, value);
     await expect(send({ ...input, productId: randomUUID() })).rejects.toThrow(ConflictException);
     await expect(send({ ...input, anchorMessageId: randomUUID() })).rejects.toThrow(ConflictException);
@@ -153,7 +154,13 @@ describe('ConversationsService', () => {
     expect(storage.get).not.toHaveBeenCalled();
     const messages = await send();
     expect(await send()).toEqual(messages);
-    expect(storage.put).toHaveBeenCalledTimes(1);
+    expect(storage.put).toHaveBeenCalledTimes(2);
+    const stored = await prisma.message.findMany({
+      where: { tenantId, id: { in: messages.map(m => m.id) } }, orderBy: { sourceTimestamp: 'asc' },
+      select: { clientIdempotencyKey: true, sourceTimestamp: true },
+    });
+    expect(stored.map(m => m.clientIdempotencyKey)).toEqual(input.photos.map(p => p.idempotencyKey));
+    expect(stored[0]!.sourceTimestamp < stored[1]!.sourceTimestamp).toBe(true);
     expect(storage.put.mock.calls[0]![0].contentType).toBe('image/jpeg');
     const row = messages[0]!;
     expect(row).toMatchObject({ text: null, attachments: [{ type: 'IMAGE', copyStatus: 'COPIED' }], delivery: { status: 'PENDING' } });
@@ -171,7 +178,7 @@ describe('ConversationsService', () => {
     const history = await photoService.detail(tenantId, newestId);
     expect(history.messages.find(m => m.id === row.id)?.attachments).toEqual(row.attachments);
     expect((await send())[0]?.attachments).toEqual(row.attachments);
-    await prisma.message.delete({ where: { id: row.id } });
+    await prisma.message.deleteMany({ where: { id: { in: messages.map(m => m.id) } } });
     await prisma.product.delete({ where: { id: product.id } });
   });
 
