@@ -1,12 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { ConversationDetailResponse as Detail } from '../../../../packages/contracts/src/conversations';
 import { refreshConversation } from '../api/conversation-replies';
+import { readingPosition, rememberThread, ThreadReadingMemory, type ReadingPosition } from './thread-reading-memory';
 import { prependHistory } from './thread-history';
 
 export function useThreadScroll(conversation: Detail, setConversation: Dispatch<SetStateAction<Detail>>, collapsed: boolean) {
   const { id, olderCursor, messages } = conversation;
+  const memory = useContext(ThreadReadingMemory);
+  const restoring = useRef<ReadingPosition | null>(null);
+  const position = useRef<ReadingPosition | null>(null);
+  const history = useRef(conversation);
   const threadRef = useRef<HTMLDivElement>(null);
   const olderRef = useRef<HTMLButtonElement>(null);
   const keepThreadAtBottom = useRef(true);
@@ -26,13 +31,16 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
   }, []);
 
   const jump = () => {
+    restoring.current = null;
+    position.current = null;
     keepThreadAtBottom.current = true;
     followLatest();
     threadRef.current?.focus({ preventScroll: true });
   };
 
   const onScroll = () => {
-    const thread = threadRef.current!;
+    const thread = threadRef.current;
+    if (!thread || !thread.clientHeight || restoring.current) return;
     const bottom = thread.scrollHeight - thread.clientHeight;
     const gap = bottom - thread.scrollTop;
     // Media can grow before ResizeObserver delivers its callback.
@@ -42,16 +50,33 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
     } else if (thread.scrollTop < lastBottom.current - 1) {
       keepThreadAtBottom.current = false;
     }
+    if (memory && !keepThreadAtBottom.current) position.current = readingPosition(thread);
     const away = gap > Math.max(160, thread.clientHeight / 2);
     if (away !== showLatest) setShowLatest(away);
   };
 
   useLayoutEffect(() => {
-    keepThreadAtBottom.current = true;
+    const thread = threadRef.current;
+    restoring.current = memory?.get(id) ?? null;
+    keepThreadAtBottom.current = !restoring.current;
+    position.current = null;
     setFailed(false);
     setLoading(false);
-    return () => { request.current = null; anchor.current = null; };
-  }, [id]);
+    setShowLatest(false);
+    return () => {
+      request.current = null;
+      anchor.current = null;
+      if (!memory || restoring.current) return;
+      const saved = thread?.clientHeight ? readingPosition(thread) ?? position.current : position.current;
+      if (keepThreadAtBottom.current || !saved) memory.delete(id);
+      else {
+        const { messages, olderCursor } = history.current;
+        rememberThread(memory, id, saved, { messages, olderCursor });
+      }
+    };
+  }, [id, memory]);
+
+  useLayoutEffect(() => { history.current = conversation; }, [conversation]);
 
   const loadOlder = useCallback(async () => {
     if (!olderCursor || request.current) return;
@@ -65,7 +90,7 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
       if (page.id !== id || page.olderCursor === olderCursor) throw new Error('Invalid message page');
       const thread = threadRef.current;
       const first = thread?.querySelector<HTMLElement>('.message-row');
-      if (first && !keepThreadAtBottom.current) {
+      if (first && !restoring.current && !keepThreadAtBottom.current) {
         anchor.current = { node: first, top: first.offsetTop };
       }
       if (!page.olderCursor && document.activeElement === olderRef.current) thread?.focus({ preventScroll: true });
@@ -83,7 +108,7 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
   useEffect(() => {
     const button = olderRef.current;
     const root = threadRef.current;
-    if (!button || !root || failed || loading || typeof IntersectionObserver === 'undefined') return;
+    if (restoring.current || !button || !root || failed || loading || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) void loadOlder();
     }, { root, rootMargin: '900px 0px 0px' });
@@ -94,6 +119,26 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
   useLayoutEffect(() => {
     const thread = threadRef.current;
     if (!thread) return;
+    const saved = restoring.current;
+    if (saved) {
+      const row = Array.from(thread.querySelectorAll<HTMLElement>('.message-row'))
+        .find(node => node.dataset.messageId === saved.messageId);
+      if (!row && olderCursor && messages.length &&
+          Date.parse(messages[0]!.sourceTimestamp) >= Date.parse(saved.timestamp)) {
+        // Cold bookmark or a disjoint tail. Use the existing page loader and retry UI.
+        setShowLatest(true);
+        if (!failed && !loading) void loadOlder();
+        return;
+      }
+      restoring.current = null;
+      if (row) {
+        thread.scrollTop = row.offsetTop - saved.offset;
+        lastBottom.current = thread.scrollHeight - thread.clientHeight;
+        position.current = saved;
+        keepThreadAtBottom.current = lastBottom.current - thread.scrollTop < 96;
+        setShowLatest(lastBottom.current - thread.scrollTop > Math.max(160, thread.clientHeight / 2));
+      } else keepThreadAtBottom.current = true;
+    }
     const previous = anchor.current;
     anchor.current = null;
     if (previous && !keepThreadAtBottom.current && thread.contains(previous.node)) {
@@ -101,7 +146,7 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
       lastBottom.current = thread.scrollHeight - thread.clientHeight;
     }
     followLatest();
-  }, [messages, collapsed, followLatest]);
+  }, [messages, collapsed, followLatest, olderCursor, failed, loading, loadOlder]);
 
   useLayoutEffect(() => {
     const thread = threadRef.current;

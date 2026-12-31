@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConversationDetailResponse as Detail } from '../../../../packages/contracts/src/conversations';
+import { rememberThread, resumeThread } from './thread-reading-memory';
 import { intersectsHistory, prependHistory, updateHistory } from './thread-history';
 
 function snapshot(ids: string[], olderCursor?: string | null): Detail {
@@ -14,6 +15,24 @@ function snapshot(ids: string[], olderCursor?: string | null): Detail {
 }
 
 describe('loaded message history', () => {
+  it('keeps only recent windows within budget, retaining positions and fresh permissions', () => {
+    const memory = new Map();
+    const position = { messageId: 'a', offset: 8, timestamp: '2026-12-31T10:00:00Z' };
+    const older = snapshot(Array.from({ length: 999 }, (_, i) => String(i)), null);
+    rememberThread(memory, 'previous', position, { messages: older.messages, olderCursor: null });
+    rememberThread(memory, 'chat', position, { messages: snapshot(['a', 'b']).messages, olderCursor: null });
+    expect(memory.get('previous')).toEqual(position);
+    const latest = snapshot(['b', 'c'], 'b');
+    latest.replyCapability.enabled = false;
+    const resumed = resumeThread(latest, memory);
+    expect(resumed.messages.map(m => m.id)).toEqual(['a', 'b', 'c']);
+    expect(resumed.replyCapability.enabled).toBe(false);
+    const disjoint = snapshot(['x', 'y'], 'x');
+    expect(resumeThread(disjoint, memory)).toBe(disjoint);
+    const another = { ...latest, id: 'different' };
+    expect(resumeThread(another, memory)).toBe(another);
+  });
+
   it('does not drop older pages or re-render an unchanged tail on a poll', () => {
     const loaded = snapshot(['a', 'b', 'c', 'd'], 'a');
     expect(updateHistory(loaded, snapshot(['c', 'd'], 'c'))).toBe(loaded);

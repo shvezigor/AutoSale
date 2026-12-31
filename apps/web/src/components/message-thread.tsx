@@ -44,7 +44,7 @@ export const MessageThread = memo(function MessageThread({
               ? t('conversations.today')
               : formatDate(message.sourceTimestamp, { day: 'numeric', month: 'long', year: 'numeric' })}
           </time></li>}
-        <li className="message-row" data-direction={message.direction} data-joined={joinsPrevious[index]} data-continues={Boolean(continues)}>
+        <li className="message-row" data-message-id={message.id} data-timestamp={message.sourceTimestamp} data-direction={message.direction} data-joined={joinsPrevious[index]} data-continues={Boolean(continues)}>
           {message.direction === 'INBOUND' && !continues && (
             <ConversationAvatar name={avatarName} src={conversation.participantAvatarUrl} alt="" />
           )}

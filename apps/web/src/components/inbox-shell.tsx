@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
 import { ConversationTriageProvider, conversationStatuses, useConversationTriage } from './conversation-triage-context';
+import { ThreadReadingProvider } from './thread-reading-memory';
 import { LiveConversationList } from './live-conversation-list';
 import { useI18n } from '../i18n/i18n-provider';
 
 export function InboxShell({ initialPage, initialCounts, children }: { initialPage: ConversationListResponse; initialCounts: ConversationStatusCounts; children: ReactNode }) {
-  return <ConversationTriageProvider initialPage={initialPage} initialCounts={initialCounts}><InboxContent>{children}</InboxContent></ConversationTriageProvider>;
+  return <ConversationTriageProvider initialPage={initialPage} initialCounts={initialCounts}><ThreadReadingProvider><InboxContent>{children}</InboxContent></ThreadReadingProvider></ConversationTriageProvider>;
 }
 function InboxContent({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState('');

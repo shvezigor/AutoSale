@@ -2,7 +2,7 @@
 
 import type { ConversationDetailResponse, ConversationMessage } from '../../../../packages/contracts/src/conversations';
 import Link from 'next/link';
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useId, useRef, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useId, useRef, useState } from 'react';
 
 import { ConversationReplyApiError, createConversationReplyDraft, refreshConversation, retryConversationMessage, sendConversationMessage } from '../api/conversation-replies';
 import { useI18n } from '../i18n/i18n-provider';
@@ -12,6 +12,7 @@ import { focusFirstInvalid } from './form-validation';
 import { LoadingButton } from './loading-button';
 import { watchInbox } from './inbox-refresh';
 import { intersectsHistory, updateHistory } from './thread-history';
+import { resumeThread, ThreadReadingMemory } from './thread-reading-memory';
 import { useThreadScroll } from './use-thread-scroll';
 import { messagePageSize } from '../../../../packages/contracts/src/conversations';
 import { ReplyPhotos } from './reply-photos';
@@ -38,7 +39,8 @@ export function SocialReplyComposer({
       draft.anchorMessageId === inboundId && draft.status === 'READY' && Boolean(draft.generatedText),
     ) ?? null;
   }, [initialConversation, draftsEnabled]);
-  const [conversation, setConversation] = useState(initialConversation);
+  const memory = useContext(ThreadReadingMemory);
+  const [conversation, setConversation] = useState(() => resumeThread(initialConversation, memory));
   const confirmStatus = useOptionalConversationTriage()?.confirmStatus;
   useEffect(() => {
     confirmStatus?.(conversation.id, { workflowStatus: conversation.workflowStatus, statusVersion: conversation.statusVersion });

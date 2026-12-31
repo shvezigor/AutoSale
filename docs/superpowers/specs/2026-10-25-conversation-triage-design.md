@@ -85,7 +85,13 @@ A visible conversation continues to check detail every two seconds, the current 
 
 The message thread is memoized independently of composer text. Unchanged ordered JSON snapshots preserve React state identity. A new attachment, changed delivery, draft update or status change must still render even when the last message ID is unchanged. The workspace uses GET /api/conversations/:id?history=latest for the 50 most recent messages, then history=<olderCursor> for preceding pages. The cursor is an exclusive message ID within the same tenant and conversation, ordered by timestamp then ID. The latest inbound ID and reply window are independent of the visible page. Omitting history preserves the original full response. The two-second poll updates the tail and retains loaded pages. An expanded history is reconciled every 15 polls, or immediately on a disjoint tail, to pick up late deliveries, edits and copied attachments without displaying unopened history.
 
-The thread opens at the latest message. A top button preloads history within 900 px using IntersectionObserver and stays available for manual use or retry. Prepending preserves the first existing row's offset before paint. Photo and video frames reserve space. A keyboard-accessible down arrow returns to the newest message without animating through intervening pages. Do not send provider messages to test this behavior.
+### Thread reading position
+
+A first visit opens at the latest message. When switching chats or returning via the mobile list within the same inbox, restore the first visible message and its offset inside the thread. Returning to within 96 CSS px of the bottom or using the down arrow resumes following the latest messages. Messages arriving during a switch must not pull a reader away from older history.
+
+The inbox layout owns an in-memory map by conversation ID. Recent message windows share a 1,000-message budget. Merge overlapping history with the fresh server tail, keeping current permissions, status and draft metadata. A bookmark survives eviction of its window. For a missing window or a disjoint tail, use the normal older-page cursor and retry controls until reaching the bookmarked timestamp. Fall back to the latest message when the row no longer exists. Never persist this state in browser storage or URLs. Leaving the inbox layout or reloading the document clears the map.
+
+A top button preloads history within 900 px using IntersectionObserver and stays available for manual use or retry. Prepending preserves the first existing row's offset before paint. Photo and video frames reserve space. A keyboard-accessible down arrow returns to the newest message without animating through intervening pages. Do not send provider messages to test this behavior.
 
 ## Responsive inbox and local filter
 

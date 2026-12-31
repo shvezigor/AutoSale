@@ -23,6 +23,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { I18nProvider } from '../i18n/i18n-provider';
 import { ConversationReplyApiError } from '../api/conversation-replies';
+import { ThreadReadingMemory, ThreadReadingProvider } from './thread-reading-memory';
 import { SocialReplyComposer } from './social-reply-composer';
 import { ToastProvider } from './toast-provider';
 
@@ -64,6 +65,66 @@ function renderComposer(initialConversation = conversation, canManageSettings = 
 }
 
 describe('SocialReplyComposer', () => {
+  function threadGeometry() {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function(this: HTMLElement) {
+      return this.parentElement ? Array.from(this.parentElement.children).indexOf(this) * 80 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(80);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1200);
+  }
+  const sample = (id: string, start: number, end: number) => ({
+    ...conversation, id, olderCursor: start > 0 ? id + start : null,
+    messages: Array.from({ length: end - start }, (_, i) => ({
+      ...pendingMessage, id: id + (start + i), text: id + (start + i),
+      sourceTimestamp: new Date(Date.UTC(2026, 10, 1, 10, start + i)).toISOString(),
+    })),
+  });
+  const composer = (chat: ConversationDetailResponse) => (
+    <I18nProvider locale="uk" authenticated><ToastProvider>
+      <SocialReplyComposer key={chat.id} initialConversation={chat} canManageSettings={false} />
+    </ToastProvider></I18nProvider>
+  );
+
+  it('restores each thread by message after a switch, including loaded pages and new arrivals', async ({ onTestFinished }) => {
+    onTestFinished(() => { vi.restoreAllMocks(); });
+    threadGeometry();
+    const tree = (chat: ConversationDetailResponse) => <ThreadReadingProvider>{composer(chat)}</ThreadReadingProvider>;
+    const view = render(tree(sample('A', 6, 12)));
+    const thread = () => screen.getByRole('region', { name: 'Повідомлення' });
+    api.refreshConversation.mockResolvedValueOnce(sample('A', 0, 6));
+    await act(async () => fireEvent.click(view.container.querySelector('.thread-older')!));
+    thread().scrollTop = 254;
+    fireEvent.scroll(thread());
+    view.rerender(tree(sample('B', 0, 12)));
+    expect(thread().scrollTop).toBe(1200);
+    thread().scrollTop = 486;
+    fireEvent.scroll(thread());
+    view.rerender(tree(sample('A', 7, 13)));
+    expect(screen.getByText('A2')).toBeVisible();
+    expect(screen.getByText('A12')).toBeVisible();
+    expect(thread().scrollTop).toBe(254);
+    expect(api.refreshConversation).toHaveBeenCalledTimes(1);
+    fireEvent.click(view.container.querySelector('.thread-latest')!);
+    view.rerender(tree(sample('B', 0, 12)));
+    expect(thread().scrollTop).toBe(486);
+    view.rerender(tree(sample('A', 7, 13)));
+    expect(thread().scrollTop).toBe(1200);
+    expect(view.container.querySelector('.thread-latest')).toBeNull();
+  });
+
+  it('recovers an evicted history by cursor, retaining the bookmark through a failed request', async ({ onTestFinished }) => {
+    onTestFinished(() => { vi.restoreAllMocks(); });
+    threadGeometry();
+    const memory = new Map([['A', { messageId: 'A2', offset: -14, timestamp: '2026-11-01T10:02:00Z' }]]);
+    api.refreshConversation.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(sample('A', 0, 6));
+    const view = render(<ThreadReadingMemory.Provider value={memory}>{composer(sample('A', 6, 12))}</ThreadReadingMemory.Provider>);
+    await waitFor(() => expect(view.container.querySelector('.thread-older')).toHaveAttribute('aria-busy', 'false'));
+    await act(async () => fireEvent.click(view.container.querySelector('.thread-older')!));
+    expect(api.refreshConversation).toHaveBeenLastCalledWith('A', 'A6');
+    expect(screen.getByRole('region', { name: 'Повідомлення' }).scrollTop).toBe(254);
+  });
+
   it('offers the ready draft product without sending and preserves text on explicit photo send', async ({ onTestFinished }) => {
     // jsdom does not implement modal dialog methods.
     const proto = HTMLDialogElement.prototype;
