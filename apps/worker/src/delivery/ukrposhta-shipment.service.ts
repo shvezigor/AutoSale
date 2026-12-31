@@ -1,3 +1,4 @@
+import { refreshOrderExport } from '@autosale/database';
 import { createHash, randomUUID } from 'node:crypto';
 import { deliverySenderProfileInputSchema, isUkrposhtaPersonName, shipmentDraftInputSchema, ukrposhtaConnectionInputSchema, type ShipmentCreateJob, type ShipmentStatus, type UkrposhtaConnectionInput } from '@autosale/contracts';
 import { assertTenantAcceptingMutations, type Prisma, type PrismaClient, TenantLifecycleFrozenError, withTenantTransaction } from '@autosale/database';
@@ -214,6 +215,7 @@ export class UkrposhtaShipmentService {
       const status = mapLifecycle(result.lifecycle.status);
       await tx.shipment.update({ where: { id: candidate.shipmentId, tenantId: candidate.tenantId }, data: { status, providerDocumentId: result.uuid, trackingNumber: result.barcode, cost: result.deliveryPrice, providerCreatedAt: at, nextStatusCheckAt: terminal(status) ? null : new Date(at.getTime() + 15 * 60_000), lastProviderCode: result.lifecycle.status, lastStatusCheckedAt: at, lastErrorCode: null, providerMetadata: JSON.parse(JSON.stringify({ ...metadata, shipmentUuid: result.uuid, barcode: result.barcode, parcels: result.parcels, lifecycle: result.lifecycle })) } });
       await tx.shipmentStatusEvent.create({ data: { tenantId: candidate.tenantId, shipmentId: candidate.shipmentId, status, providerCode: result.lifecycle.status, occurredAt: at } });
+      await refreshOrderExport(tx, candidate.tenantId, { kind: 'shipment', shipmentId: candidate.shipmentId });
       return 'CREATED';
     });
   }
@@ -232,6 +234,7 @@ export class UkrposhtaShipmentService {
       if (owned.count !== 1) throw new LostLease();
       await tx.shipment.update({ where: { id: candidate.shipmentId, tenantId: candidate.tenantId }, data: { status, ...(status === 'CANCELLED' ? { cancelledAt: this.now() } : {}), nextStatusCheckAt: null, lastErrorCode: code, lastProviderCode: status === 'CANCELLED' ? 'DELETED' : metadata.lifecycle?.status ?? null, providerMetadata: JSON.parse(JSON.stringify(metadata)), version: { increment: 1 } } });
       await tx.shipmentStatusEvent.create({ data: { tenantId: candidate.tenantId, shipmentId: candidate.shipmentId, status, providerCode: status === 'CANCELLED' ? 'DELETED' : metadata.lifecycle!.status, occurredAt: this.now() } });
+      if (status === 'CANCELLED') await refreshOrderExport(tx, candidate.tenantId, { kind: 'shipment', shipmentId: candidate.shipmentId });
     });
   }
 }

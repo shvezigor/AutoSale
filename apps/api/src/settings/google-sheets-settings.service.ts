@@ -1,6 +1,6 @@
 import { assertTenantAcceptingMutations, TenantLifecycleFrozenError, type PrismaClient, withTenantTransaction } from '@autosale/database';
 import type { GoogleSheetsAdapter } from '@autosale/integrations';
-import { defaultOrderFields, exportLayoutSchema, sameHeaders, type ExportLayout } from '@autosale/contracts';
+import { defaultOrderFields, orderTemplateFields, exportLayoutSchema, sameHeaders, type ExportLayout } from '@autosale/contracts';
 import { suggestFields, type OrderMapper } from './order-column-mapping.js';
 import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
 
@@ -58,7 +58,7 @@ export class GoogleSheetsSettingsService {
     const { headers, sheets } = await this.access(tenantId, input);
     if (!headers.some(h => h.trim())) {
       if (input.headerRow !== 1 || await sheets.hasOrderData?.(input)) throw new BadRequestException('EXPORT_HEADER_EMPTY');
-      return { headers: requiredHeaders, fields: requiredHeaders, source: 'empty' };
+      return { headers: [...orderTemplateFields], fields: [...orderTemplateFields], source: 'empty' };
     }
     const existing = await withTenantTransaction(this.prisma, tenantId, tx => tx.googleSheetsDestination.findUnique({ where: { tenantId } }));
     const saved = exportLayoutSchema.safeParse(existing?.requiredHeaders);
@@ -66,6 +66,7 @@ export class GoogleSheetsSettingsService {
         saved.success && saved.data.headerRow === input.headerRow && sameHeaders(headers, saved.data.headers)) {
       return { headers, fields: saved.data.fields, source: 'saved' };
     }
+    if (sameHeaders(headers, orderTemplateFields)) return { headers, fields: [...orderTemplateFields], source: 'template' };
     if (sameHeaders(headers, requiredHeaders)) return { headers, fields: requiredHeaders, source: 'template' };
     let proposal;
     if (input.useAI && this.mapper && headers.length <= 128) {
@@ -79,12 +80,12 @@ export class GoogleSheetsSettingsService {
     const { layout, headerRow, spreadsheetId, sheetName, initialize, addKey } = input;
     if (layout.headerRow !== headerRow || !layout.fields.some(f => f && f !== 'manager_note' && f !== 'order_id') ||
       (addKey && (layout.fields.at(-1) !== 'order_id' || layout.headers.at(-1) !== 'order_id')) ||
-      (initialize && (addKey || !sameHeaders(layout.headers, requiredHeaders) ||
-        !sameHeaders(layout.fields.map(v => v ?? ''), requiredHeaders) || headerRow !== 1))) throw new BadRequestException('Invalid layout');
+      (initialize && (addKey || !sameHeaders(layout.headers, orderTemplateFields) ||
+        !sameHeaders(layout.fields.map(v => v ?? ''), orderTemplateFields) || headerRow !== 1))) throw new BadRequestException('Invalid layout');
     const { sheets, credentialRef, headers } = await this.access(tenantId, input);
     if (initialize) {
       if (headers.some(h => h.trim()) || await sheets.hasOrderData?.(input)) throw new ConflictException();
-      await sheets.initializeHeaderIfEmpty({ spreadsheetId, sheetName, headers: requiredHeaders });
+      await sheets.initializeHeaderIfEmpty({ spreadsheetId, sheetName, headers: [...orderTemplateFields] });
     } else if (addKey) {
       if (!sameHeaders(headers, layout.headers.slice(0, -1)) || headers.includes('order_id') || !sheets.addOrderKey) throw new ConflictException();
       try { await sheets.addOrderKey({ spreadsheetId, sheetName, headerRow, column: layout.headers.length }); }
@@ -120,20 +121,26 @@ export class GoogleSheetsSettingsService {
         : this.sheets;
       if (!sheets) throw new BadRequestException('Google connection is not configured');
       const saved = exportLayoutSchema.safeParse(destination.requiredHeaders);
-      const expected = saved.success ? saved.data.headers : requiredHeaders;
+      let expected = saved.success ? saved.data.headers : requiredHeaders;
       const location = { spreadsheetId: destination.spreadsheetId, sheetName: destination.sheetName, headerRow: saved.success ? saved.data.headerRow : 1 };
       let header = await sheets.readHeader(location);
       let initialized = false;
       if (!saved.success && header.every((cell) => cell.trim().length === 0) && !await sheets.hasOrderData?.(location)) {
-        initialized = await sheets.initializeHeaderIfEmpty({ spreadsheetId: destination.spreadsheetId, sheetName: destination.sheetName, headers: requiredHeaders });
+        initialized = await sheets.initializeHeaderIfEmpty({ spreadsheetId: destination.spreadsheetId, sheetName: destination.sheetName, headers: [...orderTemplateFields] });
         header = await sheets.readHeader({ spreadsheetId: destination.spreadsheetId, sheetName: destination.sheetName });
       }
+      const template = !saved.success && sameHeaders(header, orderTemplateFields);
+      if (template) expected = [...orderTemplateFields];
       const missingHeaders = expected.filter((name, i) => header[i] !== name);
       if (!sameHeaders(header, expected) && !missingHeaders.length) missingHeaders.push('EXPORT_HEADERS_CHANGED');
       const status = missingHeaders.length === 0 ? 'ACTIVE' : 'INVALID_HEADERS';
       await withTenantTransaction(this.prisma, tenantId, async (transaction) => {
         await assertTenantAcceptingMutations(transaction, tenantId, 'SHEETS_EXPORT');
-        return transaction.googleSheetsDestination.update({ where: { tenantId }, data: { status, lastValidatedAt: new Date(), errorSummary: missingHeaders.length ? `Missing headers: ${missingHeaders.join(', ')}` : null } });
+        return transaction.googleSheetsDestination.update({ where: { tenantId, updatedAt: destination.updatedAt }, data: {
+          status, lastValidatedAt: new Date(), errorSummary: missingHeaders.length ? `Missing headers: ${missingHeaders.join(', ')}` : null,
+          ...(template ? { requiredHeaders: { version: 1, headerRow: 1, headers: expected, fields: expected } } : {}),
+          ...(saved.success && destination.status === status ? { updatedAt: destination.updatedAt } : {}),
+        } });
       });
       if (initialized && userId) await this.notify({ tenantId, userId, type: 'SUCCESS', category: 'ORDER_SHEET_TEMPLATE_CREATED', title: 'Шаблон таблиці замовлень створено', actionUrl: '/settings?tab=data' });
       return { valid: missingHeaders.length === 0, missingHeaders, status, initialized };
@@ -143,7 +150,7 @@ export class GoogleSheetsSettingsService {
       const summary = error instanceof Error ? error.message : 'Google Sheets validation failed';
       await withTenantTransaction(this.prisma, tenantId, async (transaction) => {
         await assertTenantAcceptingMutations(transaction, tenantId, 'SHEETS_EXPORT');
-        return transaction.googleSheetsDestination.update({ where: { tenantId }, data: { status: 'ERROR', lastValidatedAt: new Date(), errorSummary: summary } });
+        return transaction.googleSheetsDestination.update({ where: { tenantId, updatedAt: destination.updatedAt }, data: { status: 'ERROR', lastValidatedAt: new Date(), errorSummary: summary } });
       });
       throw new BadRequestException(summary);
     }

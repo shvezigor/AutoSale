@@ -1,3 +1,4 @@
+import { refreshOrderExport } from '@autosale/database';
 import { randomUUID } from 'node:crypto';
 
 import { deliverySenderProfileInputSchema, shipmentDraftInputSchema, type ShipmentCreateJob } from '@autosale/contracts';
@@ -139,6 +140,7 @@ export class ShipmentCreateService {
         ...(cost === null ? {} : { cost }), providerCreatedAt: completedAt,
         nextStatusCheckAt: new Date(completedAt.getTime() + 15 * 60_000), lastErrorCode: null,
       } });
+      await refreshOrderExport(tx, tenantId, { kind: 'shipment', shipmentId });
       await tx.shipmentStatusEvent.create({ data: {
         tenantId: (await tx.shipment.findUniqueOrThrow({ where: { id: shipmentId }, select: { tenantId: true } })).tenantId,
         shipmentId, status: 'CREATED', providerCode: 'CREATED', occurredAt: completedAt,

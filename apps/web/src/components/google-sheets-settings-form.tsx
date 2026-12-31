@@ -29,6 +29,8 @@ const example: Record<OrderField, string> = {
   instagram_username: 'demo_shop', product_name: 'Лампа', sku: 'SKU-07', quantity: '2', delivery_city: 'Луцьк',
   delivery_branch: '12', address: 'вул. Тестова, 5', conversation_id: '…f24b', confidence: '0.98',
   items: 'SKU-07 × 2', manager_note: '—',
+  unit_price: '250,50', total_amount: '501,00', currency: 'UAH',
+  payment_method: 'Готівка', payment_status: 'Оплачено', tracking_number: '00123456789012',
 };
 
 async function request<T>(endpoint: string, body: unknown): Promise<T> {
@@ -61,6 +63,8 @@ export function GoogleSheetsSettingsForm({ initial, googleConnected = true, auto
   const dialog = useRef<HTMLDialogElement>(null);
   const rowInput = useRef<HTMLInputElement>(null);
   const target = selection ?? (settings.spreadsheetId ? { spreadsheetId: settings.spreadsheetId, sheetName: settings.sheetName } : null);
+  const examples = locale === 'en' ? { ...example, product_name: 'Lamp', payment_method: 'Cash',
+    payment_status: 'Paid', unit_price: '250.50', total_amount: '501.00' } : example;
   const fieldLabel = (key: OrderField) => t(`orderExport.${key}`);
   useEffect(() => { onSettingsChange?.(settings); }, [settings, onSettingsChange]);
   useEffect(() => {
@@ -221,7 +225,7 @@ export function GoogleSheetsSettingsForm({ initial, googleConnected = true, auto
                   {orderFields.map(key => <option key={key} value={key}>{fieldLabel(key)}</option>)}
                 </select>
               </FormField>
-              <span><small>{t('orderExport.example')} </small>{field ? locale === 'en' && field === 'product_name' ? 'Lamp' : example[field] : '—'}</span>
+              <span><small>{t('orderExport.example')} </small>{field ? examples[field] : '—'}</span>
             </div>;
           })}
           {addKey && <p>{t('orderExport.order_id')} · {columnLabel(review.headers.length)} · {example.order_id}</p>}

@@ -67,6 +67,7 @@ describe('GoogleSheetsSettingsService OAuth destination', () => {
     const fullHeader = [
       'order_id', 'created_at', 'status', 'channel', 'conversation_id', 'customer_name', 'customer_phone',
       'sku', 'product_name', 'quantity', 'delivery_city', 'delivery_branch', 'manager_note', 'confidence', 'updated_at',
+      'unit_price', 'total_amount', 'currency', 'payment_method', 'payment_status', 'tracking_number',
     ];
     const sheets = {
       readHeader: vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce(fullHeader),
@@ -87,7 +88,7 @@ describe('GoogleSheetsSettingsService OAuth destination', () => {
 
 describe('order export review', () => {
   const target = { spreadsheetId: 'orders1', sheetName: '2025', headerRow: 3 };
-  const headers = ['Клієнт','Свій код','Сума','Зв’язатися'];
+  const headers = ['Клієнт','Свій код','Колір пакування','Зв’язатися'];
   function setup() {
     const upsert = vi.fn().mockImplementation(({ create }) => create);
     const prisma = { googleSheetsDestination: { findUnique: vi.fn().mockResolvedValue(null), upsert } };

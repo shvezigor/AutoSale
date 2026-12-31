@@ -1,3 +1,4 @@
+import { refreshOrderExport } from '@autosale/database';
 import { createHash, randomUUID } from 'node:crypto';
 
 import { ukrposhtaConnectionInputSchema, ukrposhtaTrackingBatchJobSchema, type ShipmentStatus, type UkrposhtaConnectionInput, type UkrposhtaTrackingBatchJob } from '@autosale/contracts';
@@ -153,6 +154,7 @@ export class UkrposhtaTrackingService {
         if (shipment.count !== 1) return false;
         const owned = await tx.shipmentAttempt.updateMany({ where: { id: candidate.id, tenantId: candidate.tenantId, status: 'PROCESSING', leaseId }, data: { status: 'SUCCEEDED', completedAt: now, leaseId: null, leaseExpiresAt: null, lastErrorCode: null } });
         if (owned.count !== 1) throw new LostTrackingRace();
+        if (status === 'CANCELLED') await refreshOrderExport(tx, candidate.tenantId, { kind: 'shipment', shipmentId: candidate.shipmentId });
         return true;
       });
     } catch (error) {
@@ -191,6 +193,7 @@ export class UkrposhtaTrackingService {
         if (shipment.count !== 1) return false;
         const owned = await tx.shipmentAttempt.updateMany({ where: { id: candidate.id, tenantId: candidate.tenantId, status: 'PROCESSING', leaseId }, data: { status: 'SUCCEEDED', completedAt: now, leaseId: null, leaseExpiresAt: null, lastErrorCode: null } });
         if (owned.count !== 1) throw new LostTrackingRace();
+        if (next === 'CANCELLED') await refreshOrderExport(tx, candidate.tenantId, { kind: 'shipment', shipmentId: candidate.shipmentId });
         for (const event of ordered) {
           const mapped = mapUkrposhtaTrackingStatus(event.providerCode, event.providerReasonCode);
           const providerEventKey = eventKey(event);

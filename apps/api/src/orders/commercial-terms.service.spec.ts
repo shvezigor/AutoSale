@@ -9,7 +9,7 @@ describe('CommercialTermsService', () => {
   it('previews a legacy order without writing and requests only eligible accounts', async () => {
     const bankFindMany = vi.fn().mockResolvedValue([]);
     const tx = {
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn(), $executeRaw: vi.fn(),
       product: { findMany: vi.fn().mockResolvedValue([{ sku: 'SKU-1', price: { toFixed: () => '10.00' }, currency: 'UAH' }]) },
       order: { findFirst: vi.fn().mockResolvedValue({
         id: 'order', tenantId: 'tenant', procurementHandedOffAt: null, telegramDeliveries: [], shipments: [],
@@ -36,7 +36,7 @@ describe('CommercialTermsService', () => {
 
   it('rejects a stale commercial terms version', async () => {
     const tx = {
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn(), $executeRaw: vi.fn(),
       order: { findFirst: vi.fn().mockResolvedValue({ id: 'order', procurementHandedOffAt: null, telegramDeliveries: [], shipments: [] }) },
       orderCommercialTerms: { findFirst: vi.fn().mockResolvedValue({ version: 3 }) },
     };
@@ -52,7 +52,7 @@ describe('CommercialTermsService', () => {
   it('locks commercial selections while an active payment exists', async () => {
     const updateMany = vi.fn();
     const tx = {
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn(), $executeRaw: vi.fn(),
       order: { findFirst: vi.fn().mockResolvedValue({
         id: 'order', procurementHandedOffAt: null, telegramDeliveries: [], shipments: [], items: [],
       }) },
@@ -84,7 +84,7 @@ describe('CommercialTermsService', () => {
         legalEntityId: null, legalEntity: null, bankAccount: null,
       });
     const tx = {
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn(), $executeRaw: vi.fn(),
       order: { findFirst: vi.fn().mockImplementation(({ include }) => Promise.resolve({
         id: 'order', procurementHandedOffAt: null, shipments: [],
         telegramDeliveries: include.telegramDeliveries.where?.purpose === 'SUPPLIER_ORDER' ? [] : [delivery],
@@ -105,7 +105,7 @@ describe('CommercialTermsService', () => {
 
   it('rejects commercial changes after an order was sent to a supplier', async () => {
     const tx = {
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn(), $executeRaw: vi.fn(),
       order: { findFirst: vi.fn().mockResolvedValue({
         id: 'order', procurementHandedOffAt: null, shipments: [],
         telegramDeliveries: [{ purpose: 'SUPPLIER_ORDER', status: 'SUCCEEDED' }],

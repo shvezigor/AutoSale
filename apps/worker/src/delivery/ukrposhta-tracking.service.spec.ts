@@ -3,6 +3,7 @@ import { UkrposhtaTrackingError } from '@autosale/integrations';
 
 vi.mock('@autosale/database', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@autosale/database')>()),
+  refreshOrderExport: vi.fn(),
   withTenantTransaction: async <T>(prisma: { $transaction?: (operation: (transaction: unknown) => Promise<T>) => Promise<T> }, _tenantId: string, operation: (transaction: unknown) => Promise<T>) => prisma.$transaction ? prisma.$transaction(operation) : operation(prisma),
 }));
 vi.mock('./delivery-authority.js', () => ({

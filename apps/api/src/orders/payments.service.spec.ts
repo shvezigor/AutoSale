@@ -127,7 +127,7 @@ function prismaMock(options: {
   frozen?: boolean;
 } = {}) {
   const client = {
-    $queryRaw: vi.fn(),
+    $queryRaw: vi.fn(), $executeRaw: vi.fn(),
     tenantLifecycleRequest: { findFirst: vi.fn().mockResolvedValue(options.frozen ? { id: 'freeze-1' } : null) },
     order: { findFirst: vi.fn().mockResolvedValue(options.order === undefined ? order : options.order) },
     tenantBankAccount: { findFirst: vi.fn().mockResolvedValue(options.account === undefined ? { id: accountId } : options.account) },

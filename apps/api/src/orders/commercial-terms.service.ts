@@ -1,3 +1,4 @@
+import { refreshOrderExport } from '@autosale/database';
 import type {
   BankAccountSummary,
   CommercialTermsUpdate,
@@ -53,6 +54,7 @@ export class CommercialTermsService {
         await assertTenantAcceptingMutations(tx, tenantId, 'COMMERCIAL_TERMS');
         await this.assertNoActivePayments(tx, tenantId, orderId);
         await materializeCommercialTerms(tx, { tenantId, orderId, actor, lines });
+        await refreshOrderExport(tx, tenantId, { kind: 'pricing', orderId });
         await this.applySelection(tx, tenantId, orderId, input.legalEntityId, input.bankAccountId, actor);
         await tx.auditLog.create({ data: {
           tenantId, orderId, actor, action: 'ORDER_COMMERCIAL_TERMS_INITIALIZED',

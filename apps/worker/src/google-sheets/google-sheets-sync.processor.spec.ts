@@ -6,9 +6,9 @@ const tenantId = '11111111-1111-4111-8111-111111111111';
 
 describe('GoogleSheetsSyncProcessor', () => {
   it('maps an approved order to configured headers and records a successful export', async () => {
-    const update = vi.fn().mockResolvedValue({});
+    const update = vi.fn().mockResolvedValue({ count: 1, updatedAt: new Date() });
     const prisma = {
-      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'export-1', orderId: 'order-42', tenantId }), update },
+      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'export-1', orderId: 'order-42', tenantId }), update, updateMany: update },
       order: { findUniqueOrThrow: vi.fn().mockResolvedValue({
         id: 'order-42', publicNumber: 'AS-260918', status: 'APPROVED',
         createdAt: new Date('2026-09-18T19:10:54.817Z'), approvedAt: new Date('2026-09-18T19:15:00Z'),
@@ -28,13 +28,49 @@ describe('GoogleSheetsSyncProcessor', () => {
       layout: expect.objectContaining({ headerRow: 1 }), spreadsheetId: 'sheet-id', sheetName: 'Orders', orderId: 'AS-260918', legacyOrderIds: ['order-42'],
       values: ['AS-260918', '18.09.2026, 22:10', 'Олена', '+380501112233', 'SKU-7 × 2, білий'],
     });
-    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ where: { id: 'export-1' }, data: expect.objectContaining({ status: 'SUCCEEDED', rowNumber: 5, errorSummary: null }) }));
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 'export-1', status: 'PROCESSING' }), data: expect.objectContaining({ status: 'SUCCEEDED', rowNumber: 5, errorSummary: null }) }));
+  });
+
+  it('exports snapshots, clears cancelled values and requeues a concurrent change', async () => {
+    const fields = ['order_id','unit_price','total_amount','currency','payment_method','payment_status','tracking_number'];
+    const order = {
+      id: 'id', publicNumber: 'QA', status: 'APPROVED', items: [{ unitPriceSnapshot: 250.5 }],
+      commercialTerms: { pricingStatus: 'READY', totalAmount: 501, currency: 'UAH' },
+      payments: [{ amount: 200, method: 'CASH', cancelledAt: null as Date | null },
+        { amount: 501, method: 'OTHER', cancelledAt: new Date() }],
+      shipments: [{ trackingNumber: '00123456789012' }],
+    };
+    const updateMany = vi.fn().mockResolvedValueOnce({ count: 0 }).mockResolvedValue({ count: 1 });
+    const prisma = {
+      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ orderId: 'id', tenantId }),
+        update: vi.fn().mockResolvedValue({ updatedAt: new Date() }), updateMany },
+      order: { findUniqueOrThrow: vi.fn().mockResolvedValue(order) },
+      googleSheetsDestination: { findUniqueOrThrow: vi.fn().mockResolvedValue({ requiredHeaders: {
+        version: 1, headerRow: 1, headers: [...fields, 'Знижка'], fields: [...fields, null],
+      } }) },
+      $queryRaw: vi.fn(), $transaction: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation(async (run) => run(prisma));
+    const upsertRow = vi.fn().mockResolvedValue({ rowNumber: 3 });
+    const processor = new GoogleSheetsSyncProcessor(prisma as never, { upsertRow } as never);
+    await processor.process(tenantId, 'e');
+    expect(upsertRow.mock.calls[0]![0].values).toEqual(['QA',250.5,501,'UAH','Готівка','Частково оплачено','00123456789012',null]);
+    expect(updateMany.mock.calls[1]![0].data.status).toBe('PENDING');
+    order.items.push({ unitPriceSnapshot: 1.75 });
+    order.payments[0]!.cancelledAt = new Date();
+    order.shipments = [];
+    await processor.process(tenantId, 'e');
+    expect(upsertRow.mock.calls[1]![0].values).toEqual(['QA','250.50; 1.75',501,'UAH','','Не оплачено','',null]);
+    order.commercialTerms.pricingStatus = 'MISSING_PRICE';
+    await processor.process(tenantId, 'e');
+    expect(upsertRow.mock.calls[2]![0].values[2]).toBe('');
+    expect(upsertRow.mock.calls[2]![0].values[5]).toBe('');
   });
 
   it('keeps a safe failure state before rethrowing a retryable error', async () => {
-    const update = vi.fn().mockResolvedValue({});
+    const update = vi.fn().mockResolvedValue({ count: 1, updatedAt: new Date() });
     const prisma = {
-      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'export-1', orderId: 'order-42', tenantId }), update },
+      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'export-1', orderId: 'order-42', tenantId }), update, updateMany: update },
       order: { findUniqueOrThrow: vi.fn().mockResolvedValue({ id: 'order-42', status: 'APPROVED', approvedBy: 'user-a', extraction: {}, items: [] }) },
       googleSheetsDestination: { findUniqueOrThrow: vi.fn().mockResolvedValue({ spreadsheetId: 'sheet-id', sheetName: 'Orders', requiredHeaders: ['order_id'] }) },
       $queryRaw: vi.fn(),
@@ -50,9 +86,9 @@ describe('GoogleSheetsSyncProcessor', () => {
   });
 
   it('resolves the destination tenant OAuth connection for each export', async () => {
-    const update = vi.fn().mockResolvedValue({});
+    const update = vi.fn().mockResolvedValue({ count: 1, updatedAt: new Date() });
     const prisma = {
-      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'export-1', orderId: 'order-42', tenantId }), update },
+      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'export-1', orderId: 'order-42', tenantId }), update, updateMany: update },
       order: { findUniqueOrThrow: vi.fn().mockResolvedValue({ id: 'order-42', tenantId, status: 'APPROVED', extraction: {}, items: [] }) },
       googleSheetsDestination: { findUniqueOrThrow: vi.fn().mockResolvedValue({ spreadsheetId: 'sheet-id', sheetName: 'Orders', credentialRef: 'connection-a', requiredHeaders: ['order_id'] }) },
       product: { findMany: vi.fn().mockResolvedValue([]) },
@@ -70,9 +106,9 @@ describe('GoogleSheetsSyncProcessor', () => {
   });
 
   it('does not export a row when tenant ingestion is frozen', async () => {
-    const update = vi.fn().mockResolvedValue({});
+    const update = vi.fn().mockResolvedValue({ count: 1, updatedAt: new Date() });
     const prisma = {
-      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'export-1', orderId: 'order-42', tenantId }), update },
+      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'export-1', orderId: 'order-42', tenantId }), update, updateMany: update },
       tenantLifecycleRequest: { findFirst: vi.fn().mockResolvedValue({ id: 'delete-request' }) },
       $queryRaw: vi.fn(),
       $transaction: vi.fn(),

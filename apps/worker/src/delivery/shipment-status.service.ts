@@ -1,3 +1,4 @@
+import { refreshOrderExport } from '@autosale/database';
 import { randomUUID } from 'node:crypto';
 
 import type { ShipmentStatus, ShipmentStatusJob } from '@autosale/contracts';
@@ -57,6 +58,7 @@ export class ShipmentStatusService {
           nextStatusCheckAt: terminal(next) ? null : new Date(now.getTime() + 15 * 60_000),
           ...(next === 'DELIVERED' ? { deliveredAt: now } : {}), version: { increment: 1 }, lastErrorCode: null,
         } });
+        if (next === 'CANCELLED') await refreshOrderExport(tx, tenantId, { kind: 'shipment', shipmentId: attempt.shipmentId });
       });
       return 'UPDATED';
     } catch (error) {
@@ -106,6 +108,7 @@ export class ShipmentStatusService {
         if (completed.count !== 1) return;
         await tx.shipment.update({ where: { id: attempt.shipmentId }, data: { status: 'CANCELLED', cancelledAt: now, nextStatusCheckAt: null, lastErrorCode: null, version: { increment: 1 } } });
         await tx.shipmentStatusEvent.create({ data: { tenantId: attempt.tenantId, shipmentId: attempt.shipmentId, status: 'CANCELLED', providerCode: 'CANCELLED_BY_MANAGER', occurredAt: now } });
+        await refreshOrderExport(tx, tenantId, { kind: 'shipment', shipmentId: attempt.shipmentId });
       });
       return 'CANCELLED';
     } catch (error) {

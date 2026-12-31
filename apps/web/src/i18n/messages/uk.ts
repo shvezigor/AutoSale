@@ -289,6 +289,8 @@ export const ukMessages = {
     instagram_username: 'Ім’я в Instagram',
     address: 'Адреса доставки',
     items: 'Усі позиції',
+    unit_price: 'Ціна за одиницю', total_amount: 'Загальна сума', currency: 'Валюта',
+    payment_method: 'Спосіб оплати', payment_status: 'Статус оплати', tracking_number: 'Номер ТТН',
     approved_at: 'Дата підтвердження',
   },
   googleSettings: {

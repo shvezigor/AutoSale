@@ -1,4 +1,4 @@
-import { assertTenantAcceptingMutations, type PrismaClient, TenantLifecycleFrozenError, withTenantTransaction } from '@autosale/database';
+import { calculateOrderPaymentSummary, type Prisma, assertTenantAcceptingMutations, type PrismaClient, TenantLifecycleFrozenError, withTenantTransaction } from '@autosale/database';
 import type { GoogleSheetsAdapter } from '@autosale/integrations';
 import { WorkerNotificationService } from '../notifications/worker-notification.service.js';
 
@@ -26,11 +26,11 @@ export class GoogleSheetsSyncProcessor {
         });
         return null;
       }
-      await transaction.orderExport.update({
+      const attempt = await transaction.orderExport.update({
         where: { id: exportId },
         data: { status: 'PROCESSING', attempts: { increment: 1 }, lastAttemptAt: new Date() },
       });
-      return record;
+      return { ...record, startedVersion: attempt.updatedAt };
     });
     if (!record) return 'IGNORED_FROZEN';
     let attemptedLayoutAt: Date | undefined;
@@ -39,7 +39,7 @@ export class GoogleSheetsSyncProcessor {
       const context = await withTenantTransaction(this.prisma, tenantId, async (transaction) => {
         const order = await transaction.order.findUniqueOrThrow({
           where: { id: record.orderId },
-          include: { triggerMessage: { select: { channel: true } }, items: { orderBy: { createdAt: 'asc' } } },
+          include: exportRelations,
         });
         const destination = await transaction.googleSheetsDestination.findUniqueOrThrow({ where: { tenantId } });
         if (destination.status && destination.status !== 'ACTIVE') throw new Error('EXPORT_NOT_ACTIVE');
@@ -74,10 +74,20 @@ export class GoogleSheetsSyncProcessor {
         legacyOrderIds: [order.id],
         values,
       });
-      await withTenantTransaction(this.prisma, tenantId, (transaction) => transaction.orderExport.update({
-        where: { id: exportId },
-        data: { status: 'SUCCEEDED', rowNumber: result.rowNumber, lastSyncedAt: new Date(), errorSummary: null },
-      }));
+      await withTenantTransaction(this.prisma, tenantId, async tx => {
+        const data = { rowNumber: result.rowNumber, lastSyncedAt: new Date(), errorSummary: null };
+        const completed = await tx.orderExport.updateMany({
+          where: { id: exportId, tenantId, status: 'PROCESSING', updatedAt: record.startedVersion },
+          data: { ...data, status: 'SUCCEEDED' },
+        });
+        if (!completed.count) {
+          // A payment or waybill changed while the Google request was in flight.
+          await tx.orderExport.updateMany({
+            where: { id: exportId, tenantId, status: 'PROCESSING' },
+            data: { ...data, status: 'PENDING' },
+          });
+        }
+      });
       return 'SUCCEEDED';
     } catch (error) {
       if (attemptedLayoutAt && error instanceof Error && error.message === 'EXPORT_HEADERS_CHANGED') {
@@ -97,7 +107,36 @@ export class GoogleSheetsSyncProcessor {
   }
 }
 
-function mapRow(headers: string[], order: { triggerMessage?: { channel: string }; id: string; publicNumber: string; status: string; conversationId?: string; createdAt?: Date; updatedAt?: Date; approvedAt?: Date | null; overallConfidence?: number | null; extraction: unknown; items: Array<{ catalogId: string | null; quantity: number; color: string | null; size: string | null }> }, productNames: Map<string, string>): Array<string | number | null> {
+const methodLabels = { BANK_TRANSFER: 'Банківський переказ', CASH: 'Готівка', CASH_ON_DELIVERY: 'Післяплата', OTHER: 'Інше' };
+const paymentLabels = { UNPAID: 'Не оплачено', PARTIALLY_PAID: 'Частково оплачено', PAID: 'Оплачено', OVERPAID: 'Переплата' };
+
+const exportRelations = {
+  triggerMessage: { select: { channel: true } },
+  items: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+  commercialTerms: { select: { pricingStatus: true, totalAmount: true, currency: true } },
+  payments: {
+    where: { cancelledAt: null },
+    select: { amount: true, method: true, cancelledAt: true },
+    orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
+  },
+  shipments: {
+    where: { trackingNumber: { not: null }, status: { notIn: ['CANCELLED', 'FAILED'] } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1, select: { trackingNumber: true },
+  },
+} satisfies Prisma.OrderInclude;
+
+type ExportOrder = Prisma.OrderGetPayload<{ include: typeof exportRelations }>;
+
+function mapRow(headers: string[], order: ExportOrder, productNames: Map<string, string>): Array<string | number | null> {
+  const terms = order.commercialTerms;
+  const total = terms?.pricingStatus === 'READY' && terms.currency ? terms.totalAmount?.toFixed(2) : undefined;
+  const payments = (order.payments ?? []).filter(p => !p.cancelledAt);
+  const paid = total ? calculateOrderPaymentSummary(total, payments.map(p => ({
+    amount: p.amount.toFixed(2), cancelledAt: null,
+  }))) : null;
+  const prices = order.items.map(item => item.unitPriceSnapshot?.toFixed(2) ?? '');
+  // RAW empty strings clear mapped values on cancellation. Null is reserved for untouched cells.
+  const price = prices.length === 1 && prices[0] ? Number(prices[0]) : prices.join('; ');
   const extraction = (order.extraction ?? {}) as Extraction;
   const items = order.items.map((item) => `${item.catalogId ?? ''} × ${item.quantity}${[item.color, item.size].filter(Boolean).map((value) => `, ${value}`).join('')}`).join('; ');
   const fields: Record<string, string | number | null> = {
@@ -109,6 +148,10 @@ function mapRow(headers: string[], order: { triggerMessage?: { channel: string }
     nova_poshta_branch: extraction.delivery?.novaPoshtaBranch ?? null, delivery_branch: extraction.delivery?.novaPoshtaBranch ?? null,
     sku: order.items.map((item) => item.catalogId).filter(Boolean).join('; '),
     product_name: order.items.map((item) => item.catalogId ? productNames.get(item.catalogId) ?? '' : '').filter(Boolean).join('; '),
+    unit_price: price, total_amount: total ? Number(total) : '', currency: terms?.currency ?? '',
+    payment_method: [...new Set(payments.map(p => methodLabels[p.method]))].join('; '),
+    payment_status: paid ? paymentLabels[paid.status] : '',
+    tracking_number: order.shipments?.[0]?.trackingNumber ?? '',
     quantity: order.items.map((item) => item.quantity).join('; '), items, manager_note: null,
     confidence: order.overallConfidence ?? null,
     approved_at: formatWorkspaceDate(order.approvedAt),

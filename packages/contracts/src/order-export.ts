@@ -4,7 +4,8 @@ export const defaultOrderFields = [
   'order_id', 'created_at', 'status', 'channel', 'conversation_id', 'customer_name', 'customer_phone',
   'sku', 'product_name', 'quantity', 'delivery_city', 'delivery_branch', 'manager_note', 'confidence', 'updated_at',
 ] as const;
-export const orderFields = [...defaultOrderFields, 'instagram_username', 'address', 'items', 'approved_at'] as const;
+export const orderTemplateFields = [...defaultOrderFields, 'unit_price', 'total_amount', 'currency', 'payment_method', 'payment_status', 'tracking_number'] as const;
+export const orderFields = [...orderTemplateFields, 'instagram_username', 'address', 'items', 'approved_at'] as const;
 export type OrderField = typeof orderFields[number];
 export const orderFieldsSchema = z.array(z.enum(orderFields).nullable()).min(1).max(256);
 export const exportLayoutSchema = z.object({

@@ -1,3 +1,4 @@
+import { refreshOrderExport } from '@autosale/database';
 import { createHash } from 'node:crypto';
 
 import type { CancelOrderPayment, CashOnDeliveryCarrier, CreateOrderPayment, OrderPaymentRecord, OrderPaymentSummary, PaymentMethod } from '@autosale/contracts/payments';
@@ -72,6 +73,7 @@ export class PaymentsService {
             receivedAt, bankAccountId: input.bankAccountId, carrier: input.carrier, note: input.note,
             createdBy: actorUserId, idempotencyKey: input.idempotencyKey, requestHash,
           } });
+          await refreshOrderExport(tx, tenantId, { kind: 'payment', orderId });
           await tx.auditLog.create({ data: {
             tenantId, orderId, actor: actorUserId, action: 'ORDER_PAYMENT_RECORDED',
             changes: {
@@ -111,6 +113,7 @@ export class PaymentsService {
           },
         });
         if (result.count !== 1) throw new ConflictException('Payment changed; reload and try again');
+        await refreshOrderExport(tx, tenantId, { kind: 'payment', orderId });
         await tx.auditLog.create({ data: {
           tenantId, orderId, actor: actorUserId, action: 'ORDER_PAYMENT_CANCELLED', changes: { paymentId },
         } });

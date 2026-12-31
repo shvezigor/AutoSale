@@ -258,6 +258,8 @@ export const enMessages = {
     instagram_username: 'Instagram username',
     address: 'Address',
     items: 'All items',
+    unit_price: 'Unit price', total_amount: 'Order total', currency: 'Currency',
+    payment_method: 'Payment method', payment_status: 'Payment status', tracking_number: 'Tracking number',
     approved_at: 'Approved',
   },
   googleSettings: {
