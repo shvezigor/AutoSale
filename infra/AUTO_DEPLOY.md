@@ -5,8 +5,11 @@ Complete the host provisioning, migration, and first-deploy gates in [`../docs/o
 The GitHub Actions workflow in `.github/workflows/ci-deploy.yml` verifies every
 pull request and every push to `master`. Production deployment remains disabled
 until a real server is prepared and the repository variable below is enabled.
-The verify job builds workspace packages, then type-checks and runs tests:
-type checks and API tests resolve generated `dist` exports, so running either
+Before installation, Verify audits the production lockfile at high severity, the
+full workspace at moderate severity and the independent npm lockfile of the
+settings prototype at moderate severity. See the [release checks](../docs/operations/deployment.md#реліз).
+The verify job then builds workspace packages, type-checks and runs tests.
+Type checks and API tests resolve generated `dist` exports, so running either
 before building can use stale local artifacts or fail in a clean checkout.
 The build is a quality gate, not a deploy.
 Workspace test packages run sequentially and PostgreSQL-backed test files use
