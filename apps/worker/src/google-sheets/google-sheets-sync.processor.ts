@@ -144,7 +144,9 @@ function mapRow(headers: string[], order: ExportOrder, productNames: Map<string,
   const money = (values: string[]) => values.length === 1 && values[0] ? Number(values[0]) : values.join('; ');
   const extraction = (order.extraction ?? {}) as Extraction;
   const items = order.items.map((item) => `${item.catalogId ?? ''} × ${item.quantity}${[item.color, item.size].filter(Boolean).map((value) => `, ${value}`).join('')}`).join('; ');
-  const names = order.items.map(item => item.catalogId ? productNames.get(item.catalogId)?.trim() : undefined);
+  const names = order.items.map(item =>
+    (item.catalogId && productNames.get(item.catalogId)?.trim()) || item.originalText?.trim(),
+  );
   const fields: Record<string, string | number | null> = {
     order_id: order.publicNumber, status: order.status, customer_name: extraction.customer?.name ?? null,
     created_at: formatWorkspaceDate(order.createdAt), updated_at: formatWorkspaceDate(order.updatedAt),

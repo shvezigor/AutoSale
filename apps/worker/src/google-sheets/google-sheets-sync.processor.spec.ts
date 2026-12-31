@@ -95,9 +95,17 @@ describe('GoogleSheetsSyncProcessor', () => {
     { mode: 'order', names: [' Лампа ', '   ', 'Книга'], rows: [['QA', 'A; B; C', 'Лампа; —; Книга', '2; 3; 1']] },
     { mode: 'order', names: [null, 'Чашка'], rows: [['QA', 'A; B; C', '—; Чашка; —', '2; 3; 1']] },
     { mode: 'item', names: [null, 'Чашка', '  '], rows: [['QA', 'A', '', 2], ['QA', 'B', 'Чашка', 3], ['QA', 'C', '', 1]] },
-  ])('keeps product names aligned without empty separators in $mode mode for $names', async ({ mode, names, rows }) => {
+    { mode: 'order', names: ['Лампа', '  '], originals: ['Інша назва', ' Чашка ', 'Книга'],
+      rows: [['QA', 'A; B; C', 'Лампа; Чашка; Книга', '2; 3; 1']] },
+    { mode: 'item', names: ['Лампа', null, '  '], originals: ['Інша назва', ' Чашка ', 'Книга'],
+      rows: [['QA', 'A', 'Лампа', 2], ['QA', 'B', 'Чашка', 3], ['QA', 'C', 'Книга', 1]] },
+    { mode: 'order', names: [], originals: ['  ', ' Чашка ', ''], noSku: true,
+      rows: [['QA', 'A; ; C', '—; Чашка; —', '2; 3; 1']] },
+  ])('keeps product names aligned without empty separators in $mode mode for $names', async ({ mode, names, rows, originals, noSku }) => {
     const fields = ['order_id', 'sku', 'product_name', 'quantity'];
-    const items = ['A', 'B', 'C'].map((catalogId, i) => ({ catalogId, quantity: [2, 3, 1][i] }));
+    const items = ['A', 'B', 'C'].map((catalogId, i) => ({
+      catalogId: noSku && i === 1 ? null : catalogId, originalText: originals?.[i] ?? '', quantity: [2, 3, 1][i],
+    }));
     const prisma = {
       orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ orderId: 'id', tenantId }),
         update: vi.fn().mockResolvedValue({ updatedAt: new Date() }), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
