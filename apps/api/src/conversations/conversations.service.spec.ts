@@ -358,6 +358,36 @@ describe('ConversationsService', () => {
     });
   });
 
+  it('pages backwards across timestamp ties without losing the latest inbound or crossing chats', async () => {
+    const chat = await prisma.conversation.create({ data: {
+      tenantId, channel: 'INSTAGRAM', externalConversationId: randomUUID(),
+      participantId: 'history-test', lastMessageAt: new Date(),
+    } });
+    try {
+      const event = await prisma.webhookEvent.findFirstOrThrow({ where: { tenantId, externalEventId: 'seed-a' } });
+      const ids = Array.from({ length: 103 }, () => randomUUID()).sort();
+      await prisma.message.createMany({ data: ids.map((id, i) => ({
+        id, tenantId, rawEventId: event.id, conversationId: chat.id, channel: 'INSTAGRAM', externalMessageId: id,
+        direction: i === 0 ? 'INBOUND' : 'OUTBOUND', senderId: 'history-test',
+        sourceTimestamp: new Date('2026-11-01T10:00:00Z'),
+      })) });
+      const newest = await service.detail(tenantId, chat.id, 'latest');
+      expect(newest.messages.map(m => m.id)).toEqual(ids.slice(-50));
+      expect(newest.latestInboundId).toBe(ids[0]);
+      expect(newest.olderCursor).toBe(ids[53]);
+      const middle = await service.detail(tenantId, chat.id, newest.olderCursor!);
+      const oldest = await service.detail(tenantId, chat.id, middle.olderCursor!);
+      expect(oldest.olderCursor).toBeNull();
+      expect([...oldest.messages, ...middle.messages, ...newest.messages].map(m => m.id)).toEqual(ids);
+      expect((await service.detail(tenantId, chat.id)).messages.map(m => m.id)).toEqual(ids);
+      await expect(service.detail(tenantId, newestId, ids[53])).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.detail(otherTenantId, chat.id, ids[53])).rejects.toBeInstanceOf(NotFoundException);
+    } finally {
+      await prisma.message.deleteMany({ where: { conversationId: chat.id } });
+      await prisma.conversation.delete({ where: { id: chat.id } });
+    }
+  });
+
   it('lists Facebook conversations and keeps their reply capability read-only', async () => {
     const event = await prisma.webhookEvent.create({
       data: { tenantId, provider: 'META', externalEventId: `facebook-test-${randomUUID()}`, payload: {} },

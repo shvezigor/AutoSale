@@ -10,7 +10,10 @@ import { useOptionalConversationTriage } from './conversation-triage-context';
 import { FormField } from './form-field';
 import { focusFirstInvalid } from './form-validation';
 import { LoadingButton } from './loading-button';
-import { watchInbox, unchangedSnapshot } from './inbox-refresh';
+import { watchInbox } from './inbox-refresh';
+import { intersectsHistory, updateHistory } from './thread-history';
+import { useThreadScroll } from './use-thread-scroll';
+import { messagePageSize } from '../../../../packages/contracts/src/conversations';
 import { ReplyPhotos } from './reply-photos';
 import { MessageThread } from './message-thread';
 import { useToast } from './toast-provider';
@@ -30,9 +33,9 @@ export function SocialReplyComposer({
 }) {
   const initialReadyDraft = useMemo(() => {
     if (!draftsEnabled) return null;
-    const inbound = initialConversation.messages.findLast(message => message.direction === 'INBOUND');
+    const inboundId = initialConversation.latestInboundId ?? initialConversation.messages.findLast(message => message.direction === 'INBOUND')?.id;
     return initialConversation.replyDrafts?.find(draft =>
-      draft.anchorMessageId === inbound?.id && draft.status === 'READY' && Boolean(draft.generatedText),
+      draft.anchorMessageId === inboundId && draft.status === 'READY' && Boolean(draft.generatedText),
     ) ?? null;
   }, [initialConversation, draftsEnabled]);
   const [conversation, setConversation] = useState(initialConversation);
@@ -54,16 +57,11 @@ export function SocialReplyComposer({
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(() => initialReadyDraft?.id ?? null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const threadRef = useRef<HTMLDivElement>(null);
   const refreshInFlight = useRef(false);
-  const keepThreadAtBottom = useRef(true);
-  const lastBottom = useRef(0);
-  const followLatest = useCallback(() => {
-    const thread = threadRef.current;
-    if (!thread || !keepThreadAtBottom.current) return;
-    thread.scrollTop = thread.scrollHeight;
-    lastBottom.current = thread.scrollTop;
-  }, []);
+  const thread = useThreadScroll(conversation, setConversation, collapsed);
+  const { threadRef, followLatest, keepThreadAtBottom } = thread;
+  const visibleConversation = useRef(conversation);
+  useLayoutEffect(() => { visibleConversation.current = conversation; }, [conversation]);
   const pendingSubmission = useRef<PendingSubmission | null>(null);
   const pendingDraftRequest = useRef<string | null>(null);
   const editorTouched = useRef(false);
@@ -81,7 +79,8 @@ export function SocialReplyComposer({
   const copyOnly = conversation.channel === 'FACEBOOK';
   const draftCopyOnly = conversation.channel === 'INSTAGRAM' && Boolean(selectedDraftId)
     && !conversation.replyCapability.aiDraftSendAllowed;
-  const latestInbound = conversation.messages.findLast((message) => message.direction === 'INBOUND');
+  const latestInbound = conversation.latestInboundId ? { id: conversation.latestInboundId }
+    : conversation.messages.findLast((message) => message.direction === 'INBOUND');
   const drafts = conversation.replyDrafts ?? [];
   const anchoredDrafts = drafts.filter((draft) => draft.anchorMessageId === latestInbound?.id);
   const currentDraft = anchoredDrafts.find((draft) => draft.status === 'READY') ?? anchoredDrafts[0] ?? null;
@@ -161,7 +160,8 @@ export function SocialReplyComposer({
         editorTouched.current = true;
         autoFilledDraftId.current = null;
         try {
-          setConversation(await refreshConversation(conversation.id));
+          const latest = await refreshConversation(conversation.id);
+          setConversation(current => updateHistory(current, latest));
         } catch {
           // The draft-linked send is still blocked locally until the manager edits the preserved text.
         }
@@ -247,7 +247,7 @@ export function SocialReplyComposer({
       autoFilledDraftId.current = null;
       offeredDraftIds.current.clear();
     }
-    setConversation(initialConversation);
+    setConversation(current => updateHistory(current, initialConversation));
     deliveryStatuses.current = new Map(
       initialConversation.messages.map((message) => [message.id, message.delivery?.status ?? null]),
     );
@@ -289,11 +289,18 @@ export function SocialReplyComposer({
 
   useEffect(() => {
     let cancelled = false;
+    let ticks = 0;
     const poll = async () => {
       if (cancelled || document.visibilityState === 'hidden' || refreshInFlight.current) return;
       refreshInFlight.current = true;
       try {
-        const refreshed = await refreshConversation(conversation.id);
+        // Refresh the active tail frequently. Reconcile older loaded deliveries and
+        // delayed copies less often, or immediately after a gap while offline.
+        const reconcile = ++ticks % 15 === 0 && visibleConversation.current.messages.length > messagePageSize;
+        let refreshed = await refreshConversation(conversation.id, reconcile ? null : 'latest');
+        if (!cancelled && !intersectsHistory(visibleConversation.current, refreshed)) {
+          refreshed = await refreshConversation(conversation.id, null);
+        }
         if (cancelled) return;
         for (const message of refreshed.messages) {
           const previous = deliveryStatuses.current.get(message.id);
@@ -306,7 +313,7 @@ export function SocialReplyComposer({
           }
           deliveryStatuses.current.set(message.id, next);
         }
-        setConversation(current => unchangedSnapshot(current, refreshed) ? current : refreshed);
+        setConversation(current => updateHistory(current, refreshed));
       } catch {
         // A temporary refresh failure must not duplicate an outbound message.
       } finally {
@@ -319,17 +326,6 @@ export function SocialReplyComposer({
       stop();
     };
   }, [conversation.id, t, toast]);
-
-  useLayoutEffect(() => {
-    const thread = threadRef.current;
-    if (!thread) return;
-    followLatest();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(followLatest);
-    observer.observe(thread);
-    if (thread.firstElementChild) observer.observe(thread.firstElementChild);
-    return () => observer.disconnect();
-  }, [conversation.messages.length, collapsed, followLatest]);
 
   useLayoutEffect(() => {
     const field = textareaRef.current;
@@ -379,26 +375,35 @@ export function SocialReplyComposer({
 
   return (
     <>
-      <div
-        aria-label={t('conversations.messagesRegion')}
-        className="thread-scroll"
-        onScroll={(event) => {
-          const thread = event.currentTarget;
-          // Late media can increase the gap before ResizeObserver runs, without a scroll up.
-          const bottom = thread.scrollHeight - thread.clientHeight;
-          if (bottom - thread.scrollTop < 96) {
-            keepThreadAtBottom.current = true;
-            lastBottom.current = bottom;
-          } else if (thread.scrollTop < lastBottom.current - 1) {
-            keepThreadAtBottom.current = false;
-          }
-        }}
-        ref={threadRef}
-        role="region"
-      >
-        <MessageThread conversation={conversation} onRetry={retry} retryingMessageId={retryingMessageId} />
+      <div className="thread-viewport">
+        <div
+          aria-label={t('conversations.messagesRegion')}
+          className="thread-scroll"
+          onScroll={thread.onScroll}
+          ref={threadRef}
+          role="region"
+          tabIndex={0}
+        >
+          {conversation.olderCursor && (
+            <button className="text-button thread-older" type="button" ref={thread.olderRef}
+              aria-busy={thread.loading} aria-disabled={thread.loading} onClick={() => void thread.loadOlder()}>
+              {thread.loading ? t('conversations.historyLoading')
+                : thread.failed ? t('conversations.historyRetry') : t('conversations.historyOlder')}
+            </button>
+          )}
+          <MessageThread conversation={conversation} onRetry={retry} retryingMessageId={retryingMessageId} />
+        </div>
       </div>
       <div className="reply-area" data-collapsed={collapsed}>
+        {thread.showLatest && (
+          <button type="button" className="icon-button thread-latest" onClick={thread.jump}
+            title={t('conversations.latest')} aria-label={t('conversations.latest')}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 4v15m-7-7 7 7 7-7" />
+            </svg>
+          </button>
+        )}
         <div className="reply-editor">
           <div className="reply-editor-heading">
             {collapsed && <span className="reply-editor-title">{appliedDraft ? t('conversations.replyDraftTitle') : t('conversations.reply')}</span>}

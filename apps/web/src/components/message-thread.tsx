@@ -81,7 +81,7 @@ export const MessageThread = memo(function MessageThread({
                     className="message-media"
                     controls
                     key={attachment.id}
-                    preload="metadata"
+                    preload="none"
                     src={attachment.mediaUrl}
                   />
                 ) : (
@@ -98,6 +98,7 @@ export const MessageThread = memo(function MessageThread({
                   height="220"
                   key={attachment.id}
                   loading="lazy"
+                  decoding="async"
                   src={attachment.mediaUrl}
                   width="280"
                 />

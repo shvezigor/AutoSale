@@ -29,7 +29,7 @@ export async function getConversations(input?: { status: ConversationWorkflowSta
 
 export async function getConversation(id: string): Promise<ConversationDetailResponse> {
   return request(
-    `/api/conversations/${encodeURIComponent(id)}`,
+    `/api/conversations/${encodeURIComponent(id)}?history=latest`,
     conversationDetailResponseSchema.parse,
   );
 }

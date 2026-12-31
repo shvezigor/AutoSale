@@ -105,6 +105,9 @@ export const conversationMessageSchema = z.object({
   delivery: outboundDeliverySchema.nullable(),
 });
 
+export const messageWindowSchema = z.union([z.literal('latest'), z.string().uuid()]);
+export const messagePageSize = 50;
+
 export const conversationDetailResponseSchema = z.object({
   id: z.string().uuid(),
   channel: socialChannelSchema,
@@ -115,6 +118,8 @@ export const conversationDetailResponseSchema = z.object({
   participantAvatarUrl: z.string().nullable(),
   replyCapability: replyCapabilitySchema,
   messages: z.array(conversationMessageSchema),
+  olderCursor: z.string().uuid().nullable().optional(),
+  latestInboundId: z.string().uuid().nullable().optional(),
   replyDrafts: z.array(replyDraftSummarySchema).optional(),
 });
 

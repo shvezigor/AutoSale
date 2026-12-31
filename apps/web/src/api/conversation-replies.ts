@@ -29,9 +29,10 @@ export class ConversationReplyApiError extends Error {
   }
 }
 
-export async function refreshConversation(id: string): Promise<ConversationDetailResponse> {
+export async function refreshConversation(id: string, history: string | null = 'latest'): Promise<ConversationDetailResponse> {
+  const query = history ? `?history=${encodeURIComponent(history)}` : '';
   return parseResponse(
-    await fetch(`/api/conversations/${encodeURIComponent(id)}`, { cache: 'no-store' }),
+    await fetch(`/api/conversations/${encodeURIComponent(id)}${query}`, { cache: 'no-store' }),
     conversationDetailResponseSchema.parse,
   );
 }

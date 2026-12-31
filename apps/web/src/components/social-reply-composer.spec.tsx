@@ -106,6 +106,56 @@ describe('SocialReplyComposer', () => {
     expect(screen.getByRole('textbox', { name: 'Відповідь' })).toHaveValue('Demo draft');
   });
 
+  it('prefetches one page at a time, holds the first existing row and jumps to the latest', async () => {
+    let nearTop!: () => void;
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void, options: IntersectionObserverInit) {
+        expect(options.rootMargin).toContain('900px');
+        nearTop = () => callback([{ isIntersecting: true }]);
+      }
+      observe() {}
+      disconnect() {}
+    });
+    const first = { ...pendingMessage, text: 'First visible' };
+    const chat = { ...conversation, messages: [first], olderCursor: first.id };
+    const older = { ...first, id: crypto.randomUUID(), text: 'Earlier' };
+    api.refreshConversation.mockResolvedValueOnce({ ...chat, messages: [older], olderCursor: null });
+    const { container } = renderComposer(chat);
+    const thread = screen.getByRole('region', { name: 'Повідомлення' });
+    const row = container.querySelector('.message-row')!;
+    const added = () => container.querySelectorAll('.message-row').length > 1;
+    Object.defineProperties(thread, {
+      scrollHeight: { get: () => added() ? 2300 : 2000 }, clientHeight: { value: 400 },
+    });
+    Object.defineProperty(row, 'offsetTop', { get: () => added() ? 344 : 44 });
+    thread.scrollTop = 1600;
+    fireEvent.scroll(thread);
+    thread.scrollTop = 200;
+    fireEvent.scroll(thread);
+    await act(async () => { nearTop(); nearTop(); });
+    expect(api.refreshConversation).toHaveBeenCalledTimes(1);
+    expect(api.refreshConversation).toHaveBeenCalledWith(chat.id, first.id);
+    expect(screen.getByText('Earlier')).toBeVisible();
+    expect(thread.scrollTop).toBe(500);
+    fireEvent.click(screen.getByRole('button', { name: 'До останніх повідомлень' }));
+    expect(thread.scrollTop).toBe(2300);
+    expect(thread).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Показати попередні повідомлення' })).toBeNull();
+  });
+
+  it('keeps the conversation visible on history failure and retries on demand', async () => {
+    const chat = { ...conversation, messages: [pendingMessage], olderCursor: pendingMessage.id };
+    api.refreshConversation.mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ ...chat, olderCursor: null, messages: [{ ...pendingMessage, id: crypto.randomUUID(), text: 'Earlier' }] });
+    renderComposer(chat);
+    fireEvent.click(screen.getByRole('button', { name: 'Показати попередні повідомлення' }));
+    const retry = await screen.findByRole('button', { name: /Не вдалося завантажити/ });
+    expect(screen.getByText(pendingMessage.text)).toBeVisible();
+    fireEvent.click(retry);
+    expect(await screen.findByText('Earlier')).toBeVisible();
+    expect(api.refreshConversation).toHaveBeenCalledTimes(2);
+  });
+
   it('follows delayed media before resize delivery and respects scrolling up', () => {
     let resizeThread: () => void = () => { throw new Error('Missing thread observer'); };
     vi.stubGlobal('ResizeObserver', class {

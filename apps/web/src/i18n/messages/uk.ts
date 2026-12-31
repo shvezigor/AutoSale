@@ -152,6 +152,8 @@ export const ukMessages = {
     selectTitle: 'Оберіть діалог', selectDescription: 'Повідомлення клієнта з’являться тут.', orderInformation: 'Інформація про замовлення',
     noOrder: 'Замовлення ще не створено', selectForCustomer: 'Оберіть діалог, щоб переглянути дані клієнта.',
     loadError: 'Не вдалося завантажити діалог', connectionRetry: 'Перевірте з’єднання та спробуйте ще раз.', retry: 'Повторити',
+    historyOlder: 'Показати попередні повідомлення', historyLoading: 'Завантажуємо повідомлення…',
+    historyRetry: 'Не вдалося завантажити. Спробувати ще', latest: 'До останніх повідомлень',
     messageHistory: 'Історія повідомлень', incoming: 'Вхідне', outgoing: 'Вихідне', attachmentFailed: 'Не вдалося завантажити вкладення', openInstagramContent: 'Відкрити матеріал в Instagram', unsupportedInstagramAttachment: 'Непідтримуване вкладення Instagram', openChannelContent: 'Відкрити матеріал у {channel}', unsupportedChannelAttachment: 'Непідтримуване вкладення {channel}', facebookReadOnly: 'Відповіді у Facebook поки доступні лише безпосередньо в Meta. Тут можна переглядати діалог і створювати замовлення.', tiktokReadOnly: 'Поки що Sales AITO отримує повідомлення TikTok без надсилання відповідей. Тут можна переглядати діалог і створювати замовлення.',
     sending: 'Надсилається…', sent: 'Надіслано', deliveryUnknown: 'Статус доставки невідомий', reconnectRequired: 'Потрібно перепідключити Instagram', rateLimited: 'Instagram тимчасово обмежив надсилання', sendFailed: 'Не вдалося надіслати', retrying: 'Повторюємо…', retrySending: 'Повторити надсилання',
     aiAnalyzing: 'AI аналізує переписку', createFailed: 'Не вдалося створити замовлення', createFailedHint: 'Перевірте, чи в діалозі є повідомлення, та спробуйте ще раз.',

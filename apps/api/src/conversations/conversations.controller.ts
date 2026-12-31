@@ -1,5 +1,5 @@
 import {
-  conversationQuerySchema,
+  conversationQuerySchema, messageWindowSchema,
   conversationStatusChangeInputSchema,
   type ConversationStatusChangeResponse,
   conversationStatusCountsSchema,
@@ -101,12 +101,17 @@ export class ConversationsController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get a manager conversation with messages' })
+  @ApiQuery({ name: 'history', required: false, type: String, description: 'latest or an exclusive message ID for older messages' })
   @ApiOkResponse({ schema: conversationDetailOpenApiSchema() })
   detail(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query('history') rawHistory?: unknown,
   ): Promise<ConversationDetailResponse> {
-    return this.conversations.detail(principal.tenantId!, id);
+    if (rawHistory === undefined) return this.conversations.detail(principal.tenantId!, id);
+    const history = messageWindowSchema.safeParse(rawHistory);
+    if (!history.success) throw new BadRequestException('INVALID_MESSAGE_WINDOW');
+    return this.conversations.detail(principal.tenantId!, id, history.data);
   }
 
   @Get(':id/order')
@@ -230,6 +235,8 @@ function conversationDetailOpenApiSchema(): OpenApiSchema {
         reason: { type: 'string', nullable: true, enum: ['NOT_CONNECTED', 'RECONNECT_REQUIRED', 'REPLY_WINDOW_EXPIRED', 'CHANNEL_READ_ONLY', 'TIKTOK_CAPABILITY_UNAVAILABLE', 'TIKTOK_REPLY_NOT_PERMITTED'] },
       },
     },
+    olderCursor: { type: 'string', format: 'uuid', nullable: true },
+    latestInboundId: { type: 'string', format: 'uuid', nullable: true },
     messages: {
       type: 'array',
       items: conversationMessageOpenApiSchema(),

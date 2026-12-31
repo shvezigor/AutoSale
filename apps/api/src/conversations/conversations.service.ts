@@ -1,3 +1,4 @@
+import { messagePageSize } from '@autosale/contracts/conversations';
 import type { InstagramPhotoReplies } from './instagram-photo-replies.js';
 import { randomUUID } from 'node:crypto';
 
@@ -208,34 +209,55 @@ export class ConversationsService {
     return counts;
   }
 
-  async detail(tenantId: string, id: string): Promise<ConversationDetailResponse> {
-    const [conversation, instagramConnection, tikTokConnection, replyDrafts] = await withTenantTransaction(this.prisma, tenantId, (transaction) => Promise.all([
-      transaction.conversation.findFirst({
-        where: { id, tenantId },
-        include: {
-          profile: {
-            select: {
-              id: true,
-              displayName: true,
-              username: true,
-              avatarStorageKey: true,
-              avatarChecksum: true,
-              refreshVersion: true,
+  async detail(tenantId: string, id: string, history?: string): Promise<ConversationDetailResponse> {
+    const [conversation, instagramConnection, tikTokConnection, replyDrafts, inbound] = await withTenantTransaction(this.prisma, tenantId, async (transaction) => {
+      let before: Prisma.MessageWhereInput | undefined;
+      if (history && history !== 'latest') {
+        const anchor = await transaction.message.findFirst({
+          where: { tenantId, conversationId: id, id: history },
+          select: { sourceTimestamp: true },
+        });
+        if (!anchor) throw new NotFoundException('Message not found');
+        before = { OR: [
+          { sourceTimestamp: { lt: anchor.sourceTimestamp } },
+          { sourceTimestamp: anchor.sourceTimestamp, id: { lt: history } },
+        ] };
+      }
+      return Promise.all([
+        transaction.conversation.findFirst({
+          where: { id, tenantId },
+          include: {
+            profile: {
+              select: {
+                id: true,
+                displayName: true,
+                username: true,
+                avatarStorageKey: true,
+                avatarChecksum: true,
+                refreshVersion: true,
+              },
+            },
+            messages: {
+              ...(before && { where: before }),
+              orderBy: [{ sourceTimestamp: 'desc' }, { id: 'desc' }],
+              ...(history && { take: messagePageSize + 1 }),
+              include: { attachments: { orderBy: { createdAt: 'asc' } } },
             },
           },
-          messages: {
-            orderBy: [{ sourceTimestamp: 'asc' }, { id: 'asc' }],
-            include: { attachments: { orderBy: { createdAt: 'asc' } } },
-          },
-        },
-      }),
-      transaction.instagramConnection.findUnique({ where: { tenantId } }),
-      transaction.tikTokConnection.findUnique({ where: { tenantId } }),
-      transaction.aiReplyDraft.findMany({
-        where: { tenantId, conversationId: id },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 5,
-      }),
-    ]));
+        }),
+        transaction.instagramConnection.findUnique({ where: { tenantId } }),
+        transaction.tikTokConnection.findUnique({ where: { tenantId } }),
+        transaction.aiReplyDraft.findMany({
+          where: { tenantId, conversationId: id },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 5,
+        }),
+        history ? transaction.message.findFirst({
+          where: { tenantId, conversationId: id, direction: 'INBOUND' },
+          orderBy: [{ sourceTimestamp: 'desc' }, { id: 'desc' }],
+          select: { id: true, sourceTimestamp: true },
+        }) : null,
+      ]);
+    });
 
     if (!conversation) {
       throw new NotFoundException('Conversation not found');
@@ -243,7 +265,9 @@ export class ConversationsService {
 
     const channel = socialChannel(conversation.channel);
     const now = new Date();
-    const lastInboundAt = latestInboundAt(conversation.messages);
+    const more = history && conversation.messages.length > messagePageSize;
+    const messages = (more ? conversation.messages.slice(0, messagePageSize) : conversation.messages).reverse();
+    const lastInboundAt = history ? inbound?.sourceTimestamp ?? null : latestInboundAt(messages);
     const connectionActive = channel === 'INSTAGRAM'
       ? isDeliveryConnectionActive(instagramConnection, now)
       : channel === 'TIKTOK' && tikTokReplyCapability(tikTokConnection, now, lastInboundAt).enabled;
@@ -260,7 +284,8 @@ export class ConversationsService {
         : channel === 'TIKTOK'
           ? tikTokReplyCapability(tikTokConnection, now, lastInboundAt)
           : { enabled: false, aiDraftSendAllowed: false, reason: 'CHANNEL_READ_ONLY' },
-      messages: conversation.messages.map((message) => mapMessage(
+      ...(history && { olderCursor: more ? messages[0]!.id : null, latestInboundId: inbound?.id ?? null }),
+      messages: messages.map((message) => mapMessage(
         message,
         connectionActive,
       )),
