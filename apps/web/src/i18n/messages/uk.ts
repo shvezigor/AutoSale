@@ -288,6 +288,8 @@ export const ukMessages = {
     customer_phone: 'Телефон',
     sku: 'Артикул',
     product_name: 'Назва товару',
+    color: 'Колір товару',
+    size: 'Розмір товару',
     quantity: 'Кількість',
     delivery_city: 'Місто доставки',
     delivery_branch: 'Відділення',

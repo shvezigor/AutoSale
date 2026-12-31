@@ -381,6 +381,18 @@ describe('reviewed order layouts', () => {
     .mockResolvedValueOnce({ ok: true, json: async () => ({ valueRanges: [
       { values: [['B','=C1','AS-1']] }, { values: [[last,'note','AS-1']] },
     ] }) }).mockResolvedValueOnce(result([]));
+  it.each(['color', 'size'] as const)('keeps sorted variants of the same SKU with their manual notes by %s', async field => {
+    const headers = ['SKU', 'Note', 'Order', field];
+    const fn = vi.fn().mockResolvedValueOnce(result([headers]))
+      .mockResolvedValueOnce(result([[],[],[],['AS-1'],['AS-1']]))
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ valueRanges: [
+        { values: [['A','second','AS-1','2']] }, { values: [['A','first','AS-1','1']] },
+      ] }) }).mockResolvedValueOnce(result([]));
+    await make(fn).upsertRow({ ...group, layout: { ...group.layout, headers, fields: ['sku',null,'order_id',field] },
+      values: ['A',null,'AS-1','1'], additionalRows: [['A',null,'AS-1','2']] });
+    expect(JSON.parse(fn.mock.calls[3]![1].body).data.map((part: { values: unknown[][] }) => part.values[0]))
+      .toEqual([['A',null,'AS-1','2'], ['A',null,'AS-1','1']]);
+  });
   it('updates sorted, non-contiguous rows by SKU in a single batch', async () => {
     const fn = existing('A');
     await expect(make(fn).upsertRow(group)).resolves.toEqual({ action: 'updated', rowNumber: 4 });

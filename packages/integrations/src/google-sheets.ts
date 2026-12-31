@@ -236,9 +236,12 @@ export class GoogleSheetsAdapter {
       const data = current.map((row, index) => {
         if (!acceptedOrderIds.has(String(row[keyIndex] ?? ''))) throw new Error('EXPORT_PROTECTED_ROW');
         const candidates = [...remaining].filter(i => sku < 0 || String(values[i]![sku] ?? '') === String(row[sku] ?? ''));
-        const line = candidates.find(i => layout.fields.every((field, col) =>
+        const variants = candidates.filter(i => layout.fields.every((field, col) =>
+          (field !== 'color' && field !== 'size') || String(values[i]![col] ?? '') === String(row[col] ?? '')));
+        const matching = variants.length ? variants : candidates;
+        const line = matching.find(i => layout.fields.every((field, col) =>
           (field !== 'quantity' && field !== 'unit_price' && field !== 'items') ||
-          String(values[i]![col] ?? '') === String(row[col] ?? ''))) ?? candidates[0];
+          String(values[i]![col] ?? '') === String(row[col] ?? ''))) ?? matching[0];
         if (line === undefined) throw new Error('EXPORT_ITEM_ROWS_CHANGED');
         remaining.delete(line);
         const next = values[line]!;

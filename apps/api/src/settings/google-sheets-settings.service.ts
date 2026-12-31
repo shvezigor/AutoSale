@@ -1,6 +1,6 @@
 import { assertTenantAcceptingMutations, TenantLifecycleFrozenError, type PrismaClient, withTenantTransaction } from '@autosale/database';
 import type { GoogleSheetsAdapter } from '@autosale/integrations';
-import { defaultOrderFields, orderTemplateFields, itemTemplateFields, exportLayoutSchema, sameHeaders, type ExportLayout } from '@autosale/contracts';
+import { defaultOrderFields, orderTemplateFields, itemTemplateFields, previousOrderTemplateFields, previousItemTemplateFields, exportLayoutSchema, sameHeaders, type ExportLayout } from '@autosale/contracts';
 import { suggestFields, type OrderMapper } from './order-column-mapping.js';
 import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
 
@@ -66,9 +66,9 @@ export class GoogleSheetsSettingsService {
         saved.success && saved.data.headerRow === input.headerRow && sameHeaders(headers, saved.data.headers)) {
       return { headers, fields: saved.data.fields, rowMode: saved.data.rowMode ?? 'order', source: 'saved' };
     }
-    if (sameHeaders(headers, itemTemplateFields)) return { headers, fields: [...itemTemplateFields], source: 'template' };
-    if (sameHeaders(headers, orderTemplateFields)) return { headers, fields: [...orderTemplateFields], source: 'template' };
-    if (sameHeaders(headers, requiredHeaders)) return { headers, fields: requiredHeaders, source: 'template' };
+    const template = [orderTemplateFields, itemTemplateFields, previousOrderTemplateFields, previousItemTemplateFields, defaultOrderFields]
+      .find(fields => sameHeaders(headers, fields));
+    if (template) return { headers, fields: [...template], source: 'template' };
     let proposal;
     if (input.useAI && this.mapper && headers.length <= 128) {
       try { proposal = await this.mapper(tenantId, headers); }
@@ -131,8 +131,8 @@ export class GoogleSheetsSettingsService {
         initialized = await sheets.initializeHeaderIfEmpty({ spreadsheetId: destination.spreadsheetId, sheetName: destination.sheetName, headers: [...orderTemplateFields] });
         header = await sheets.readHeader({ spreadsheetId: destination.spreadsheetId, sheetName: destination.sheetName });
       }
-      const template = !saved.success && sameHeaders(header, orderTemplateFields);
-      if (template) expected = [...orderTemplateFields];
+      const template = !saved.success && [orderTemplateFields, previousOrderTemplateFields].find(fields => sameHeaders(header, fields));
+      if (template) expected = [...template];
       const missingHeaders = expected.filter((name, i) => header[i] !== name);
       if (!sameHeaders(header, expected) && !missingHeaders.length) missingHeaders.push('EXPORT_HEADERS_CHANGED');
       const status = missingHeaders.length === 0 ? 'ACTIVE' : 'INVALID_HEADERS';

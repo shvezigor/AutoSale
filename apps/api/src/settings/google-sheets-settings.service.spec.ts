@@ -67,7 +67,7 @@ describe('GoogleSheetsSettingsService OAuth destination', () => {
     const fullHeader = [
       'order_id', 'created_at', 'status', 'channel', 'conversation_id', 'customer_name', 'customer_phone',
       'sku', 'product_name', 'quantity', 'delivery_city', 'delivery_branch', 'manager_note', 'confidence', 'updated_at',
-      'unit_price', 'total_amount', 'currency', 'payment_method', 'payment_status', 'tracking_number',
+      'unit_price', 'total_amount', 'currency', 'payment_method', 'payment_status', 'tracking_number', 'color', 'size',
     ];
     const sheets = {
       readHeader: vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce(fullHeader),
@@ -97,6 +97,17 @@ describe('order export review', () => {
     const service = new GoogleSheetsSettingsService(prisma as never, sheets as never, {}, undefined, undefined, mapper);
     return { service, upsert, mapper, sheets, prisma };
   }
+  it('recognises templates created before color and size were added without sending them to AI', async () => {
+    const { service, mapper, sheets } = setup();
+    const { orderTemplateFields } = await import('@autosale/contracts');
+    const previous = orderTemplateFields.slice(0, 21);
+    for (const columns of [previous, [...previous, 'line_total']]) {
+      sheets.readHeader.mockResolvedValueOnce(columns);
+      await expect(service.preview('demo', { ...target, useAI: true })).resolves.toMatchObject({ source: 'template', fields: columns });
+    }
+    expect(mapper).not.toHaveBeenCalled();
+  });
+
   it('keeps the current destination until confirmation and rejects stale headers', async () => {
     const { service, upsert, mapper, sheets } = setup();
     const preview = await service.preview('demo', { ...target, useAI: true });

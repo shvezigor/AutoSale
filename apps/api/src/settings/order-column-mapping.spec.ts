@@ -15,6 +15,13 @@ it('recognises equivalent labels but leaves conflicting labels for manual review
     .toEqual([null,'customer_phone','sku']);
 });
 
+it('recognises product color and size locally and accepts custom AI headings', () => {
+  expect(suggestFields(['Колір товару / Color', 'Розмір (Size)', 'Колір', 'Розмір упаковки'])).toEqual(['color','size',null,null]);
+  expect(suggestFields(['Colour', 'Item size'])).toEqual(['color','size']);
+  expect(suggestFields(['Обраний тон', 'Що на бірці'], ['color','size'])).toEqual(['color','size']);
+  expect(suggestFields(['Колір / Розмір', 'Колір коробки'])).toEqual([null,null]);
+});
+
 it('distinguishes the price, total, payment and waybill from order status', () => {
   const fields = ['unit_price','total_amount','currency','payment_method','payment_status','tracking_number'];
   expect(suggestFields(['Ціна за одиницю','Сума замовлення','Валюта','Метод оплати','Статус оплати','№ ТТН'])).toEqual(fields);

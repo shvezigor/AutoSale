@@ -8,6 +8,8 @@ const synonyms: Partial<Record<OrderField, string[]>> = {
   customer_phone: ['телефон','телефон клієнта','мобільний','номер телефону','тел','phone','mobile','телефон покупця',
     'номер для зв’язку','контактний телефон','контактний номер','телефон отримувача','телефон одержувача','contact number'],
   product_name: ['назва товару','товар','найменування','товари','продукт','наименование','product','item'],
+  color: ['колір','колір товару','колір виробу','відтінок','забарвлення','цвет','цвет товара','colour','product color','product colour','item color','item colour','shade'],
+  size: ['розмір','розмір товару','розмір виробу','розмір одягу','розмір взуття','размер','размер товара','product size','item size','clothing size','shoe size'],
   unit_price: ['ціна','ціна за одиницю','вартість одиниці','ціна за шт','ціна за штуку','ціна товару','ціна за од','ціна грн','ціна за шт грн','цена','цена за единицу','price','price per unit','unit cost'],
   line_total: ['сума позиції','сума за позицію','вартість позиції','сума рядка','сума по товару','сума за товар','сума за рядок','сумма позиции','line amount','item total','line subtotal'],
   total_amount: ['загальна сума','сума','сума замовлення','вартість замовлення','всього до сплати','разом до сплати','разом','підсумок','итого','сумма заказа','загальна сума грн','order total','total','grand total'],
@@ -63,7 +65,7 @@ export function orderMapper(redisUrl: string): OrderMapper {
     const queue = new Queue('order-columns', { connection, defaultJobOptions: { attempts: 1 } });
     const events = new QueueEvents('order-columns', { connection });
     try {
-      const key = createHash('sha256').update(JSON.stringify(['v4', tenantId, labels])).digest('hex');
+      const key = createHash('sha256').update(JSON.stringify(['v5', tenantId, labels])).digest('hex');
       const job = await queue.add('suggest', { tenantId, labels, operationId: randomUUID(), expires: Date.now() + 18_000 },
         { jobId: key, removeOnComplete: { age: 120, count: 30 }, removeOnFail: true });
       const fields = orderFieldsSchema.parse(await job.waitUntilFinished(events, 18_000));

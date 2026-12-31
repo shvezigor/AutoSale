@@ -4,7 +4,9 @@ export const defaultOrderFields = [
   'order_id', 'created_at', 'status', 'channel', 'conversation_id', 'customer_name', 'customer_phone',
   'sku', 'product_name', 'quantity', 'delivery_city', 'delivery_branch', 'manager_note', 'confidence', 'updated_at',
 ] as const;
-export const orderTemplateFields = [...defaultOrderFields, 'unit_price', 'total_amount', 'currency', 'payment_method', 'payment_status', 'tracking_number'] as const;
+export const previousOrderTemplateFields = [...defaultOrderFields, 'unit_price', 'total_amount', 'currency', 'payment_method', 'payment_status', 'tracking_number'] as const;
+export const previousItemTemplateFields = [...previousOrderTemplateFields, 'line_total'] as const;
+export const orderTemplateFields = [...previousOrderTemplateFields, 'color', 'size'] as const;
 export const itemTemplateFields = [...orderTemplateFields, 'line_total'] as const;
 export const orderFields = [...itemTemplateFields, 'instagram_username', 'address', 'items', 'approved_at'] as const;
 export type OrderField = typeof orderFields[number];

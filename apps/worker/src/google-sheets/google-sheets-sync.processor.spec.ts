@@ -91,6 +91,32 @@ describe('GoogleSheetsSyncProcessor', () => {
   });
 
   it.each([
+    { mode: 'order', rows: [['QA', 'Синій; —; Білий', 'S; 04; —', '2; 3; 1']] },
+    { mode: 'item', rows: [['QA','Синій','S',2], ['QA','','04',3], ['QA','Білий','',1]] },
+  ])('preserves ordered colors and sizes in $mode mode', async ({ mode, rows }) => {
+    const fields = ['order_id', 'color', 'size', 'quantity'];
+    const items = [
+      { catalogId: 'A', color: ' Синій ', size: 'S', quantity: 2 },
+      { catalogId: 'A', color: ' ', size: ' 04 ', quantity: 3 },
+      { catalogId: null, color: 'Білий', size: null, quantity: 1 },
+    ];
+    const prisma = {
+      orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ orderId: 'id', tenantId }),
+        update: vi.fn().mockResolvedValue({ updatedAt: new Date() }), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      order: { findUniqueOrThrow: vi.fn().mockResolvedValue({ id: 'id', publicNumber: 'QA', status: 'APPROVED', items }) },
+      googleSheetsDestination: { findUniqueOrThrow: vi.fn().mockResolvedValue({ requiredHeaders: {
+        version: 1, headerRow: 1, rowMode: mode, headers: fields, fields,
+      } }) },
+      $queryRaw: vi.fn(), $transaction: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation(async run => run(prisma));
+    const upsertRow = vi.fn().mockResolvedValue({ rowNumber: 2 });
+    await new GoogleSheetsSyncProcessor(prisma as never, { upsertRow } as never).process(tenantId, 'e');
+    const [write] = upsertRow.mock.calls[0]!;
+    expect([write.values, ...(write.additionalRows ?? [])]).toEqual(rows);
+  });
+
+  it.each([
     { mode: 'order', names: [], rows: [['QA', 'A; B; C', '', '2; 3; 1']] },
     { mode: 'order', names: [' Лампа ', '   ', 'Книга'], rows: [['QA', 'A; B; C', 'Лампа; —; Книга', '2; 3; 1']] },
     { mode: 'order', names: [null, 'Чашка'], rows: [['QA', 'A; B; C', '—; Чашка; —', '2; 3; 1']] },

@@ -56,12 +56,12 @@ describe('GoogleSheetsSettingsForm', () => {
     proto.showModal = function () { this.open = true; };
     proto.close = function () { this.open = false; this.dispatchEvent(new Event('close')); };
     onTestFinished(() => { Object.assign(proto, saved); });
-    const headers = ['Телефон', 'Вартість', 'Номер замовлення'];
+    const headers = ['Телефон', 'Вартість', 'Номер замовлення', 'Відтінок', 'Розмір виробу'];
     const reply = (data: unknown) => ({ ok: true, json: async () => data });
     const mock = vi.fn()
       .mockResolvedValueOnce(reply({ spreadsheetId: 'orders-sheet', tabs: [{ sheetId: 7, title: 'Замовлення' }] }))
       .mockResolvedValueOnce(reply({ token: 'test' }))
-      .mockResolvedValueOnce(reply({ headers, fields: ['customer_phone', null, 'order_id'], source: 'ai' }))
+      .mockResolvedValueOnce(reply({ headers, fields: ['customer_phone', null, 'order_id', 'color', 'size'], source: 'ai' }))
       .mockResolvedValueOnce(reply({ token: 'test' }))
       .mockResolvedValueOnce(reply({ spreadsheetId: 'orders-sheet', sheetName: 'Замовлення', status: 'ACTIVE', requiredHeaders: [] }));
     vi.stubGlobal('fetch', mock);
@@ -69,6 +69,8 @@ describe('GoogleSheetsSettingsForm', () => {
     const open = () => fireEvent.click(screen.getByRole('button', { name: 'Обрати таблицю для замовлень' }));
     open();
     await screen.findByRole('dialog');
+    expect(screen.getByRole('combobox', { name: /Відтінок/ })).toHaveDisplayValue('Колір товару');
+    expect(screen.getByRole('combobox', { name: /Розмір виробу/ })).toHaveDisplayValue('Розмір товару');
     expect(screen.getByText('Old')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Один рядок на замовлення' })).toBeChecked();
     fireEvent.click(screen.getByRole('radio', { name: 'Один рядок на товар' }));
@@ -90,7 +92,7 @@ describe('GoogleSheetsSettingsForm', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(mock.mock.calls.at(-1)![0]).toBe('/api/settings/google-sheets/confirm');
     expect(JSON.parse(mock.mock.calls.at(-1)![1].body)).toMatchObject({
-      spreadsheetId: 'orders-sheet', sheetName: 'Замовлення', layout: { rowMode: 'item', headers, fields: ['customer_phone', null, 'order_id'] },
+      spreadsheetId: 'orders-sheet', sheetName: 'Замовлення', layout: { rowMode: 'item', headers, fields: ['customer_phone', null, 'order_id', 'color', 'size'] },
     });
   });
 });

@@ -257,6 +257,8 @@ export const enMessages = {
     customer_phone: 'Phone',
     sku: 'SKU',
     product_name: 'Product name',
+    color: 'Product color',
+    size: 'Product size',
     quantity: 'Quantity',
     delivery_city: 'City',
     delivery_branch: 'Branch',
