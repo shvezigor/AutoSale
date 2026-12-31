@@ -49,10 +49,19 @@ export class GoogleSheetsSyncProcessor {
             ({ phone: 'customer_phone', city: 'delivery_city', nova_poshta_branch: 'delivery_branch' } as Record<string, string>)[key] ?? key) }
           : destination.requiredHeaders);
         const headers = layout.fields.map(field => field ?? '');
-        const products = headers.includes('product_name')
+        const needsName = headers.includes('product_name');
+        const needsColor = headers.includes('color') || headers.includes('items');
+        const needsSize = headers.includes('size') || headers.includes('items');
+        const skus = new Set<string>();
+        for (const item of order.items) {
+          if (item.catalogId && (needsName || (needsColor && !item.color?.trim()) || (needsSize && !item.size?.trim()))) {
+            skus.add(item.catalogId);
+          }
+        }
+        const products = skus.size
           ? await transaction.product.findMany({
-            where: { tenantId, sku: { in: order.items.flatMap((item) => item.catalogId ? [item.catalogId] : []) } },
-            select: { sku: true, name: true },
+            where: { tenantId, sku: { in: [...skus] } },
+            select: { sku: true, name: true, color: true, size: true },
           })
           : [];
         return { order, destination, headers, products, layout };
@@ -65,11 +74,19 @@ export class GoogleSheetsSyncProcessor {
         ? await this.oauthSheets(tenantId, destination.credentialRef)
         : this.sheets;
       if (!sheets) throw new Error('Google connection is not configured');
-      const names = new Map(products.map(product => [product.sku, product.name]));
-      const byItem = context.layout.rowMode === 'item';
-      const rows = byItem && order.items.length
-        ? order.items.map((item, i) => mapRow(headers, { ...order, items: [item] }, names, i))
-        : [mapRow(headers, order, names)];
+      const bySku = new Map(products.map(product => [product.sku, product]));
+      const items = order.items.map(item => {
+        const product = item.catalogId ? bySku.get(item.catalogId) : undefined;
+        return {
+          ...item,
+          productName: product?.name?.trim() || item.originalText,
+          color: item.color?.trim() || product?.color?.trim() || null,
+          size: item.size?.trim() || product?.size?.trim() || null,
+        };
+      });
+      const rows = context.layout.rowMode === 'item' && items.length
+        ? items.map((item, i) => mapRow(headers, { ...order, items: [item] }, i))
+        : [mapRow(headers, { ...order, items })];
       const result = await sheets.upsertRow({
         layout: context.layout,
         spreadsheetId: destination.spreadsheetId,
@@ -130,9 +147,12 @@ const exportRelations = {
   },
 } satisfies Prisma.OrderInclude;
 
-type ExportOrder = Prisma.OrderGetPayload<{ include: typeof exportRelations }>;
+type SourceOrder = Prisma.OrderGetPayload<{ include: typeof exportRelations }>;
+type ExportOrder = Omit<SourceOrder, 'items'> & {
+  items: Array<SourceOrder['items'][number] & { productName: string | null }>;
+};
 
-function mapRow(headers: string[], order: ExportOrder, productNames: Map<string, string>, lineIndex?: number): Array<string | number | null> {
+function mapRow(headers: string[], order: ExportOrder, lineIndex?: number): Array<string | number | null> {
   const terms = order.commercialTerms;
   const total = terms?.pricingStatus === 'READY' && terms.currency ? terms.totalAmount?.toFixed(2) : undefined;
   const payments = (order.payments ?? []).filter(p => !p.cancelledAt);
@@ -156,7 +176,7 @@ function mapRow(headers: string[], order: ExportOrder, productNames: Map<string,
     city: extraction.delivery?.city ?? null, delivery_city: extraction.delivery?.city ?? null, address: extraction.delivery?.address ?? null,
     nova_poshta_branch: extraction.delivery?.novaPoshtaBranch ?? null, delivery_branch: extraction.delivery?.novaPoshtaBranch ?? null,
     sku: order.items.map((item) => item.catalogId ?? '').join('; '),
-    product_name: aligned(item => (item.catalogId && productNames.get(item.catalogId)?.trim()) || item.originalText),
+    product_name: aligned(item => item.productName),
     color: aligned(item => item.color),
     size: aligned(item => item.size),
     unit_price: money(order.items.map(item => item.unitPriceSnapshot?.toFixed(2) ?? '')),

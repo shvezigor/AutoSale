@@ -16,6 +16,7 @@ describe('GoogleSheetsSyncProcessor', () => {
         items: [{ catalogId: 'SKU-7', quantity: 2, color: 'білий', size: null }],
       }) },
       googleSheetsDestination: { findUniqueOrThrow: vi.fn().mockResolvedValue({ spreadsheetId: 'sheet-id', sheetName: 'Orders', requiredHeaders: ['order_id', 'created_at', 'customer_name', 'phone', 'items'] }) },
+      product: { findMany: vi.fn().mockResolvedValue([{ sku: 'SKU-7', color: 'чорний', size: ' L ' }]) },
       $queryRaw: vi.fn(),
       $transaction: vi.fn(),
     };
@@ -26,7 +27,7 @@ describe('GoogleSheetsSyncProcessor', () => {
 
     expect(sheets.upsertRow).toHaveBeenCalledWith({
       layout: expect.objectContaining({ headerRow: 1 }), spreadsheetId: 'sheet-id', sheetName: 'Orders', orderId: 'AS-260918', legacyOrderIds: ['order-42'],
-      values: ['AS-260918', '18.09.2026, 22:10', 'Олена', '+380501112233', 'SKU-7 × 2, білий'],
+      values: ['AS-260918', '18.09.2026, 22:10', 'Олена', '+380501112233', 'SKU-7 × 2, білий, L'],
     });
     expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 'export-1', status: 'PROCESSING' }), data: expect.objectContaining({ status: 'SUCCEEDED', rowNumber: 5, errorSummary: null }) }));
   });
@@ -91,16 +92,26 @@ describe('GoogleSheetsSyncProcessor', () => {
   });
 
   it.each([
-    { mode: 'order', rows: [['QA', 'Синій; —; Білий', 'S; 04; —', '2; 3; 1']] },
-    { mode: 'item', rows: [['QA','Синій','S',2], ['QA','','04',3], ['QA','Білий','',1]] },
-  ])('preserves ordered colors and sizes in $mode mode', async ({ mode, rows }) => {
+    { mode: 'order', lookup: false, rows: [['QA', 'Синій; —; Білий', 'S; 04; —', '2; 3; 1']] },
+    { mode: 'item', lookup: false, rows: [['QA','Синій','S',2], ['QA','','04',3], ['QA','Білий','',1]] },
+    { mode: 'order', lookup: true, rows: [['QA', 'Синій; Зелений; Білий; Зелений; —', 'S; 04; M; XL; —', '2; 3; 1; 4; 5']] },
+    { mode: 'item', lookup: true, rows: [['QA','Синій','S',2], ['QA','Зелений','04',3], ['QA','Білий','M',1],
+      ['QA','Зелений','XL',4], ['QA','','',5]] },
+  ])('prefers ordered attributes in $mode mode with catalogue lookup $lookup', async ({ mode, rows, lookup }) => {
     const fields = ['order_id', 'color', 'size', 'quantity'];
     const items = [
       { catalogId: 'A', color: ' Синій ', size: 'S', quantity: 2 },
       { catalogId: 'A', color: ' ', size: ' 04 ', quantity: 3 },
-      { catalogId: null, color: 'Білий', size: null, quantity: 1 },
+      { catalogId: lookup ? 'B' : null, color: 'Білий', size: lookup ? ' ' : null, quantity: 1 },
+      ...(lookup ? [{ catalogId: 'A', color: null, size: null, quantity: 4 },
+        { catalogId: 'missing', color: null, size: null, quantity: 5 }] : []),
     ];
+    const findMany = vi.fn().mockResolvedValue(lookup ? [
+      { sku: 'B', color: 'Чорний', size: ' M ' },
+      { sku: 'A', color: ' Зелений ', size: ' XL ' },
+    ] : []);
     const prisma = {
+      product: { findMany },
       orderExport: { findFirstOrThrow: vi.fn().mockResolvedValue({ orderId: 'id', tenantId }),
         update: vi.fn().mockResolvedValue({ updatedAt: new Date() }), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       order: { findUniqueOrThrow: vi.fn().mockResolvedValue({ id: 'id', publicNumber: 'QA', status: 'APPROVED', items }) },
@@ -114,6 +125,11 @@ describe('GoogleSheetsSyncProcessor', () => {
     await new GoogleSheetsSyncProcessor(prisma as never, { upsertRow } as never).process(tenantId, 'e');
     const [write] = upsertRow.mock.calls[0]!;
     expect([write.values, ...(write.additionalRows ?? [])]).toEqual(rows);
+    expect(findMany).toHaveBeenCalledOnce();
+    expect(findMany).toHaveBeenCalledWith({
+      where: { tenantId, sku: { in: lookup ? ['A', 'B', 'missing'] : ['A'] } },
+      select: expect.objectContaining({ sku: true, color: true, size: true }),
+    });
   });
 
   it.each([
