@@ -1,5 +1,13 @@
 # Marketing site acceptance record
 
+## 2026-12-31 store solutions on sales-aito.com
+
+Web release `4ccbc811` (15:09 UTC, image `63e5a90c31a4`) added five commercial routes in each language and refreshed the existing solutions index. Backup `20261231T145907Z` passed SHA checks, PostgreSQL listing and storage archive listing. The rollback tag is `autosale-web:before-search-five-20261231`. Only web was replaced. HTTP 502 was observed during replacement at 15:08 UTC. The normal Compose operation finished and the home page returned 200 by 15:09:08. Health checks for web, API, worker, storage, Redis and PostgreSQL passed. GitHub Actions run 52987223393 did not start due to the account billing lock. Existing production dependency audit findings remain unresolved.
+
+Web type checking, 43 focused unit tests and 23 browser tests passed on the final local code, with 23 browser tests passing again against the production image. The first production run timed out waiting five seconds for the Ukrainian demo form. All four public scenarios passed on a full repeat without code changes. Coverage included navigation from the index, translation, demo and pricing destinations, metadata, structured breadcrumbs, unknown paths, keyboard disclosure controls, touch and enlarged text. No production form submission, sign-in or provider callback was exercised.
+
+The initial FAQ focus outline crossed the answer text. Corrected the spacing, tested the clearance and inspected 36 final full-page Chromium captures at 375, 768 and 1440 CSS px for both localized indexes and all ten new URLs. Additional width checks covered 320 and 1024 px. No horizontal page overflow. Local evidence is under ignored `artifacts/search-five/live`.
+
 ## 2026-12-31 public guides, integrations and pricing
 
 Released `4849a628` at 14:12 UTC on sales-aito.com. The tested web image starts with `1a73a2d53013`. Backup `20261231T140608Z` passed checksum, PostgreSQL archive and MinIO listing checks. The previous image remains tagged `autosale-web:before-seo-ten-20261231`. Only web was replaced. Public health, redirects, login noindex and health checks for web, API, worker, PostgreSQL, Redis and storage passed. No migrations or changes to payment enforcement, provider callbacks, authentication or customer data. GitHub Actions run 52979488540 could not start due to the account billing lock. Auto-deploy was off. The existing dependency audit findings remain open.
