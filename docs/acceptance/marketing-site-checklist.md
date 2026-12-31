@@ -1,5 +1,13 @@
 # Marketing site acceptance record
 
+## 2026-12-31 public guides, integrations and pricing
+
+Released `4849a628` at 14:12 UTC on sales-aito.com. The tested web image starts with `1a73a2d53013`. Backup `20261231T140608Z` passed checksum, PostgreSQL archive and MinIO listing checks. The previous image remains tagged `autosale-web:before-seo-ten-20261231`. Only web was replaced. Public health, redirects, login noindex and health checks for web, API, worker, PostgreSQL, Redis and storage passed. No migrations or changes to payment enforcement, provider callbacks, authentication or customer data. GitHub Actions run 52979488540 could not start due to the account billing lock. Auto-deploy was off. The existing dependency audit findings remain open.
+
+Web type checking, 41 focused unit tests, a Docker production build and 19 local Playwright tests passed. Demo and account submissions used simulated responses. The guide tests wait for the translated list before switching languages back. Eight anonymous browser tests passed again on the public domain. They covered links, topic navigation, translation, CSV downloads, missing guides, Instagram and Google Sheets availability, monthly prices of 350, 1,000 and 1,500 UAH, annual totals of 3,360, 9,600 and 14,400 UAH, and all 12 localized plan selections through reload. No real submissions or sign-ins.
+
+Inspected 138 live Chromium screenshots at widths of 375, 768 and 1440 CSS px for all 44 sitemap locations and both localized registration pages. The final mobile layout places the availability badge beside its integration and removes the excess gap above single-column prices. No horizontal overflow. Screenshots are in the local ignored directory `artifacts/seo-ten/live`.
+
 ## 2026-12-21 shop-owner homepage on sales-aito.com
 
 Public release 2f7c21e passed anonymous in-app browser checks on the Ukrainian homepage at 375 × 812, 390 × 844, 768 × 1024, 1366 × 768 and 1920 × 1080 CSS px. The portrait and thumbnail loaded at every size. Both hero actions fit in the viewport with no horizontal overflow. Checked menu open and Escape focus return on mobile, the trial link, demo page, sign-in page, language switch and English Growth selection retained after reload. Browser logs showed no errors or warnings. Screenshot pairs compared against the local build had mean absolute RGB differences below 0.1 on a 0–255 scale. Seven captures accompany the release report in the local redesign/production-2f7c21e directory.
