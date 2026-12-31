@@ -14,6 +14,18 @@ describe('published guides', () => {
     }
   });
 
+  it.each([
+    ['store-crm', '/crm-online-store'],
+    ['instagram-crm', '/crm-instagram'],
+  ])('links both translations of the %s guides to their CRM page', (topic, path) => {
+    const guides = articles.filter(article => article.topic === topic);
+    expect(guides.length).toBeGreaterThanOrEqual(5);
+    for (const guide of guides) {
+      expect(guide.uk.next.path).toBe(path);
+      expect(guide.en.next.path).toBe(path);
+    }
+  });
+
   it('has unique localized headings and search metadata', () => {
     const copies = articles.flatMap(article => [article.uk, article.en]);
     for (const key of ['title', 'seoTitle', 'description'] as const) {

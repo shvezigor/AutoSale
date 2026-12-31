@@ -4,7 +4,7 @@ import { articles, topics } from '../../apps/web/src/marketing/content/articles'
 
 for (const locale of ['uk', 'en'] as const) {
   test(`published guides link to their translations and product pages in ${locale}`, async ({ page, request }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const base = 'https://sales-aito.com';
     const other = locale === 'uk' ? 'en' : 'uk';
     await page.goto('/' + locale);

@@ -44,6 +44,18 @@ for (const locale of ['uk', 'en'] as const) {
     expect(missing.status() === 404 || (await missing.text()).includes('noindex')).toBe(true);
   });
 
+  test(`CRM solutions link to their guides and back in ${locale}`, async ({ page }) => {
+    for (const entry of solutions.filter(item => item.slug.startsWith('crm-'))) {
+      const path = '/' + locale + '/' + entry.slug;
+      await page.goto(path);
+      await page.locator('aside a').first().click();
+      await expect(page).toHaveURL('/' + locale + '/blog/' + entry.guide);
+      await page.locator('main aside a').first().click();
+      await page.locator(`main a[href="${path}"]`).click();
+      await expect(page.locator('h1')).toHaveText(entry[locale].title);
+    }
+  });
+
   test(`store solutions fit touch and enlarged text in ${locale}`, async ({ browser, baseURL }) => {
     test.setTimeout(90_000);
     const page = await browser.newPage({ baseURL, hasTouch: true, reducedMotion: 'reduce' });

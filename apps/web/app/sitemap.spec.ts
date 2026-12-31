@@ -4,7 +4,7 @@ import sitemap from './sitemap';
 describe('public sitemap', () => {
   it('lists only localized public pages with reciprocal language URLs', () => {
     const entries = sitemap();
-    expect(entries).toHaveLength(54);
+    expect(entries).toHaveLength(74);
     expect(new Set(entries.map(entry => entry.url)).size).toBe(entries.length);
     expect(entries.map((entry) => entry.url)).toContain('https://sales-aito.com/uk');
     expect(entries.map((entry) => entry.url)).toContain('https://sales-aito.com/en');

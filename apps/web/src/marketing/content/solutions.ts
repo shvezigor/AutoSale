@@ -19,7 +19,7 @@ type Solution = { slug: string; guide: string; related: string } & Record<Locale
 export const solutions: Solution[] = [
   {
     slug: 'crm-instagram',
-    guide: 'instagram-inbox-shift-handover',
+    guide: 'instagram-crm-sales-funnel',
     related: 'instagram-automation',
     uk: {
       title: 'CRM для Instagram Direct',
@@ -183,7 +183,7 @@ export const solutions: Solution[] = [
   },
   {
     slug: 'crm-online-store',
-    guide: 'product-sku-colour-size',
+    guide: 'online-store-excel-to-crm',
     related: 'crm-instagram',
     uk: {
       title: 'CRM для інтернет-магазину',

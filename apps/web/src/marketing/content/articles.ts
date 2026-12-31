@@ -9,8 +9,20 @@ import { followUp } from './guides/instagram-dm-sales-follow-up';
 import { sku } from './guides/product-sku-colour-size';
 import { stock } from './guides/inventory-reorder-point';
 import { duplicates } from './guides/prevent-duplicate-orders';
+import { migration } from './guides/online-store-excel-to-crm';
+import { orderStages } from './guides/online-store-order-statuses';
+import { planChoice } from './guides/online-store-crm-cost';
+import { splitDelivery } from './guides/one-order-two-parcels';
+import { basket } from './guides/online-store-average-order-value';
+import { story } from './guides/instagram-stories-orders';
+import { firstReply } from './guides/instagram-first-response-time';
+import { preorders } from './guides/instagram-preorders';
+import { repeatOrder } from './guides/instagram-repeat-orders';
+import { pipeline } from './guides/instagram-crm-sales-funnel';
 
 export const topics = [
+  { id: 'store-crm', uk: 'CRM для інтернет-магазинів', en: 'CRM for online stores' },
+  { id: 'instagram-crm', uk: 'CRM для Instagram', en: 'CRM for Instagram' },
   { id: 'crm', uk: 'CRM і команда', en: 'CRM and teamwork' },
   { id: 'ai', uk: 'AI для продажів', en: 'AI for sales' },
   { id: 'direct', uk: 'Продажі в Direct', en: 'Selling in DMs' },
@@ -39,9 +51,9 @@ export const blogCopy = {
     name: 'Блог',
     home: 'Головна',
     breadcrumb: 'Шлях до статті',
-    title: 'Продажі в Instagram',
-    seoTitle: 'Продажі в Instagram і облік замовлень',
-    description: 'Як вибрати CRM, перевірити AI-менеджера та вести облік замовлень. Приклади діалогів у Direct, розрахунки для магазину й шаблон Google Таблиць.',
+    title: 'CRM для магазину та Instagram',
+    seoTitle: 'CRM для магазинів і продажі в Instagram',
+    description: 'Як вести замовлення інтернет-магазину в CRM та продавати в Instagram. Приклади діалогів у Direct, розрахунки для магазину й шаблон Google Таблиць.',
     related: 'Читайте також',
     updated: 'Оновлено',
     published: 'Опубліковано',
@@ -50,9 +62,9 @@ export const blogCopy = {
     name: 'Blog',
     home: 'Home',
     breadcrumb: 'Breadcrumb',
-    title: 'Selling on Instagram',
-    seoTitle: 'Instagram sales and order tracking guides',
-    description: 'Choose a CRM, test an AI sales assistant and track Instagram orders. Explore DM replies, worked examples and a Google Sheets template.',
+    title: 'Online stores and Instagram sales',
+    seoTitle: 'CRM guides for online stores and Instagram',
+    description: 'Manage online store orders in a CRM and sell on Instagram. Explore sample DM conversations, sales calculations and a Google Sheets template.',
     related: 'Related guides',
     updated: 'Updated',
     published: 'Published',
@@ -60,6 +72,16 @@ export const blogCopy = {
 };
 
 export const articles: Article[] = [
+  migration,
+  orderStages,
+  planChoice,
+  splitDelivery,
+  basket,
+  story,
+  firstReply,
+  preorders,
+  repeatOrder,
+  pipeline,
   chooseCrm,
   sheetOrCrm,
   handover,
