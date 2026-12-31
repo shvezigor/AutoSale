@@ -63,28 +63,14 @@ export const contentPages: Record<'platform' | 'ai' | 'solutions' | 'about', Rec
   },
   solutions: {
     uk: {
-      title: 'Для команд, у яких продажі починаються в повідомленнях',
-      description: 'Sales AITO допомагає власникам і менеджерам social commerce обробляти більше замовлень без пропорційного зростання рутини.',
-      sections: [
-        { title: 'Коли Sales AITO дає найбільшу цінність', body: 'Платформа створена для бізнесів, де щодня надходить від десяти замовлень і одна людина вже не може надійно тримати весь контекст.', items: [
-          { title: 'Instagram-магазини', body: 'Діалоги, каталог і підтвердження замовлень в одному потоці.' },
-          { title: 'Команди продажів', body: 'Менше ручного копіювання й зрозумілий стан кожного звернення.' },
-          { title: 'Бренди, що ростуть', body: 'Експорт підтверджених замовлень у Google Таблиці для обліку продажів.' },
-          { title: 'Операції з каталогом', body: 'Перевірка товарів і варіантів до створення замовлення.' },
-        ] },
-      ],
+      title: 'Рішення для продажів в Instagram',
+      description: 'Виберіть завдання вашого магазину. На прикладах замовлень подивіться, як працювати з діалогами, перевіряти товари й вести облік у Sales AITO.',
+      sections: [],
     },
     en: {
-      title: 'For teams where sales begin in messages',
-      description: 'Sales AITO helps social commerce owners and managers handle more orders without adding the same amount of repetitive work.',
-      sections: [
-        { title: 'Where Sales AITO creates the most value', body: 'The platform is designed for businesses receiving ten or more daily orders where one person can no longer hold all the context reliably.', items: [
-          { title: 'Instagram stores', body: 'Conversations, catalogue and order approval in one flow.' },
-          { title: 'Sales teams', body: 'Less manual copying and a clear state for every enquiry.' },
-          { title: 'Growing brands', body: 'Export confirmed orders to Google Sheets to track sales.' },
-          { title: 'Catalogue operations', body: 'Product and variant validation before an order is created.' },
-        ] },
-      ],
+      title: 'Solutions for Instagram sales',
+      description: 'Choose a task for your store. Explore sample orders to see how Sales AITO helps your team handle DMs, check catalogue items and track sales.',
+      sections: [],
     },
   },
   about: {

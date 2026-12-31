@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { articles } from '../src/marketing/content/articles';
+import { solutions } from '../src/marketing/content/solutions';
 import { locales } from '../src/marketing/routing/locales';
 import { origin } from '../src/marketing/seo/metadata';
 
@@ -9,6 +10,7 @@ const paths = [
   '/features/ai-sales-operator',
   '/integrations',
   '/solutions',
+  ...solutions.map(({ slug }) => '/' + slug),
   '/about',
   '/pricing',
   '/demo',

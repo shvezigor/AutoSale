@@ -216,6 +216,18 @@ The first release uses repository-owned, type-checked content:
 
 The content interface must permit a future CMS adapter without changing presentation components. A CMS is not required for the first release.
 
+### Store solutions (31 December 2026)
+
+The two localized solutions indexes expose ordinary links to five bilingual commercial pages. Use the typed solutions registry for the index, allowed slugs, translated content, related guide and sibling links, metadata and sitemap. Keep static marketing routes ahead of the single-segment solution route. Reject unknown slugs. A single WebPage with visible breadcrumb navigation, a localized example, a workflow and two accessible disclosure questions distinguishes each solution from editorial guides. Link to the existing demo and pricing flows. Do not claim automatic approval or features beyond the public capability list.
+
+- `crm-instagram` covers a change of shift and the customer’s latest choice.
+- `ai-sales-manager` separates extracted details from the sales rep’s decision on a split delivery.
+- `instagram-automation` walks through a catalogue import, Direct review and Google Sheets mapping.
+- `order-management` reconciles one order with two line items and three units.
+- `crm-online-store` follows variant pairs from a product file to packing.
+
+Use the graphite and lime public system, shared marketing CTA and light content sections. The worked order is explicitly illustrative. Native details and summary must remain operable by keyboard with a focus outline clear of the answer. The hub replaces generic audience tiles with direct paths for customers comparing workflows. The separate AI operator page retains its own technical explanation.
+
 ## 10. Demo Lead Flow
 
 The demo form collects only information required to qualify and contact a lead:
