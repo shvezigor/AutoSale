@@ -211,7 +211,7 @@ The first release uses repository-owned, type-checked content:
 - structured page content for core marketing pages;
 - a single integration registry containing slug, availability state, supported actions, last-reviewed date, and localized descriptions;
 - a single pricing registry after monetization approval;
-- MDX articles with localized metadata, publication state, author, dates, and related-page links;
+- published bilingual guides in the typed `articles.ts` collection with localized metadata, Sales AITO attribution, editorial dates, practical examples and related-page links. Only add a guide once both translations are ready. The list, routes, article schema and sitemap use the same records. Keep drafts out of this collection.
 - centralized SEO metadata helpers.
 
 The content interface must permit a future CMS adapter without changing presentation components. A CMS is not required for the first release.
@@ -268,6 +268,10 @@ Structured data is limited to what the visible page supports:
 Workspace, account, reset, invitation, admin, and user-specific routes must send no-index directives and remain absent from sitemaps. `robots.txt` is not used as the only protection for private content; authentication remains mandatory.
 
 Keyword targets and editorial priorities will be based on current Ukrainian and English search evidence before final copy is written. Search terms must not force inaccurate claims about unavailable integrations.
+
+### Instagram sales guides (31 December 2026)
+
+The home links to the blog from the order workflow. The AI operator page demonstrates a message with missing delivery details, then offers a worked example and demo. The blog lists guides on order tracking, replies and manager review. Each localized article includes a visible date, a link to the publisher, related reading and a contextual product link. Keep the original automation URL stable. Serve the two fictional order tracker CSVs as public downloads under the locale blog paths. Do not send lead events or require registration for downloads.
 
 ## 12. Performance and Accessibility
 

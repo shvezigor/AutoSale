@@ -37,26 +37,26 @@ export const contentPages: Record<'platform' | 'ai' | 'solutions' | 'about', Rec
   },
   ai: {
     uk: {
-      title: 'AI-оператор, що доводить звернення до замовлення',
-      description: 'Він розуміє контекст, перевіряє дані та залучає людину там, де впевненість недостатня.',
+      title: 'AI для продажів в Instagram Direct',
+      description: 'AI-оператор Sales AITO знаходить товари, кількість і дані доставки в повідомленнях Instagram. Менеджер перевіряє замовлення перед експортом у Google Таблиці.',
       sections: [
-        { title: 'Автоматизація з контрольованою довірою', body: 'Sales AITO не маскує невпевненість. Система показує, що розпізнано, і залишає менеджеру рішення у складних випадках.', items: [
+        { title: 'Як AI розпізнає замовлення', body: 'Покупець пише «Беру дві чорні футболки M, відправте в Луцьк». У повідомленні є товар, кількість, колір, розмір і місто. Щоб оформити доставку, менеджеру ще потрібно уточнити дані одержувача та відділення.', items: [
           { title: 'Розуміння повідомлень', body: 'AI дістає ключові дані з природного тексту, а не вимагає від покупця заповнювати форму.' },
-          { title: 'Перевірка каталогу', body: 'Товар і варіант зіставляються з актуальним каталогом.' },
-          { title: 'Створення замовлення', body: 'Після перевірки система формує структуроване замовлення.' },
-          { title: 'Наступний етап', body: 'Автономні відповіді, накладні та повідомлення постачальникам позначені як майбутні можливості.' },
+          { title: 'Перевірка каталогу', body: 'Система зіставляє товар із каталогом магазину. Якщо чорних моделей кілька, менеджер уточнює артикул.' },
+          { title: 'Створення замовлення', body: 'Менеджер звіряє кількість і ціну кожної позиції з діалогом та виправляє неточності перед підтвердженням.' },
+          { title: 'Облік у Google Таблицях', body: 'Підтверджене замовлення можна експортувати одним рядком або окремими рядками для кожної позиції.' },
         ] },
       ],
     },
     en: {
-      title: 'An AI operator that carries an enquiry into an order',
-      description: 'It understands context, validates data and brings in a person when confidence is not high enough.',
+      title: 'AI for sales in Instagram DMs',
+      description: 'Sales AITO extracts products, quantities and delivery details from Instagram messages. Managers review each order before exporting it to Google Sheets.',
       sections: [
-        { title: 'Automation with controlled trust', body: 'Sales AITO does not hide uncertainty. It shows what was recognised and leaves difficult decisions to a manager.', items: [
+        { title: 'How AI recognises an order', body: 'A shopper writes “Two black shirts in M, please. Ship to Lutsk.” You have the product, quantity, colour, size and city. A manager still needs to ask for the recipient and pickup branch.', items: [
           { title: 'Message understanding', body: 'AI extracts key details from natural language without forcing a buyer through a form.' },
-          { title: 'Catalogue validation', body: 'The requested product and variant are matched against the current catalogue.' },
-          { title: 'Order creation', body: 'Once reviewed, the system creates a structured order.' },
-          { title: 'The next layer', body: 'Autonomous replies, shipping labels and supplier messages are clearly marked as future capabilities.' },
+          { title: 'Catalogue validation', body: 'Sales AITO matches the request to your catalogue. If several styles come in black, a manager checks which SKU the shopper wants.' },
+          { title: 'Order creation', body: 'A manager checks each quantity and price against the conversation and corrects any mistakes before approval.' },
+          { title: 'Google Sheets export', body: 'Send confirmed orders to a connected sheet with one row per order or a separate row for each item.' },
         ] },
       ],
     },

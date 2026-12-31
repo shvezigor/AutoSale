@@ -8,7 +8,7 @@
 - Locale roots and translated pages use self-referencing canonical URLs without a trailing slash.
 - Ukrainian, English, and `x-default` alternates are emitted in server HTML.
 - Public URLs are listed in `/sitemap.xml`; private workspace, account, and admin routes are excluded.
-- The sitemap omits `<lastmod>` until a reliable per-page date of the last significant content update is available; it must not advertise a shared release date as every page's modification date.
+- Only published articles have a reliable editorial date for `<lastmod>`. Change `updated` when both translations receive substantial changes. Keep undated routes free of release timestamps.
 - `/robots.txt` allows public pages and assets, points to the sitemap, and disallows private route families.
 
 Core page content, headings, canonical links, alternates, JSON-LD, and navigation are server-rendered. The language switch performs a full document navigation so `<html lang>` changes correctly.
@@ -102,3 +102,11 @@ Follow-up on 23 October: a fresh [redirected-root mobile run](https://pagespeed.
 ## 2026-11-04 field Core Web Vitals recheck
 
 Google Search Console's Core Web Vitals report, last updated 2 November, still says there is insufficient Chrome user-experience data over the preceding 90 days for both mobile and desktop. Neither device report can be opened, and no field LCP, INP or CLS distribution is available. The earlier PageSpeed laboratory results remain separate; the field-performance gate stays open.
+
+## 2026-12-31 Google baseline and follow-up
+
+Before publication, the Search Console Domain property showed 34 web impressions, no clicks and average position 40.9 for 21 October through 29 December 2026. This property includes subdomains. The query "ai для продажів" had 12 impressions. These small samples informed the AI page and home copy. The template and DM examples address separate merchant tasks. Neither topic has a measured search volume here.
+
+The sitemap-filtered Pages report dated 28 December showed 10 of 20 URLs indexed. Both languages of the blog index, demo, AI feature, platform and solutions pages were discovered but unindexed. This status alone does not establish a robots block. Keep account exclusions intact.
+
+After release, check the next sitemap read for 24 localized URLs. Inspect the new guides and the previously missing blog and AI pages. Check the actual selected canonical and last crawl before requesting another crawl. Compare consecutive 28-day Web reports for the apex URL prefix, separating the two languages, blog URLs and the AI page. Review non-brand queries, impressions, clicks and CTR together. Refresh a page when the queries show an unmet need. Check real-user Core Web Vitals when field data appear. This release adds no tracking code.

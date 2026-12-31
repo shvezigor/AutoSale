@@ -111,14 +111,29 @@
 .demo-form__consent input { width: 18px; min-height: 18px; margin-top: 2px; }
 .demo-form__status:empty { display: none; }
 .demo-form__status { margin: 0; color: var(--danger); }
-.article-list { display: grid; gap: 1px; margin-top: 42px; border: 1px solid #cfd5e1; background: #cfd5e1; }
+.article-list { display: grid; gap: 1px; border: 1px solid #cfd5e1; background: #cfd5e1; }
 .article-list, .content-grid { border-radius: var(--m-radius-md); overflow: clip; }
-.article-list article { padding: 30px; background: white; }
-.article-list h2 { margin: 0 0 12px; font-size: 26px; }
-.article-list p { max-width: 720px; color: var(--m-light-muted); line-height: 1.6; }
-.article-prose { max-width: 780px; }
-.article-prose h2 { margin-top: 54px; }
-.article-prose p, .article-prose li { color: var(--m-light-muted); font-size: 18px; line-height: 1.75; }
+.marketing-blog .content-hero__inner, .article-list, .article-prose { max-width: 800px; }
+.marketing-blog .content-hero { padding-block: clamp(32px, 5vw, 72px); }
+.marketing-blog .content-hero h1 { font-size: clamp(30px, 4vw, 52px); }
+.marketing-blog .content-section { padding-block: clamp(32px, 5vw, 64px); }
+.marketing-blog nav { margin-bottom: 24px; color: var(--m-action); }
+.marketing-blog nav span { margin-inline: 8px; color: var(--m-muted); }
+.article-byline { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--m-muted); margin-top: 24px; font-size: 14px; }
+.article-list article { padding: 32px; background: var(--m-light-surface); }
+.article-list h2 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; }
+.article-list h2 a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; text-wrap: balance; }
+.article-list h2 span { color: #37651b; white-space: nowrap; }
+.article-list p { margin: 0; color: var(--m-light-muted); line-height: 1.6; }
+.marketing-blog a:hover, .article-prose a { text-decoration: underline; text-underline-offset: 4px; }
+.article-prose h2 { text-wrap: balance; margin: 0 0 16px; font-size: clamp(24px, 3vw, 34px); line-height: 1.2; letter-spacing: -.03em; }
+.article-prose p, .article-prose blockquote { font-size: clamp(16px, 2vw, 18px); line-height: 1.7; }
+.article-prose p { margin-bottom: 16px; }
+.article-prose section + section { margin-top: 48px; }
+.article-prose blockquote { margin: 16px 0 0; padding: 16px 24px; background: var(--m-light-surface); border-left: 4px solid var(--m-action); }
+.article-prose a { display: block; width: fit-content; padding-block: 8px; color: #2f6510; font-weight: 750; line-height: 1.6; }
+.article-prose > a { margin-top: 16px; }
+.article-prose aside { margin-top: 48px; border-top: 1px solid #cfd5e1; padding-top: 32px; }
 @media (max-width: 1000px) { .marketing-ai-grid, .faq-layout, .demo-layout { grid-template-columns: 1fr; } .marketing-ai-intro { position: static; } .pricing-page-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .marketing-actions { align-items: stretch; flex-direction: column; } .marketing-actions .marketing-button { width: 100%; } .workflow-steps, .pricing-preview-grid { grid-template-columns: 1fr; } .workflow-steps li, .workflow-steps li + li { padding: 24px 0; border-right: 0; border-bottom: 1px solid #cfd5e1; } .workflow-steps li:last-child { border-bottom: 0; } .capability-columns > div:last-child { margin-left: 0; } .integration-list { grid-template-columns: 1fr; } .integration-list article, .integration-list article:nth-child(even) { min-height: auto; padding: 24px 0; border-left: 0; } .pricing-preview-grid article { min-height: 320px; border-right: 0; border-bottom: 1px solid var(--m-border); } .marketing-final-cta__inner { align-items: stretch; flex-direction: column; } .content-grid { grid-template-columns: 1fr; } .integration-directory article { grid-template-columns: 1fr; gap: 12px; } .content-hero p { font-size: 18px; } }
 @media (max-width: 720px) {
@@ -129,5 +144,5 @@
   .content-section h2 { font-size: clamp(24px, 6.8vw, 32px); line-height: 1.16; letter-spacing: -.03em; }
   .demo-layout { gap: 16px; }
   .demo-form, .content-grid article, .article-list article, .pricing-card { padding: clamp(16px, 5vw, 24px); }
-  .article-list, .content-grid, .pricing-page-grid { margin-top: 24px; }
+  .content-grid, .pricing-page-grid { margin-top: 24px; }
 }

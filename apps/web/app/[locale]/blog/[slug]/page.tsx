@@ -1,4 +1,107 @@
-import type { Metadata } from 'next'; import { notFound } from 'next/navigation';
-import { article } from '../../../../src/marketing/content/articles'; import { isLocale } from '../../../../src/marketing/routing/locales'; import { marketingMetadata } from '../../../../src/marketing/seo/metadata';
-export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> { const { locale, slug } = await params; if (!isLocale(locale) || slug !== article.slug) return {}; const c = article[locale]; return marketingMetadata(locale, `/blog/${slug}`, c.seoTitle, c.description); }
-export default async function Page({ params }: { params: Promise<{ locale: string; slug: string }> }) { const { locale, slug } = await params; if (!isLocale(locale) || slug !== article.slug) notFound(); const c = article[locale]; const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline: c.title, description: c.description, author: { '@type': 'Organization', name: 'Sales AITO' }, publisher: { '@type': 'Organization', name: 'Sales AITO' } }; return <main id="main-content"><article><header className="content-hero"><div className="marketing-shell content-hero__inner"><h1>{c.title}</h1><p>{c.description}</p></div></header><div className="content-section"><div className="marketing-shell article-prose">{c.sections.map(([title, body]) => <section key={title}><h2>{title}</h2><p>{body}</p></section>)}</div></div></article><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} /></main>; }
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+
+import { articles, blogCopy, findArticle } from '../../../../src/marketing/content/articles';
+import { isLocale, localizedPath } from '../../../../src/marketing/routing/locales';
+import { marketingMetadata, origin } from '../../../../src/marketing/seo/metadata';
+
+type Props = { params: Promise<{ locale: string; slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const article = findArticle(slug);
+  if (!isLocale(locale) || !article) return {};
+  const copy = article[locale];
+  const metadata = marketingMetadata(locale, '/blog/' + slug, copy.seoTitle, copy.description);
+  return {
+    ...metadata,
+    openGraph: {
+      ...metadata.openGraph,
+      type: 'article',
+      publishedTime: article.published,
+      modifiedTime: article.updated,
+    },
+  };
+}
+
+export default async function Page({ params }: Props) {
+  const { locale, slug } = await params;
+  const article = findArticle(slug);
+  if (!isLocale(locale) || !article) notFound();
+  const copy = article[locale];
+  const blog = blogCopy[locale];
+  const author = { '@type': 'Organization', name: 'Sales AITO', url: origin + localizedPath(locale, '/about') };
+  const trail = [
+    { name: blog.home, path: localizedPath(locale) },
+    { name: blog.name, path: localizedPath(locale, '/blog') },
+    { name: copy.title, path: localizedPath(locale, '/blog/' + slug) },
+  ] as const;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Article',
+        headline: copy.title,
+        description: copy.description,
+        mainEntityOfPage: origin + trail[2].path,
+        inLanguage: locale,
+        datePublished: article.published,
+        dateModified: article.updated,
+        author,
+        publisher: author,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: trail.map(({ name, path }, index) => ({
+          '@type': 'ListItem', position: index + 1, name, item: origin + path,
+        })),
+      },
+    ],
+  };
+  const date = new Intl.DateTimeFormat(locale === 'uk' ? 'uk-UA' : 'en-GB', {
+    dateStyle: 'long', timeZone: 'UTC',
+  }).format(new Date(article.updated));
+
+  return (
+    <main id="main-content" className="marketing-blog">
+      <article>
+        <header className="content-hero">
+          <div className="marketing-shell content-hero__inner">
+            <nav aria-label={blog.breadcrumb}>
+              <Link href={trail[0].path}>{blog.home}</Link>
+              <span aria-hidden="true"> / </span>
+              <Link href={trail[1].path}>{blog.name}</Link>
+            </nav>
+            <h1>{copy.title}</h1>
+            <p>{copy.description}</p>
+            <div className="article-byline">
+              <Link href={localizedPath(locale, '/about')}>{author.name}</Link>
+              <span>{article.published === article.updated ? blog.published : blog.updated} <time dateTime={article.updated}>{date}</time></span>
+            </div>
+          </div>
+        </header>
+        <div className="content-section">
+          <div className="marketing-shell article-prose">
+            {copy.sections.map(section => (
+              <section key={section.title}>
+                <h2>{section.title}</h2>
+                {section.paragraphs.map(body => <p key={body}>{body}</p>)}
+                {section.example && <blockquote>{section.example}</blockquote>}
+                {section.download && <a download href={section.download.href}>{section.download.label}</a>}
+              </section>
+            ))}
+            <Link href={localizedPath(locale, copy.next.path)}>{copy.next.label} <span aria-hidden="true">→</span></Link>
+            <aside>
+              <h2>{blog.related}</h2>
+              {articles.filter(other => other.slug !== slug).map(other => (
+                <Link key={other.slug} href={localizedPath(locale, '/blog/' + other.slug)}>{other[locale].title}</Link>
+              ))}
+            </aside>
+          </div>
+        </div>
+      </article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+    </main>
+  );
+}

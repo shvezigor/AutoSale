@@ -1,8 +1,8 @@
 import type { MetadataRoute } from 'next';
-import { article } from '../src/marketing/content/articles';
+import { articles } from '../src/marketing/content/articles';
 import { locales } from '../src/marketing/routing/locales';
+import { origin } from '../src/marketing/seo/metadata';
 
-const origin = 'https://sales-aito.com';
 const paths = [
   '',
   '/platform',
@@ -13,11 +13,15 @@ const paths = [
   '/pricing',
   '/demo',
   '/blog',
-  `/blog/${article.slug}`,
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return locales.flatMap((locale) => paths.map((path) => ({
+  const pages = [
+    ...paths.map(path => ({ path, lastModified: undefined })),
+    ...articles.map(article => ({ path: `/blog/${article.slug}`, lastModified: article.updated })),
+  ];
+  return locales.flatMap((locale) => pages.map(({ path, lastModified }) => ({
+    ...(lastModified && { lastModified }),
     url: `${origin}/${locale}${path}`,
     alternates: {
       languages: {

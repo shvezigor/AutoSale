@@ -1,0 +1,3 @@
+Order number,SKU,Product,Quantity,Unit price,Line total,Order total,Currency
+DEMO-101,TEE-BLK-M,Black shirt M,2,450,900,1200,UAH
+DEMO-101,CAP-BLU,Blue cap,1,300,300,,UAH

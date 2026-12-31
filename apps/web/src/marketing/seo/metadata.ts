@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import { alternateLocale, localizedPath, type Locale } from '../routing/locales';
 
-const origin = 'https://sales-aito.com';
+export const origin = 'https://sales-aito.com';
 
 export function marketingMetadata(locale: Locale, path: string, title: string, description: string): Metadata {
   const canonicalPath = localizedPath(locale, path);

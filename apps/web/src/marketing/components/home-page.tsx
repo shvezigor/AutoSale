@@ -25,8 +25,8 @@ const homeCopy = {
       ['02', 'Перевіряє замовлення', 'Зіставляє позиції з каталогом і показує, що потребує уваги менеджера.'],
       ['03', 'Фіксує результат', 'Створює замовлення та експортує підтверджені дані без повторного введення.'],
     ],
-    aiTitle: 'Не просто чат-бот. Оператор, що рухає продаж уперед.',
-    aiText: 'Мета Sales AITO: самостійно підтримувати розмову, оформлювати замовлення, створювати накладну й залучати постачальника лише коли це справді потрібно.',
+    aiTitle: 'Як працює AI для продажів в Instagram',
+    aiText: 'Покупець просить замінити одну з двох футболок. Менеджер звіряє розмір, колір і кількість із діалогом перед підтвердженням замовлення.',
     now: 'Працює зараз',
     nowItems: ['Розпізнавання замовлень з Instagram', 'Каталог і перевірка товарів', 'Ручне підтвердження складних випадків', 'Експорт у Google Sheets'],
     next: 'Наступний рівень автоматизації',
@@ -61,8 +61,8 @@ const homeCopy = {
       ['02', 'Validates the order', 'Matches items against the catalogue and surfaces anything that needs a manager.'],
       ['03', 'Records the outcome', 'Creates an order and exports confirmed data without duplicate entry.'],
     ],
-    aiTitle: 'More than a chatbot. An operator that moves the sale forward.',
-    aiText: 'The Sales AITO direction is fully autonomous: hold the conversation, create the order, issue the shipping label and contact a supplier only when needed.',
+    aiTitle: 'How AI supports Instagram sales',
+    aiText: 'A shopper wants to swap one of two shirts. The manager checks the size, colour and quantity against the conversation before confirming the order.',
     now: 'Available now',
     nowItems: ['Instagram order recognition', 'Catalogue and product validation', 'Human review for uncertain cases', 'Google Sheets export'],
     next: 'Next automation layer',
@@ -137,6 +137,9 @@ export function HomePage({ locale, headlineFont }: { locale: Locale; headlineFon
               </li>
             ))}
           </ol>
+          <Link className="text-link text-link--dark" href={localizedPath(locale, '/blog')}>
+            {locale === 'uk' ? 'Приклади відповідей у Direct і шаблон обліку замовлень' : 'DM reply examples and an order tracker template'} <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 

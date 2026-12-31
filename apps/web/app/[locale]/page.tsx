@@ -12,8 +12,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   return locale === 'uk'
-    ? marketingMetadata(locale, '', 'AI-оператор продажів із соцмереж', 'Sales AITO розпізнає замовлення з діалогів, перевіряє товари й автоматизує роботу social commerce команди.')
-    : marketingMetadata(locale, '', 'AI sales operator for social commerce', 'Sales AITO recognises orders from conversations, validates products and automates social commerce operations.');
+    ? marketingMetadata(locale, '', 'AI-оператор продажів в Instagram', 'Sales AITO знаходить замовлення в Instagram Direct, звіряє товари з каталогом і передає підтверджені дані в Google Таблиці. Спробуйте 30 днів без картки.')
+    : marketingMetadata(locale, '', 'AI sales operator for Instagram shops', 'Turn Instagram DMs into orders with Sales AITO. Review items against your catalogue and export confirmed orders to Google Sheets. Try 30 days without a card.');
 }
 
 export default async function LocalizedHomePage({ params }: { params: Promise<{ locale: string }> }) {

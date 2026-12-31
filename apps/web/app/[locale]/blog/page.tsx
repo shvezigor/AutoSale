@@ -1,4 +1,47 @@
-import type { Metadata } from 'next'; import Link from 'next/link'; import { notFound } from 'next/navigation';
-import { article } from '../../../src/marketing/content/articles'; import { isLocale, localizedPath } from '../../../src/marketing/routing/locales'; import { marketingMetadata } from '../../../src/marketing/seo/metadata';
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> { const { locale } = await params; if (!isLocale(locale)) return {}; return locale === 'uk' ? marketingMetadata(locale, '/blog', 'Блог про автоматизацію social commerce', 'Практичні матеріали Sales AITO про AI, обробку замовлень та операції продажів у соцмережах.') : marketingMetadata(locale, '/blog', 'Social commerce automation blog', 'Practical Sales AITO guides to AI, order processing and sales operations across social channels.'); }
-export default async function Page({ params }: { params: Promise<{ locale: string }> }) { const { locale } = await params; if (!isLocale(locale)) notFound(); const c = article[locale]; return <main id="main-content"><header className="content-hero"><div className="marketing-shell content-hero__inner"><h1>{locale === 'uk' ? 'Практика автоматизованих продажів' : 'Practical automated selling'}</h1><p>{locale === 'uk' ? 'Без магічних обіцянок. Про процеси, контроль і реальну цінність AI для social commerce.' : 'No magic promises. Just processes, control and the real value of AI for social commerce.'}</p></div></header><section className="content-section"><div className="marketing-shell article-list"><article><h2><Link href={localizedPath(locale, `/blog/${article.slug}`)}>{c.title}</Link></h2><p>{c.description}</p><Link className="text-link text-link--dark" href={localizedPath(locale, `/blog/${article.slug}`)}>{locale === 'uk' ? 'Читати статтю' : 'Read article'} <span aria-hidden="true">→</span></Link></article></div></section></main>; }
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+
+import { articles, blogCopy } from '../../../src/marketing/content/articles';
+import { isLocale, localizedPath } from '../../../src/marketing/routing/locales';
+import { marketingMetadata } from '../../../src/marketing/seo/metadata';
+
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const copy = blogCopy[locale];
+  return marketingMetadata(locale, '/blog', copy.seoTitle, copy.description);
+}
+
+export default async function Page({ params }: Props) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const copy = blogCopy[locale];
+
+  return (
+    <main id="main-content" className="marketing-blog">
+      <header className="content-hero">
+        <div className="marketing-shell content-hero__inner">
+          <h1>{copy.title}</h1>
+          <p>{copy.description}</p>
+        </div>
+      </header>
+      <div className="content-section">
+        <div className="marketing-shell article-list">
+          {articles.map(article => (
+            <article key={article.slug}>
+              <h2>
+                <Link href={localizedPath(locale, `/blog/${article.slug}`)}>
+                  {article[locale].title} <span aria-hidden="true">→</span>
+                </Link>
+              </h2>
+              <p>{article[locale].description}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
