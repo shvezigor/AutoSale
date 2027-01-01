@@ -60,13 +60,8 @@ if sh infra/scripts/deploy.sh; then
   exit 0
 fi
 
-echo "Deployment failed; restoring application code from $PREVIOUS_SHA." >&2
+# The runner has the exact old image IDs. Never rebuild or restart an
+# earlier checkout over a retained recovery pair.
+echo "Deployment failed. Restoring the checkout only. Inspect the rollout status." >&2
 git checkout --detach "$PREVIOUS_SHA"
-
-if sh infra/scripts/deploy.sh; then
-  echo "Rollback to $PREVIOUS_SHA completed." >&2
-else
-  echo "Rollback also failed. Manual server recovery is required." >&2
-fi
-
 exit 1

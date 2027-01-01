@@ -56,6 +56,11 @@ jobs:
         shell: pwsh
         run: ./infra/scripts/verify-caddy-route-timing.ps1
 
+      - name: Exercise Docker rollout and rollback under continuous traffic
+        env:
+          ROLLOUT_DOCKER_TEST: '1'
+        run: node --test infra/scripts/rollout.test.mjs
+
       - name: Test backup and restore scripts
         run: |
           sh infra/scripts/offsite-backup.spec.sh
@@ -93,6 +98,18 @@ jobs:
           test -n "$DEPLOY_SSH_HOST_KEYS"
           case "$DEPLOY_PATH" in /*) ;; *) exit 1 ;; esac
 
+      - name: Set up Node.js for release preparation
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Prepare release images on the runner
+        env:
+          NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID }}
+          NEXT_PUBLIC_GOOGLE_PICKER_API_KEY: ${{ vars.NEXT_PUBLIC_GOOGLE_PICKER_API_KEY }}
+        run: node infra/scripts/rollout.mjs prepare .env.example
+
       - name: Configure SSH
         env:
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
@@ -113,6 +130,13 @@ jobs:
         run: |
           port="${DEPLOY_PORT:-22}"
           case "$port" in *[!0-9]*|'') exit 1 ;; esac
+          images=()
+          for service in api web worker migrate database_roles; do
+            images+=("autosale-$service:$GITHUB_SHA")
+          done
+          docker image save "${images[@]}" | ssh -i "$HOME/.ssh/autosale_deploy" \
+            -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "docker image load --quiet"
           printf -v quoted_sha '%q' "$GITHUB_SHA"
           printf -v quoted_path '%q' "$DEPLOY_PATH"
           printf -v quoted_healthcheck '%q' "$DEPLOY_HEALTHCHECK_URL"

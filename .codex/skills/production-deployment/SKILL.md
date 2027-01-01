@@ -35,6 +35,17 @@ Inspect the current Git commit, dirty state, container health, backup freshness,
 - Never treat Hetzner server backups as the only database backup. Require a fresh application-consistent PostgreSQL/MinIO backup and an off-host copy before cutover or destructive work.
 - Preserve the old environment until the new host passes health, data, login, callback, and rollback checks.
 
+## Live application updates
+
+Follow [the staged release procedure](../../../docs/operations/deployment.md#оновлення-чинного-сервісу).
+Build and test on a different host from live Docker Desktop. Use the release
+entry point in the tested checkout (`scripts/deploy-local.ps1` on Windows or
+`infra/scripts/deploy.sh` on Linux). Direct Compose recreation or a manual
+DNS alias skips candidate readiness, the deployment lock and rollback.
+On Windows check `infra/scripts/check-release-memory.ps1` before loading
+images. Stop on a failed check or degraded public health. Use lightweight
+read-only checks for live acceptance.
+
 ## Execution contract
 
 For a real deployment:

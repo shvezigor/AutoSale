@@ -23,6 +23,12 @@ fi
 
 (cd "$BACKUP_DIR" && sha256sum -c SHA256SUMS)
 
+RELEASE_LOCK=$(docker ps -aq --filter 'name=^/autosale-release-lock$')
+if [ -n "$RELEASE_LOCK" ]; then
+  echo 'Deployment or recovery in progress. Restore aborted.' >&2
+  exit 1
+fi
+
 # A failed stop must abort before replacing either database or object storage.
 # Continuing with a live API/worker could re-create writes during restore.
 docker compose stop proxy web api worker redis
@@ -66,4 +72,4 @@ if [ -n "$REDIS_VOLUME" ]; then
     sh -c 'find /target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +'
 fi
 
-echo "Restore completed. Run infra/scripts/deploy.sh for the recorded application version."
+echo "Restore completed. Run infra/scripts/deploy.sh --offline for the recorded application version."

@@ -29,7 +29,7 @@ and the job rerun; the local result does not substitute for that gate.
 
 ## One-time server setup
 
-1. Install Git, Docker Engine, the Docker Compose plugin, and `curl` on a Linux
+1. Install Git, Node.js 24, Docker Engine, the Docker Compose plugin, and `curl` on a Linux
    server.
 2. Create a dedicated non-root deploy user that can run Docker without `sudo`.
 3. Clone this repository into a dedicated absolute directory, for example
@@ -64,18 +64,26 @@ Create a GitHub Environment named `production`. Store these Environment secrets:
 Add the public half of the deployment key to the deploy user's
 `~/.ssh/authorized_keys`. Do not use a personal SSH key.
 
+Before enabling deployment, set the public build values `NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID`
+and `NEXT_PUBLIC_GOOGLE_PICKER_API_KEY` as production environment variables if Google Picker is configured.
+The runner builds for the target architecture (currently linux/amd64).
+Ensure the host has space for both releases. The deployment user needs permission to load images.
+
 Finally create the repository variable `AUTO_DEPLOY_ENABLED` with the exact value
 `true`. From that moment, a successful push to `master` deploys the exact tested
 commit. Pull requests only run verification.
 
 ## Failure and rollback behavior
 
-The deployment is serialized so two releases cannot update production at once.
-It validates Docker Compose, builds images, starts dependencies, applies database
-migrations, waits for all container health checks, and optionally checks the
-public URL. A failure restores and rebuilds the previously running application
-commit. Database migrations must remain backward-compatible and additive because
-schema rollback is intentionally not automated.
+The job serializes releases, prepares five revision-labelled images on the
+runner and transfers them over the existing pinned SSH connection. The host
+uses the [same live rollout](../docs/operations/deployment.md#оновлення-чинного-сервісу)
+as the Windows entry point. The optional health URL sets the origin for both
+`/health/live` and `/login`. A Docker lock excludes concurrent manual deployments.
+Caddy switches to a warm pair before canonical containers are replaced.
+The runner recovers with local image tags. The SSH script restores only the
+checkout on failure. Inspect retained containers and the lock before retrying
+if recovery was incomplete. Database migrations must remain backward-compatible.
 
 To retry a release, open the `Verify and deploy` workflow in GitHub Actions and
 run it manually from `master`. To deploy a previous commit deliberately, revert

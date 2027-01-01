@@ -23,6 +23,8 @@ cat > "$TEMP_DIR/bin/docker" <<'EOF'
 #!/usr/bin/env sh
 printf '%s\n' "$*" >> "$RESTORE_SPEC_LOG"
 case "$*" in
+  'ps -aq --filter name=^/autosale-release-lock$')
+    if [ "$RESTORE_SPEC_MODE" = deploying ]; then printf 'release-lock\n'; fi ;;
   'compose stop proxy web api worker redis')
     [ "$RESTORE_SPEC_MODE" != stop-fails ] ;;
   'compose ps -q --status running proxy web api worker redis')
@@ -48,7 +50,7 @@ run_case() {
     outcome=failure
   fi
   case "$mode:$outcome" in
-    stop-fails:failure|ps-fails:failure|still-running:failure|success:success) : ;;
+    deploying:failure|stop-fails:failure|ps-fails:failure|still-running:failure|success:success) : ;;
     *) echo "Unexpected restore outcome: $mode/$outcome" >&2; exit 1 ;;
   esac
   calls=$(cat "$TEMP_DIR/docker.log")
@@ -66,8 +68,9 @@ run_case() {
   esac
 }
 
+run_case deploying
 run_case stop-fails
 run_case ps-fails
 run_case still-running
 run_case success
-printf 'Restore stop preflight passed (four mocked cases)\n'
+printf 'Restore stop preflight passed (five mocked cases)\n'
