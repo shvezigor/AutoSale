@@ -7,10 +7,14 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { createHttpTelemetry, metrics, StructuredLogger } from '@autosale/observability';
 
 import { AppModule } from './app.module.js';
+import { StartupQueues } from './queue/startup-queues.js';
 
 async function bootstrap(): Promise<void> {
   const env = parseApiEnv(process.env);
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(env), { rawBody: true, logger: false });
+  const startup = new StartupQueues();
+  const module = AppModule.register(env, startup);
+  await startup.ready();
+  const app = await NestFactory.create<NestExpressApplication>(module, { rawBody: true, logger: false });
   // Only Caddy can reach the API in the deployed internal network; it sends one sanitized client IP.
   app.set('trust proxy', 1);
   const logger = new StructuredLogger('api');

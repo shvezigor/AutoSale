@@ -2,7 +2,8 @@ import type { ApiEnv } from '@autosale/config/api-env';
 import { createPrismaClient, PlatformChannelGate, type PrismaClient } from '@autosale/database';
 import { CredentialCipher, MeestClient, NovaPoshtaClient, UkrposhtaClient } from '@autosale/integrations';
 import { DynamicModule, Module, type OnApplicationShutdown } from '@nestjs/common';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
+import type { StartupQueues } from '../queue/startup-queues.js';
 
 import { DeliveryController, DeliveryLocationController, MeestConnectionController, ShipmentController, ShipmentLifecycleController, UkrposhtaConnectionController } from './delivery.controller.js';
 import { DeliveryService } from './delivery.service.js';
@@ -14,11 +15,11 @@ import { platformChannelDeployment } from '../integrations/platform-channel-depl
 
 @Module({})
 export class DeliveryModule {
-  static register(env: ApiEnv): DynamicModule {
+  static register(env: ApiEnv, startup: StartupQueues): DynamicModule {
     const prisma = createPrismaClient(env.DATABASE_URL);
     const cipher = new CredentialCipher(Buffer.from(env.INTEGRATION_ENCRYPTION_KEY, 'base64'));
-    const shipmentQueue = new Queue('delivery', { connection: queueConnection(env.REDIS_URL) });
-    const instagramQueue = new Queue('instagram', { connection: queueConnection(env.REDIS_URL) });
+    const shipmentQueue = startup.create('delivery', { connection: queueConnection(env.REDIS_URL) });
+    const instagramQueue = startup.create('instagram', { connection: queueConnection(env.REDIS_URL) });
     const instagramOutbound = new ConversationsService(
       prisma,
       instagramQueue,

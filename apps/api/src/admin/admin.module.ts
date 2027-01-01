@@ -2,7 +2,7 @@ import type { ApiEnv } from '@autosale/config/api-env';
 import { createPrismaClient } from '@autosale/database';
 import { S3ObjectStorage } from '@autosale/integrations';
 import { DynamicModule, Module } from '@nestjs/common';
-import { Queue } from 'bullmq';
+import type { StartupQueues } from '../queue/startup-queues.js';
 
 import { CryptoService } from '../auth/crypto.service.js';
 import { platformChannelDeployment } from '../integrations/platform-channel-deployment.js';
@@ -19,12 +19,12 @@ import { TenantLifecycleService } from './tenant-lifecycle.service.js';
 
 @Module({})
 export class AdminModule {
-  static register(env: ApiEnv): DynamicModule {
+  static register(env: ApiEnv, startup: StartupQueues): DynamicModule {
     const prisma = createPrismaClient(env.DATABASE_URL);
     const connection = queueConnection(env.REDIS_URL);
-    const queue = new Queue('tenant-lifecycle', { connection });
+    const queue = startup.create('tenant-lifecycle', { connection });
     const monitoredQueues = (['instagram', 'catalogue', 'delivery', 'telegram', 'ai-replies', 'demo-leads'] as const)
-      .map((name) => new BullAdminQueueMonitor(name, new Queue(name, { connection })));
+      .map((name) => new BullAdminQueueMonitor(name, startup.create(name, { connection })));
     monitoredQueues.push(new BullAdminQueueMonitor('tenant-lifecycle', queue));
     const stepUp = new AdminStepUpService(prisma, new CryptoService(), env.AUTH_TOKEN_PEPPER);
     const integrationDeployment = platformChannelDeployment(env);

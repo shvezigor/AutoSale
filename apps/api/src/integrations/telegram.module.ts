@@ -1,7 +1,8 @@
 import type { ApiEnv } from '@autosale/config/api-env';
 import { createPrismaClient, type PrismaClient } from '@autosale/database';
 import { DynamicModule, Module, type OnApplicationShutdown } from '@nestjs/common';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
+import type { StartupQueues } from '../queue/startup-queues.js';
 
 import { TelegramService } from './telegram.service.js';
 import { TelegramController } from './telegram.controller.js';
@@ -9,10 +10,10 @@ import { TELEGRAM_WEBHOOK_SECRET, TelegramWebhookController } from './telegram-w
 
 @Module({})
 export class TelegramModule {
-  static register(env: ApiEnv): DynamicModule {
+  static register(env: ApiEnv, startup: StartupQueues): DynamicModule {
     const prisma = createPrismaClient(env.DATABASE_URL);
     const queue = env.TELEGRAM_BOT_TOKEN
-      ? new Queue('telegram', { connection: queueConnection(env.REDIS_URL) })
+      ? startup.create('telegram', { connection: queueConnection(env.REDIS_URL) })
       : undefined;
     return {
       module: TelegramModule,

@@ -1,7 +1,7 @@
 import type { ApiEnv } from '@autosale/config/api-env';
 import { createPrismaClient } from '@autosale/database';
 import { DynamicModule, Module } from '@nestjs/common';
-import { Queue } from 'bullmq';
+import type { StartupQueues } from '../queue/startup-queues.js';
 import Redis from 'ioredis';
 
 import { DemoLeadAbuseService, RedisDemoLeadQuotaStore } from './demo-lead-abuse.service.js';
@@ -10,9 +10,9 @@ import { DemoLeadsService } from './demo-leads.service.js';
 
 @Module({})
 export class DemoLeadsModule {
-  static register(env: ApiEnv): DynamicModule {
+  static register(env: ApiEnv, startup: StartupQueues): DynamicModule {
     const url = new URL(env.REDIS_URL);
-    const queue = new Queue('demo-leads', { connection: {
+    const queue = startup.create('demo-leads', { connection: {
       host: url.hostname,
       port: Number(url.port || 6379),
       username: url.username || undefined,

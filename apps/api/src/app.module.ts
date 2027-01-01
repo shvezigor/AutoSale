@@ -2,6 +2,7 @@ import type { ApiEnv } from '@autosale/config/api-env';
 import { DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 
+import type { StartupQueues } from './queue/startup-queues.js';
 import { HealthController } from './health/health.controller.js';
 import { ConversationsModule } from './conversations/conversations.module.js';
 import { MetaModule } from './meta/meta.module.js';
@@ -34,13 +35,13 @@ import { ConversionModule } from './conversion/conversion.module.js';
   controllers: [HealthController],
 })
 export class AppModule {
-  static register(env: ApiEnv): DynamicModule {
+  static register(env: ApiEnv, startup: StartupQueues): DynamicModule {
     return {
       module: AppModule,
       imports: [
         AuthModule.register(env),
         TeamModule.register(env),
-        AdminModule.register(env),
+        AdminModule.register(env, startup),
         ConversationsModule.register(env),
         MediaModule.register(env),
         MetaModule.register(env),
@@ -51,14 +52,14 @@ export class AppModule {
         TikTokOAuthModule.register(env),
         GoogleOAuthModule.register(env),
         NotificationsModule.register(env),
-        TelegramModule.register(env),
+        TelegramModule.register(env, startup),
         DemoScenarioModule.register(env),
         CatalogueModule.register(env),
         CatalogueImportModule.register(env),
         CatalogueSourcesModule.register(env),
-        DeliveryModule.register(env),
+        DeliveryModule.register(env, startup),
         DashboardModule.register(env),
-        DemoLeadsModule.register(env),
+        DemoLeadsModule.register(env, startup),
         CommercialSettingsModule.register(env),
         SearchModule.register(env),
         TikTokModule.register(env),
