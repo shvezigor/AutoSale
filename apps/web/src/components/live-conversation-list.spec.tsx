@@ -8,6 +8,7 @@ vi.mock('../api/conversation-replies', () => api);
 vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname, useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { ConversationTriageProvider } from './conversation-triage-context';
+import { InboxScope, readList } from './inbox-bookmarks';
 import { LiveConversationList } from './live-conversation-list';
 
 const initial: ConversationListResponse['items'] = [{
@@ -25,6 +26,39 @@ afterEach(() => {
 });
 
 describe('LiveConversationList', () => {
+  it('rebuilds a deep list on remount and follows the same row when a new item arrives', async ({ onTestFinished }) => {
+    onTestFinished(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
+    navigation.pathname = '/conversations';
+    const rows = Array.from({ length: 10 }, (_, index) => ({ ...initial[0]!, id: 'demo-' + index }));
+    const scope = 'sales-aito:inbox:v1:demo:owner';
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function(this: Element) {
+      return this.children.length * 80;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+      const list = this.parentElement;
+      if (!list || !this.hasAttribute('data-conversation-id')) return new DOMRect();
+      return new DOMRect(0, Array.from(list.children).indexOf(this) * 80 - list.scrollTop, 300, 80);
+    });
+    const mount = (items: typeof rows, nextCursor: string | null) => render(<InboxScope value="demo:owner">
+      <ConversationTriageProvider initialPage={{ items, nextCursor }} initialCounts={{ ACTIVE: 11, CLOSED: 0, INACTIVE: 0 }}>
+        <LiveConversationList />
+      </ConversationTriageProvider>
+    </InboxScope>);
+    const first = mount(rows, null);
+    const list = screen.getByRole('navigation');
+    list.scrollTop = 413;
+    fireEvent.scroll(list);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(readList(scope, 'ACTIVE')).toMatchObject({ id: 'demo-5', offset: -13 });
+    expect(readList(scope, 'CLOSED')).toBeNull();
+    first.unmount();
+    api.refreshConversationList.mockResolvedValueOnce({ items: rows.slice(3), nextCursor: null });
+    await act(async () => { mount([{ ...rows[0]!, id: 'new' }, ...rows.slice(0, 3)], 'next'); });
+    expect(screen.getByRole('navigation').scrollTop).toBe(493);
+    expect(api.refreshConversationList).toHaveBeenCalledTimes(1);
+  });
+
   function openThread(index = 3, scrollTop = 160) {
     navigation.pathname = '/conversations';
     const items = Array.from({ length: 5 }, (_, index) => ({

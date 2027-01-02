@@ -5,6 +5,7 @@ import { getConversations, getConversationStatusCounts } from '../../../src/api/
 import ConversationsLayout from './layout';
 
 vi.mock('../../../src/api/conversations', () => ({ getConversations: vi.fn(), getConversationStatusCounts: vi.fn() }));
+vi.mock('../../../src/auth/session', () => ({ getServerSession: async () => ({ tenantId: 'demo', userId: 'owner' }) }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/conversations/customer-1',
   useSearchParams: () => new URLSearchParams(),

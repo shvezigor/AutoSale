@@ -23,6 +23,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { I18nProvider } from '../i18n/i18n-provider';
 import { ConversationReplyApiError } from '../api/conversation-replies';
+import { InboxScope, readThread } from './inbox-bookmarks';
 import { ThreadReadingMemory, ThreadReadingProvider } from './thread-reading-memory';
 import { SocialReplyComposer } from './social-reply-composer';
 import { ToastProvider } from './toast-provider';
@@ -143,6 +144,33 @@ describe('SocialReplyComposer', () => {
     fireEvent.scroll(thread());
     act(() => resize());
     expect(thread().scrollTop).toBe(90);
+  });
+
+  it('resumes older messages on pagehide and remount, then forgets a jump to latest', async ({ onTestFinished }) => {
+    onTestFinished(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
+    threadGeometry();
+    const scope = 'sales-aito:inbox:v1:demo:owner';
+    const mount = () => render(<InboxScope value="demo:owner"><ThreadReadingProvider>
+      {composer(sample('A', 6, 12))}
+    </ThreadReadingProvider></InboxScope>);
+    const thread = () => screen.getByRole('region', { name: 'Повідомлення' });
+    api.refreshConversation.mockResolvedValue(sample('A', 0, 6));
+    const first = mount();
+    await act(async () => fireEvent.click(first.container.querySelector('.thread-older')!));
+    thread().scrollTop = 340;
+    fireEvent.scroll(thread());
+    thread().scrollTop = 254; // Reload before the final scroll event.
+    window.dispatchEvent(new Event('pagehide'));
+    expect(readThread(scope, 'A')?.messageId).toBe('A2');
+    expect(readThread(scope + '2', 'A')).toBeUndefined();
+    fireEvent.scroll(thread());
+    first.unmount();
+    const second = mount();
+    await waitFor(() => expect(thread().scrollTop).toBe(254));
+    expect(api.refreshConversation).toHaveBeenCalledTimes(2);
+    fireEvent.click(second.container.querySelector('.thread-latest')!);
+    second.unmount();
+    expect(readThread(scope, 'A')).toBeUndefined();
   });
 
   it('recovers an evicted history by cursor, retaining the bookmark through a failed request', async ({ onTestFinished }) => {

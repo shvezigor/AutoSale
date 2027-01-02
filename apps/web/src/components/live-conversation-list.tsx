@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { ConversationList } from './conversation-list';
 import { useConversationTriage } from './conversation-triage-context';
+import { useListBookmark } from './use-list-bookmark';
 import { LoadingButton } from './loading-button';
 import { useI18n } from '../i18n/i18n-provider';
 
@@ -18,13 +19,15 @@ type ListPosition = {
 export function LiveConversationList({ query = '' }: { query?: string }) {
   const [retrying, setRetrying] = useState(false);
   const pathname = usePathname(); const { t } = useI18n();
-  const { items, status, counts, loading, loadingMore, moreFailed, rebuilding, hasMore, loadMore, refresh, error, announcement } = useConversationTriage();
+  const triage = useConversationTriage();
+  const { items, status, counts, loading, loadingMore, moreFailed, rebuilding, hasMore, loadMore, refresh, error, announcement } = triage;
   const term = query.trim().toLowerCase();
   const matches = term ? items.filter(item => [
     item.participantName, item.participantUsername, item.participantUsername && '@' + item.participantUsername,
     item.lastMessagePreview, item.channel,
   ].some(value => value?.toLowerCase().includes(term))) : items;
   const listRef = useRef<HTMLElement>(null);
+  useListBookmark(listRef, Boolean(term), triage);
   const selectedId = pathname?.match(/^\/conversations\/([^/]+)/)?.[1];
   const position = useRef<ListPosition | null>(null);
 

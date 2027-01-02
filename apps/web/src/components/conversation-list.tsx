@@ -37,7 +37,7 @@ export function ConversationList({ conversations, selectedId, status, listRef, o
                 ? t('conversations.tiktokCustomer')
                 : t('conversations.instagramCustomer'));
         return (
-          <div className="conversation-row-actions" key={conversation.id}>
+          <div className="conversation-row-actions" data-conversation-id={conversation.id} key={conversation.id}>
             <Link
               prefetch={false}
               scroll={false}

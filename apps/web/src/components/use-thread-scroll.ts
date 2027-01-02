@@ -4,11 +4,13 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, 
 import type { ConversationDetailResponse as Detail } from '../../../../packages/contracts/src/conversations';
 import { refreshConversation } from '../api/conversation-replies';
 import { readingPosition, rememberThread, ThreadReadingMemory, type ReadingPosition } from './thread-reading-memory';
+import { InboxStorage, onInboxLeave, readThread, saveThread } from './inbox-bookmarks';
 import { prependHistory } from './thread-history';
 
 export function useThreadScroll(conversation: Detail, setConversation: Dispatch<SetStateAction<Detail>>, collapsed: boolean) {
   const { id, olderCursor, messages } = conversation;
   const memory = useContext(ThreadReadingMemory);
+  const scope = useContext(InboxStorage);
   const restoring = useRef<ReadingPosition | null>(null);
   const position = useRef<ReadingPosition | null>(null);
   const restored = useRef<{ row: HTMLElement; offset: number; top: number } | null>(null);
@@ -62,13 +64,23 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
   useLayoutEffect(() => {
     const thread = threadRef.current;
     restored.current = null;
-    restoring.current = memory?.get(id) ?? null;
+    restoring.current = memory?.get(id) ?? readThread(scope, id) ?? null;
     keepThreadAtBottom.current = !restoring.current;
     position.current = null;
     setFailed(false);
     setLoading(false);
     setShowLatest(false);
+    const unsubscribe = onInboxLeave(leavingDocument => {
+      if (!scope || restoring.current) return;
+      // Reload can precede a queued scroll event. React route cleanup, in
+      // contrast, can already see the *next* route's layout.
+      if (leavingDocument && thread?.clientHeight) {
+        const gap = thread.scrollHeight - thread.clientHeight - thread.scrollTop;
+        saveThread(scope, id, gap < 96 ? null : readingPosition(thread) ?? position.current);
+      } else saveThread(scope, id, keepThreadAtBottom.current ? null : position.current);
+    });
     return () => {
+      unsubscribe();
       request.current = null;
       anchor.current = null;
       if (!memory || restoring.current) return;
@@ -80,7 +92,7 @@ export function useThreadScroll(conversation: Detail, setConversation: Dispatch<
         rememberThread(memory, id, saved, { messages, olderCursor });
       }
     };
-  }, [id, memory]);
+  }, [id, memory, scope]);
 
   useLayoutEffect(() => { history.current = conversation; }, [conversation]);
 

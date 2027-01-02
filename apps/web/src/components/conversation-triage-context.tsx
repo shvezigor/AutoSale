@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ConversationListResponse, ConversationStatusCounts, ConversationWorkflowStatus } from '../../../../packages/contracts/src/conversations';
 import { changeConversationStatus, ConversationReplyApiError, refreshConversation, refreshConversationList, refreshConversationStatusCounts } from '../api/conversation-replies';
+import { InboxStorage, lastStatus, rememberStatus } from './inbox-bookmarks';
 import { watchInbox, unchangedSnapshot } from './inbox-refresh';
 import { useI18n } from '../i18n/i18n-provider';
 
@@ -47,7 +48,16 @@ async function fetchWindow(status: Status, desiredSize: number, cached?: Page): 
 export function ConversationTriageProvider({ initialPage, initialCounts, children }: { initialPage: ConversationListResponse; initialCounts: ConversationStatusCounts; children: ReactNode }) {
   const router = useRouter(); const pathname = usePathname(); const params = useSearchParams(); const { t } = useI18n();
   const queryStatus = params.get('status')?.toUpperCase();
-  const status: Status = conversationStatuses.includes(queryStatus as Status) ? queryStatus as Status : 'ACTIVE';
+  const scope = useContext(InboxStorage);
+  const [resumeStatus, setResumeStatus] = useState<Status>('ACTIVE');
+  // Explicit URLs (including deep links) take precedence over the last tab.
+  const status: Status = conversationStatuses.includes(queryStatus as Status) ? queryStatus as Status :
+    pathname === '/conversations' && !queryStatus ? resumeStatus : 'ACTIVE';
+  useLayoutEffect(() => {
+    if (!scope) return;
+    if (pathname === '/conversations' && !queryStatus) setResumeStatus(lastStatus(scope));
+    else if (queryStatus) rememberStatus(scope, status);
+  }, [scope, pathname, queryStatus, status]);
   const [pages, setPages] = useState<Partial<Record<Status, Page>>>({ ACTIVE: initialPage });
   const pagesRef = useRef(pages); pagesRef.current = pages;
   const previousStatus = useRef(status);
