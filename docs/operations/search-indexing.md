@@ -6,9 +6,9 @@
 - Default locale: Ukrainian at `/uk`
 - English locale: `/en`
 - Locale roots and translated pages use self-referencing canonical URLs without a trailing slash.
-- Ukrainian, English, and `x-default` alternates are emitted in server HTML.
+- Translated routes advertise Ukrainian, English and `x-default` alternates. English originals have a self-canonical and no translation links in metadata or the sitemap. Their language switch opens the Ukrainian blog.
 - Public URLs are listed in `/sitemap.xml`; private workspace, account, and admin routes are excluded.
-- Only published articles have a reliable editorial date for `<lastmod>`. Change `updated` when both translations receive substantial changes. Keep undated routes free of release timestamps.
+- Only published articles have a reliable editorial date for `<lastmod>`. Change `updated` after a substantial editorial revision. Keep undated routes free of release timestamps.
 - `/robots.txt` allows public pages and assets, points to the sitemap, and disallows private route families.
 
 Core page content, headings, canonical links, alternates, JSON-LD, and navigation are server-rendered. The language switch performs a full document navigation so `<html lang>` changes correctly.

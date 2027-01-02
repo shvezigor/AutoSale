@@ -1,0 +1,6 @@
+test,send_at,expected_result
+Closing boundary,Friday 18:01 local,Correct next opening and time zone
+Weekend edit,Saturday 10:00 local,No guarantee of a change
+Repeat DM,Saturday 10:02 local,No confusing repeat instructions
+Reopening,Monday 09:05 local,No closed message
+Holiday override,Special closure,Correct reopening date

@@ -48,6 +48,8 @@ type Guide = {
 
 export type Article = { topic: typeof topics[number]['id']; slug: string; published: string; updated: string } & Record<Locale, Guide>;
 
+export type EnglishGuide = Pick<Article, 'topic' | 'published' | 'updated'> & Guide;
+
 export const blogCopy = {
   uk: {
     name: 'Блог',

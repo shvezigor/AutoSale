@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { SolutionLink } from '../../../../src/marketing/components/solution-link';
-import { articles, blogCopy, findArticle } from '../../../../src/marketing/content/articles';
+import { publishedGuides } from '../../../../src/marketing/content/published-guides';
+import { blogCopy } from '../../../../src/marketing/content/articles';
 import { isLocale, localizedPath } from '../../../../src/marketing/routing/locales';
 import { marketingMetadata, origin } from '../../../../src/marketing/seo/metadata';
 
@@ -11,10 +12,11 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
-  const article = findArticle(slug);
-  if (!isLocale(locale) || !article) return {};
-  const copy = article[locale];
-  const metadata = marketingMetadata(locale, '/blog/' + slug, copy.seoTitle, copy.description);
+  if (!isLocale(locale)) return {};
+  const article = publishedGuides(locale).find(guide => guide.slug === slug);
+  if (!article) return {};
+  const copy = article.copy;
+  const metadata = marketingMetadata(locale, '/blog/' + slug, copy.seoTitle, copy.description, article.translated);
   return {
     ...metadata,
     openGraph: {
@@ -28,9 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { locale, slug } = await params;
-  const article = findArticle(slug);
-  if (!isLocale(locale) || !article) notFound();
-  const copy = article[locale];
+  if (!isLocale(locale)) notFound();
+  const articles = publishedGuides(locale);
+  const article = articles.find(guide => guide.slug === slug);
+  if (!article) notFound();
+  const copy = article.copy;
   const blog = blogCopy[locale];
   const author = { '@type': 'Organization', name: 'Sales AITO', url: origin + localizedPath(locale, '/about') };
   const trail = [
@@ -97,7 +101,7 @@ export default async function Page({ params }: Props) {
             <aside>
               <h2>{blog.related}</h2>
               {articles.filter(other => other.topic === article.topic && other.slug !== slug).map(other => (
-                <Link key={other.slug} href={localizedPath(locale, '/blog/' + other.slug)}>{other[locale].title}</Link>
+                <Link key={other.slug} href={localizedPath(locale, '/blog/' + other.slug)}>{other.copy.title}</Link>
               ))}
             </aside>
           </div>

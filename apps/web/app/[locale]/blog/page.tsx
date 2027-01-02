@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { articles, blogCopy, topics } from '../../../src/marketing/content/articles';
+import { publishedGuides } from '../../../src/marketing/content/published-guides';
+import { blogCopy, topics } from '../../../src/marketing/content/articles';
 import { isLocale, localizedPath } from '../../../src/marketing/routing/locales';
 import { marketingMetadata } from '../../../src/marketing/seo/metadata';
 
@@ -20,6 +21,7 @@ export default async function Page({ params }: Props) {
   if (!isLocale(locale)) notFound();
   const copy = blogCopy[locale];
 
+  const articles = publishedGuides(locale);
   return (
     <main id="main-content" className="marketing-blog">
       <header className="content-hero">
@@ -40,10 +42,10 @@ export default async function Page({ params }: Props) {
                 <article key={article.slug}>
                   <h3>
                     <Link href={localizedPath(locale, '/blog/' + article.slug)}>
-                      {article[locale].title} <span aria-hidden="true">→</span>
+                      {article.copy.title} <span aria-hidden="true">→</span>
                     </Link>
                   </h3>
-                  <p>{article[locale].description}</p>
+                  <p>{article.copy.description}</p>
                 </article>
               ))}
             </div>

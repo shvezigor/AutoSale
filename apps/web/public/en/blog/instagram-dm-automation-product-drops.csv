@@ -1,0 +1,6 @@
+scenario,available_units,request,expected_action,pass,notes
+Scarce stock,1,Two buyers want M,Check both before promising,,
+Alternative,0,Is blue M in stock,Ask before suggesting a swap,,
+Edit,3,Change paid order to L,Pause packing and route to owner,,
+FAQ,12,Where is the size chart,Send the verified chart,,
+Repeat,1,Buyer repeats same DM,Keep the existing request,,

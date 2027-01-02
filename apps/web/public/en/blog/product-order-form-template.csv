@@ -1,0 +1,4 @@
+order_id,line_id,sku,variant,units,unit_price,line_amount,delivery_once,discount_once,currency,review
+EX-104,1,TEE-O-S,Olive small,2,18,36,5,4,USD,Check gift wrap
+EX-104,2,TEE-O-M,Olive medium,1,18,18,0,0,USD,Confirmed size
+EX-105,1,BAG-T,Tan,1,22,22,0,0,USD,Pickup

@@ -1,0 +1,20 @@
+Subject — Order [number] confirmed | [shop]
+
+Hi [first name],
+
+We’ve confirmed order [number].
+
+[item, variant, quantity, unit price, line total]
+[exact custom text if approved]
+Items [amount and currency]
+Delivery [amount]
+Discount [amount]
+Total [amount]
+Paid [amount]
+Balance [amount]
+
+[delivery method and confirmed next step]
+
+Please reply with [number] if any detail needs attention. We’ll check whether we can still change it.
+
+[shop team]

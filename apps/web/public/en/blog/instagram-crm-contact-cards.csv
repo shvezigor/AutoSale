@@ -1,0 +1,4 @@
+buyer_ref,order_ref,item,variant,gift,order_note,reuse_on_future_orders
+B17,G101,Apron,Adult green,yes,Wrap separately,no
+B17,G118,Apron,Child blue,yes,Include gift note,no
+B17,G130,Apron,Adult natural,no,No wrapping,no

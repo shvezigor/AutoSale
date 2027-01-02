@@ -1,0 +1,4 @@
+time,source,reference,decision,owner,next_check
+09:00,Requests,Test A,Check blue scarf stock,Opening lead,09:15
+09:03,Requests,Test B,Consult colleague before replying,Opening lead,09:15
+09:06,Primary,Test A,Already assigned,Opening lead,09:15

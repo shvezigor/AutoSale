@@ -1,0 +1,4 @@
+order,revision,sku,shelf,expected_units,checked_units,instructions,release_check
+P402,2,CUP-310-S,A3,1,,Sand mug,Check finish
+P402,2,CUP-310-G,A4,1,,Green mug,Wrap separately
+P402,2,NOTE-GIFT,Desk,1,,Gift note,Check spelling

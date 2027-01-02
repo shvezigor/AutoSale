@@ -1,0 +1,4 @@
+variant,opening_units,receipts,units_shipped,resellable_returns,closing_units
+Small,0,20,9,1,12
+Medium,0,20,20,0,0
+Large,0,20,13,3,10
